@@ -32,31 +32,36 @@ interface FinancioColorTokens {
     val roseSoft: Color
     val onRose: Color
     val onRoseSoft: Color
+    /** Limoengroen accent voor het ene "doe dit nu"-moment per scherm (herontwerp fase 1). */
+    val highlight: Color
+    val onHighlight: Color
 }
 
 object FinancioColorsLight : FinancioColorTokens {
     // Both corrected in the September 2026 layout-redesign handoff: background a touch less
     // yellow, inkFaint darkened because the old value fell short of 4.5:1 for small text.
-    override val background = Color(0xFFF7F6F3) // warm paper
+    override val background = Color(0xFFF5F3EC) // warm paper
     override val surface = Color(0xFFFFFFFF)
-    override val surfaceAlt = Color(0xFFEDE7DA)
+    override val surfaceAlt = Color(0xFFE8E3D3)
     override val ink = Color(0xFF14201B)
-    override val inkSoft = Color(0xFF5B6259)
+    override val inkSoft = Color(0xFF55605A)
     override val inkFaint = Color(0xFF6E746F)
-    override val line = Color(0xFFDDD6C7)
-    override val lineFaint = Color(0xFFE8E2D3)
-    override val accent = Color(0xFF0F5C42) // deep bosgroen — the one brand accent
-    override val accentSoft = Color(0xFFDCEBE3)
+    override val line = Color(0xFFE6E1D3)
+    override val lineFaint = Color(0xFFEEEADD)
+    override val accent = Color(0xFF0B5D45) // deep bosgroen — the one brand accent
+    override val accentSoft = Color(0xFFD7F2E3)
     override val onAccent = Color(0xFFFFFFFF)
     override val onAccentSoft = Color(0xFF0B3D2C)
     override val amber = Color(0xFFB0791A) // oker — "let op" status
-    override val amberSoft = Color(0xFFF5E7C9)
+    override val amberSoft = Color(0xFFFBEBC8)
     override val onAmber = Color(0xFFFFFFFF)
-    override val onAmberSoft = Color(0xFF6B4A10)
-    override val rose = Color(0xFFA63D2E) // klei — the one red, used for both "over" and error
-    override val roseSoft = Color(0xFFF3DAD3)
+    override val onAmberSoft = Color(0xFF5C3F08)
+    override val rose = Color(0xFFB83A28) // klei — the one red, used for both "over" and error
+    override val roseSoft = Color(0xFFF6DCD5)
     override val onRose = Color(0xFFFFFFFF)
-    override val onRoseSoft = Color(0xFF6E2B1F)
+    override val onRoseSoft = Color(0xFF7A2417)
+    override val highlight = Color(0xFFD9F66F) // limoen
+    override val onHighlight = Color(0xFF14201B)
 }
 
 object FinancioColorsDark : FinancioColorTokens {
@@ -80,25 +85,27 @@ object FinancioColorsDark : FinancioColorTokens {
     override val roseSoft = Color(0xFF3B2019)
     override val onRose = Color(0xFF300E09)
     override val onRoseSoft = Color(0xFFF2C8C0)
+    override val highlight = Color(0xFFD9F66F)
+    override val onHighlight = Color(0xFF14201B)
 }
 
 /**
- * Category identity colors — the first five swatches match the schermontwerp mockup exactly;
- * the rest extend that same muted palette for the default categories added when the app had no
- * seeded categories at all (see DefaultCategorization in :core). Deliberately not semantic.
+ * Category identity colors — herontwerp fase 1: helderder en onderling beter te onderscheiden dan
+ * de eerdere gedempte set; elke categorie heeft een eigen tint (zie [com.financio.app.ui.common.categoryTone]).
+ * Deliberately not semantic.
  */
 object CategoryColors {
-    val groceries = Color(0xFF5B7A52)
-    val subscriptions = Color(0xFF7A6A45)
-    val dining = Color(0xFF8A4A3D)
-    val transport = Color(0xFF4C6E77)
-    val clothing = Color(0xFF6B6485)
-    val housing = Color(0xFF4A5A8A)
-    val health = Color(0xFF3D8A6E)
-    val leisure = Color(0xFF9C7A3D)
-    val travel = Color(0xFF3D8FA3)
-    val gifts = Color(0xFFA35D82)
-    val savings = Color(0xFF4A8A5D)
-    val income = Color(0xFF2E7D6B)
-    val fallback = Color(0xFF8B9992)
+    val groceries = Color(0xFF16A34A)
+    val subscriptions = Color(0xFF7C3AED)
+    val dining = Color(0xFFEA580C)
+    val transport = Color(0xFF2563EB)
+    val clothing = Color(0xFFDB2777)
+    val housing = Color(0xFF0891B2)
+    val health = Color(0xFFDC2626)
+    val leisure = Color(0xFFD97706)
+    val travel = Color(0xFF0D9488)
+    val gifts = Color(0xFFC026D3)
+    val savings = Color(0xFF4F46E5)
+    val income = Color(0xFF0B8F5A)
+    val fallback = Color(0xFF64748B)
 }

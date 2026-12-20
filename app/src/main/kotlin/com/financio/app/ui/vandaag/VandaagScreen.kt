@@ -192,24 +192,55 @@ private fun PinnedFiltersRow(filters: List<SavedTransactionFilter>, onOpenSavedF
 @Composable
 private fun SafeToSpendHero(result: com.financio.core.usecase.SafeToSpendCalculator.Result, showCentsEnabled: Boolean) {
     val nextMonthFirst = LocalDate.now().plusMonths(1).withDayOfMonth(1)
-    Column(Modifier.padding(bottom = 20.dp)) {
+    val onHero = MaterialTheme.colorScheme.onPrimary
+    // Herontwerp fase 1: het antwoord op de belangrijkste vraag staat in een grote gekleurde kaart,
+    // met het bedrag per dag als tweede getal in een eigen vlak.
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.primary)
+            .padding(22.dp),
+    ) {
         Text(
-            "Vrij te besteden tot ${nextMonthFirst.dayOfMonth} ${nextMonthFirst.month.getDisplayName(TextStyle.FULL, Locale("nl"))}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            "VRIJ TE BESTEDEN",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = 1.sp,
+            color = onHero.copy(alpha = 0.8f),
         )
         Text(
             result.safeToSpendTotal.toDisplayString(showCentsEnabled),
-            fontSize = 44.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 4.dp),
+            fontSize = 52.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = onHero,
+            modifier = Modifier.padding(top = 6.dp),
         )
         Text(
-            "${result.safeToSpendPerDay.toDisplayString(showCentsEnabled)} per dag · ${result.daysRemaining} dagen te gaan",
+            "Tot ${nextMonthFirst.dayOfMonth} ${nextMonthFirst.month.getDisplayName(TextStyle.FULL, Locale("nl"))}",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
+            color = onHero.copy(alpha = 0.85f),
+            modifier = Modifier.padding(top = 2.dp),
         )
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(onHero.copy(alpha = 0.14f))
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("${result.daysRemaining} dagen te gaan", style = MaterialTheme.typography.bodyMedium, color = onHero.copy(alpha = 0.85f))
+            Text(
+                "${result.safeToSpendPerDay.toDisplayString(showCentsEnabled)} per dag",
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = onHero,
+            )
+        }
     }
 }
 
@@ -235,17 +266,17 @@ private fun MissingBalanceNotice(onImportClick: () -> Unit) {
     }
 }
 
-/** Only shown while there's actually something to do - the redesign's "één taak per scherm" rule dropped the second "vaste lasten" tile that used to sit next to this. */
+/** Only shown while there's actually something to do - the redesign's "één taak per scherm" rule dropped the second "vaste lasten" tile that used to sit next to this. Herontwerp fase 1: het ene "doe dit nu"-moment krijgt de limoenkleur. */
 @Composable
 private fun TaskCard(uncategorizedCount: Int, groupCount: Int, onClick: () -> Unit) {
     val minutes = ((groupCount * 7 + 59) / 60).coerceAtLeast(1)
+    val tokens = LocalFinancioColors.current
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(bottom = 20.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .border(1.dp, MaterialTheme.colorScheme.secondary, RoundedCornerShape(18.dp))
+            .padding(bottom = 16.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(tokens.highlight)
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -253,24 +284,24 @@ private fun TaskCard(uncategorizedCount: Int, groupCount: Int, onClick: () -> Un
         Text(
             uncategorizedCount.toString(),
             fontSize = 28.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            fontWeight = FontWeight.ExtraBold,
+            color = tokens.onHighlight,
         )
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
             Text(
                 "transacties zonder categorie",
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                fontWeight = FontWeight.Bold,
+                color = tokens.onHighlight,
             )
             Text(
                 "$groupCount groep${if (groupCount == 1) "" else "en"} · ± $minutes minu${if (minutes == 1) "uut" else "ten"}",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = tokens.onHighlight,
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
-        Icon(Icons.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        Icon(Icons.Filled.ArrowForward, contentDescription = null, tint = tokens.onHighlight)
     }
 }
 
@@ -391,7 +422,7 @@ private fun WeekRow(transaction: Transaction, categoryName: String?, onClick: ()
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CategorySquare(categoryName, size = 32.dp)
+        CategorySquare(categoryName, size = 40.dp)
         Column(Modifier.weight(1f)) {
             Text(transaction.counterpartyName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             Text(
