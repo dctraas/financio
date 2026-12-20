@@ -211,7 +211,6 @@ private fun MonthSummary(state: BudgetsUiState) {
                 Text(
                     "dag ${LocalDate.now().dayOfMonth} van ${state.yearMonth.lengthOfMonth()}",
                     fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
                 )
             }
@@ -221,7 +220,6 @@ private fun MonthSummary(state: BudgetsUiState) {
             Text(
                 " / ${state.totalLimit.magnitudeString()}",
                 fontSize = 18.sp,
-                fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
                 modifier = Modifier.padding(bottom = 3.dp),
             )
@@ -283,7 +281,6 @@ private fun BudgetRowCard(row: BudgetRow, pace: Float?, previousMonthShort: Stri
             }
             Text(
                 "${row.spent.magnitudeString()} / ${row.effectiveLimit.magnitudeString()}",
-                fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
             )

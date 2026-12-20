@@ -198,7 +198,6 @@ private fun VasteLastenHero(state: SubscriptionsUiState, showCalendar: Boolean, 
             state.dueThisMonthTotal.toDisplayString(),
             fontSize = 38.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace,
             modifier = Modifier.padding(top = 4.dp),
         )
         if (totalThisMonth > 0) {
@@ -225,14 +224,12 @@ private fun TimelineRow(subscription: DetectedSubscription, onDismiss: () -> Uni
         Column(Modifier.width(44.dp)) {
             Text(
                 subscription.estimatedNextDate.dayOfMonth.toString(),
-                fontFamily = FontFamily.Monospace,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 subscription.estimatedNextDate.month.getDisplayName(TextStyle.SHORT, Locale("nl")).replace(".", ""),
-                fontFamily = FontFamily.Monospace,
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -243,7 +240,7 @@ private fun TimelineRow(subscription: DetectedSubscription, onDismiss: () -> Uni
             subscription.priceChange?.let { change -> PriceIncreasePill(change) }
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(subscription.lastAmount.toSignedMagnitudeString(), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text(subscription.lastAmount.toSignedMagnitudeString(), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
             Text(
                 "verwijderen",
                 style = MaterialTheme.typography.bodySmall,
@@ -283,13 +280,12 @@ private fun LaterRow(subscription: DetectedSubscription, onDismiss: () -> Unit) 
     ) {
         Text(
             subscription.estimatedNextDate.month.getDisplayName(TextStyle.SHORT, Locale("nl")).replace(".", ""),
-            fontFamily = FontFamily.Monospace,
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.width(44.dp),
         )
         Text(subscription.counterpartyName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-        Text(subscription.lastAmount.toSignedMagnitudeString(), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, fontSize = 15.sp)
+        Text(subscription.lastAmount.toSignedMagnitudeString(), fontWeight = FontWeight.Medium, fontSize = 15.sp)
         IconButton(onClick = onDismiss) {
             Icon(Icons.Filled.Close, contentDescription = "Verwijder ${subscription.counterpartyName} als vaste last")
         }
@@ -312,7 +308,7 @@ private fun ManuallyConfirmedRow(candidate: UncertainSubscription, onDismiss: ()
             )
             candidate.priceChange?.let { change -> PriceIncreasePill(change) }
         }
-        Text(candidate.lastAmount.toSignedMagnitudeString(), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
+        Text(candidate.lastAmount.toSignedMagnitudeString(), fontWeight = FontWeight.Medium)
         IconButton(onClick = onDismiss) {
             Icon(Icons.Filled.Close, contentDescription = "Verwijder ${candidate.counterpartyName} als vaste last")
         }

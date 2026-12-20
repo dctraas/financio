@@ -359,7 +359,7 @@ private fun FailedContent(state: ImportUiState.Failed, padding: PaddingValues, o
                     .padding(12.dp),
             ) {
                 state.rawLines.forEach { line ->
-                    Text(line, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
+                    Text(line, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

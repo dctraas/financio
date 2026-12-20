@@ -1,5 +1,7 @@
 package com.financio.app.ui.vandaag
 
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.graphics.Color
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -73,7 +76,7 @@ fun VandaagScreen(
         item { Header(state.mostRecentTransactionDate, state.dataIsStale, onImportClick) }
         item {
             if (state.safeToSpend != null) {
-                SafeToSpendHero(state.safeToSpend!!, showCentsEnabled = state.showCentsEnabled, balance = state.balance, commitments = state.subscriptionMonthlyTotal)
+                SafeToSpendHero(state.safeToSpend!!, showCentsEnabled = state.showCentsEnabled, balance = state.balance, commitments = state.subscriptionMonthlyTotal, forecast = state.forecast)
             } else {
                 MissingBalanceNotice(onImportClick)
             }
@@ -138,7 +141,7 @@ private fun StaleCard(mostRecent: LocalDate, onImportClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(colors.amber), contentAlignment = Alignment.Center) {
-            Text("!", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+            Icon(Icons.Filled.Warning, contentDescription = null, tint = Color.White)
         }
         Column(Modifier.weight(1f)) {
             Text("Je data loopt $days dagen achter", fontWeight = FontWeight.ExtraBold, color = colors.onAmberSoft)
@@ -300,10 +303,10 @@ private fun ImportButton(onClick: () -> Unit) {
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Importeren", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        Icon(Icons.Filled.Upload, contentDescription = "Importeren")
     }
 }
 
@@ -337,6 +340,7 @@ private fun SafeToSpendHero(
     showCentsEnabled: Boolean,
     balance: Money?,
     commitments: Money,
+    forecast: BalanceForecastCalculator.Result?,
 ) {
     val nextMonthFirst = LocalDate.now().plusMonths(1).withDayOfMonth(1)
     val onHero = MaterialTheme.colorScheme.onPrimary
@@ -377,6 +381,31 @@ private fun SafeToSpendHero(
             color = onHero.copy(alpha = 0.85f),
             modifier = Modifier.padding(top = 6.dp),
         )
+        if (forecast != null && forecast.points.size > 1) {
+            val bars = sampledForecastBars(forecast.points, 12)
+            val maxBalance = bars.maxOf { it.balance.cents }.coerceAtLeast(1L)
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.Bottom) {
+                bars.forEachIndexed { index, point ->
+                    val fraction = (point.balance.cents.coerceAtLeast(0L).toFloat() / maxBalance).coerceIn(0.06f, 1f)
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight(fraction)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(if (index == 0) LocalFinancioColors.current.highlight else onHero.copy(alpha = 0.35f)),
+                    )
+                }
+            }
+            forecast.tightDate?.let { date ->
+                Text(
+                    "Wordt krap rond ${date.dayOfMonth} ${date.month.getDisplayName(TextStyle.SHORT, Locale("nl")).replace(".", "")}",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = LocalFinancioColors.current.highlight,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             HeroTile("Saldo nu", balance?.toDisplayString(showCentsEnabled) ?: "–", Modifier.weight(1f))
             HeroTile("Vaste lasten te gaan", commitments.toDisplayString(showCentsEnabled), Modifier.weight(1f))

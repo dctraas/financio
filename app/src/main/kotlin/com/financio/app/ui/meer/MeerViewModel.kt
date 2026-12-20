@@ -1,5 +1,8 @@
 package com.financio.app.ui.meer
 
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flatMapLatest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.financio.app.data.local.AppPreferences
@@ -34,6 +37,7 @@ data class MeerUiState(
     val mostRecentTransactionDate: LocalDate? = null,
     /** Not archived and not yet settled - "Schulden & leningen"'s own summary. */
     val openDebtCount: Int = 0,
+    val overBudgetCount: Int = 0,
 )
 
 /**
@@ -48,8 +52,24 @@ class MeerViewModel @Inject constructor(
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     debtRepository: DebtRepository,
+    budgetRepository: com.financio.core.repository.BudgetRepository,
     appPreferences: AppPreferences,
 ) : ViewModel() {
+
+    /** Aantal budgetten van de huidige maand dat over de limiet is - de "1 over"-chip bij Budgetten. */
+    private val overBudgetCount: kotlinx.coroutines.flow.Flow<Int> =
+        budgetRepository.observeBudgets(java.time.YearMonth.now()).flatMapLatest { budgets ->
+            if (budgets.isEmpty()) {
+                flowOf(0)
+            } else {
+                combine(
+                    budgets.map { budget ->
+                        transactionRepository.observeCategorySpent(budget.categoryId, java.time.YearMonth.now())
+                            .map { spent -> kotlin.math.abs(spent.cents) > kotlin.math.abs(budget.limit.cents) }
+                    },
+                ) { flags -> flags.count { it } }
+            }
+        }
 
     val uiState: StateFlow<MeerUiState> = combine(
         transactionRepository.observeAllTransactions(),
@@ -85,5 +105,6 @@ class MeerViewModel @Inject constructor(
             mostRecentTransactionDate = transactions.maxOfOrNull { it.date },
             openDebtCount = debts.count { !it.archived && !it.settled },
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeerUiState())
+    }.combine(overBudgetCount) { state, over -> state.copy(overBudgetCount = over) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MeerUiState())
 }

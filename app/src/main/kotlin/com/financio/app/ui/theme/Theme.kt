@@ -13,11 +13,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.financio.app.R
 import com.financio.app.data.local.TextSize
 import com.financio.app.data.local.ThemeMode
 
@@ -146,8 +148,14 @@ fun FinancioTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, textSize: TextSize = 
  * fonts through this one [Typography] object, so swapping in the real families later is a two-line
  * change here, not a per-screen one.
  */
-private val sansFamily = FontFamily.SansSerif
-private val serifFamily = FontFamily.Serif
+private val sansFamily = FontFamily(
+    Font(R.font.plus_jakarta_sans_regular, FontWeight.Normal),
+    Font(R.font.plus_jakarta_sans_medium, FontWeight.Medium),
+    Font(R.font.plus_jakarta_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.plus_jakarta_sans_bold, FontWeight.Bold),
+    Font(R.font.plus_jakarta_sans_extrabold, FontWeight.ExtraBold),
+)
+private val serifFamily = sansFamily
 
 /** Tabular (fixed-width) figures, so a column of amounts actually lines up — most visible in
  * Transacties and Budget's lists. Best-effort: depends on the active font actually shipping the

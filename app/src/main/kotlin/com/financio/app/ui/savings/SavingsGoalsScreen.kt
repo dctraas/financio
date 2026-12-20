@@ -1,5 +1,6 @@
 package com.financio.app.ui.savings
 
+import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -121,6 +122,7 @@ fun SavingsGoalsScreen(viewModel: SavingsGoalsViewModel = hiltViewModel()) {
                         SavingsGoalCard(
                             row = row,
                             averageMonthlyLeftover = state.averageMonthlyLeftover,
+                            monthlyFixedCosts = state.monthlyFixedCosts,
                             onClick = { dialogMode = GoalDialogMode.Edit(row.goal) },
                             onEditTargetDateClick = { dialogMode = GoalDialogMode.Edit(row.goal) },
                         )
@@ -252,6 +254,7 @@ private fun Money.magnitudeString(): String = toDisplayString().removePrefix("-"
 private fun SavingsGoalCard(
     row: SavingsGoalRow,
     averageMonthlyLeftover: Money?,
+    monthlyFixedCosts: Money,
     onClick: () -> Unit,
     onEditTargetDateClick: () -> Unit,
 ) {
@@ -275,7 +278,7 @@ private fun SavingsGoalCard(
                 modifier = Modifier.padding(end = 12.dp).size(48.dp).clip(RoundedCornerShape(16.dp)).background(barColor.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("◎", color = barColor, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Filled.TrackChanges, contentDescription = null, tint = barColor)
             }
             Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(row.goal.name, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
@@ -289,11 +292,10 @@ private fun SavingsGoalCard(
             GoalStatusPill(onSchedule, row.fitsWithinLeftover == false)
         }
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 14.dp)) {
-            Text(row.progress.toDisplayString(), fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+            Text(row.progress.toDisplayString(), fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text(
                 " / ${row.goal.targetAmount.magnitudeString()}",
                 fontSize = 15.sp,
-                fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 2.dp),
             )
@@ -317,14 +319,46 @@ private fun SavingsGoalCard(
                 }
             }
         }
-        if (!onSchedule && row.goal.targetDate != null) {
+        if (row.goal.name.contains("nood", ignoreCase = true) && monthlyFixedCosts.cents > 0) {
+            val months = row.progress.cents.toFloat() / monthlyFixedCosts.cents
             Text(
-                "Streefdatum verzetten",
+                "Dekt nu ${"%.1f".format(java.util.Locale("nl"), months)} maanden vaste lasten",
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 12.dp).clickable(onClick = onEditTargetDateClick),
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .padding(top = 14.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(LocalFinancioColors.current.surfaceAlt)
+                    .padding(14.dp),
             )
+        }
+        if (!onSchedule && row.goal.targetDate != null && pace != null) {
+            Row(
+                modifier = Modifier
+                    .padding(top = 14.dp)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(LocalFinancioColors.current.amberSoft)
+                    .padding(14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Streepje: hier hoor je nu te zijn (${(pace * 100).toInt()}%)",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Bold,
+                    color = LocalFinancioColors.current.onAmberSoft,
+                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                )
+                Text(
+                    "Datum verzetten",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = LocalFinancioColors.current.onAmberSoft,
+                    modifier = Modifier.clickable(onClick = onEditTargetDateClick),
+                )
+            }
         }
     }
 }

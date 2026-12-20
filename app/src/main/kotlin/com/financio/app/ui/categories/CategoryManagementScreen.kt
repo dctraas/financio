@@ -419,7 +419,6 @@ private fun RuleCard(row: RuleRow, onClick: () -> Unit) {
         )
         Text(
             "${row.actualMatchCount} ${if (row.actualMatchCount == 1) "transactie" else "transacties"}",
-            fontFamily = FontFamily.Monospace,
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp),
@@ -559,7 +558,6 @@ private fun CategoryCard(row: CategoryRow, onClick: () -> Unit) {
             Text(row.category.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(
                 "${row.ruleCount} ${if (row.ruleCount == 1) "regel" else "regels"} · ${row.transactionCount} transacties",
-                fontFamily = FontFamily.Monospace,
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 2.dp),

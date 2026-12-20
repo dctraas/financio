@@ -1,5 +1,19 @@
 package com.financio.app.ui.meer
 
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -75,7 +89,7 @@ fun MeerScreen(
                 BeheerTile(
                     title = "Categorieën & regels",
                     summary = "${state.categoryCount} · ${state.ruleCount} regels",
-                    glyph = "◆",
+                    icon = Icons.Filled.LocalOffer,
                     base = CategoryColors.groceries,
                     onClick = onManageCategoriesClick,
                     modifier = Modifier.weight(1f),
@@ -83,7 +97,7 @@ fun MeerScreen(
                 BeheerTile(
                     title = "Winkels & tegenpartijen",
                     summary = "${state.merchantNameCount} namen",
-                    glyph = "▣",
+                    icon = Icons.Filled.Storefront,
                     base = CategoryColors.transport,
                     onClick = onMerchantManagementClick,
                     modifier = Modifier.weight(1f),
@@ -95,7 +109,7 @@ fun MeerScreen(
                 BeheerTile(
                     title = "Vaste lasten",
                     summary = subscriptionsSummary(state),
-                    glyph = "⟳",
+                    icon = Icons.Filled.Repeat,
                     base = CategoryColors.subscriptions,
                     onClick = onSubscriptionsClick,
                     modifier = Modifier.weight(1f),
@@ -103,7 +117,7 @@ fun MeerScreen(
                 BeheerTile(
                     title = "Rekeningen",
                     summary = accountsSummary(state),
-                    glyph = "▤",
+                    icon = Icons.Filled.AccountBalanceWallet,
                     base = Color(0xFFEA580C),
                     onClick = onAccountsClick,
                     modifier = Modifier.weight(1f),
@@ -115,10 +129,10 @@ fun MeerScreen(
         item {
             ListGroup(
                 rows = listOf(
-                    { TerugblikRow("◔", CategoryColors.leisure, "Budgetten", null, onBudgetsClick) },
-                    { TerugblikRow("↗", CategoryColors.travel, "Vermogen", state.accountsTotalBalance.roundedEuroString(), onNetWorthClick) },
-                    { TerugblikRow("▦", CategoryColors.savings, "Jaaroverzicht", LocalDate.now().year.toString(), onYearReviewClick) },
-                    { TerugblikRow("▭", CategoryColors.health, "Schulden & leningen", debtsSummary(state), onDebtsClick) },
+                    { TerugblikRow(Icons.Filled.PieChart, CategoryColors.leisure, "Budgetten", null, onBudgetsClick, chip = if (state.overBudgetCount > 0) "${state.overBudgetCount} over" else null) },
+                    { TerugblikRow(Icons.Filled.TrendingUp, CategoryColors.travel, "Vermogen", state.accountsTotalBalance.roundedEuroString(), onNetWorthClick) },
+                    { TerugblikRow(Icons.Filled.CalendarMonth, CategoryColors.savings, "Jaaroverzicht", LocalDate.now().year.toString(), onYearReviewClick) },
+                    { TerugblikRow(Icons.Filled.CreditCard, CategoryColors.health, "Schulden & leningen", debtsSummary(state), onDebtsClick) },
                 ),
             )
         }
@@ -138,7 +152,7 @@ fun MeerScreen(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconBox("☰", LocalFinancioColors.current.surfaceAlt, ink)
+                IconBox(Icons.Filled.Tune, LocalFinancioColors.current.surfaceAlt, ink)
                 Column(Modifier.weight(1f)) {
                     Text("Instellingen", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold)
                     Text("Weergave, vergrendeling, meldingen, back-up", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -191,12 +205,12 @@ private fun Chevron() {
 
 /** Afgeronde tegel met één teken erin - de kern-icoonset van Compose heeft geen passende iconen voor deze schermen, dus een Unicode-glyph. */
 @Composable
-private fun IconBox(glyph: String, background: Color, foreground: Color, size: Dp = 44.dp) {
+private fun IconBox(icon: ImageVector, background: Color, foreground: Color, size: Dp = 44.dp) {
     Box(
         modifier = Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(background),
         contentAlignment = Alignment.Center,
     ) {
-        Text(glyph, color = foreground, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Icon(icon, contentDescription = null, tint = foreground, modifier = Modifier.size(size * 0.5f))
     }
 }
 
@@ -213,7 +227,7 @@ private fun ImportCard(mostRecentDate: LocalDate?, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBox("↑", LocalFinancioColors.current.highlight, LocalFinancioColors.current.onHighlight, size = 52.dp)
+        IconBox(Icons.Filled.Upload, LocalFinancioColors.current.highlight, LocalFinancioColors.current.onHighlight, size = 52.dp)
         Column(Modifier.weight(1f)) {
             Text("Bestand importeren", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimary)
             Text(
@@ -229,7 +243,7 @@ private fun ImportCard(mostRecentDate: LocalDate?, onClick: () -> Unit) {
 
 /** Gekleurde vierkante tegel (Inrichting) - achtergrond is een lichte tint van [base], de samenvatting staat in een donkere tint. */
 @Composable
-private fun BeheerTile(title: String, summary: String, glyph: String, base: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun BeheerTile(title: String, summary: String, icon: ImageVector, base: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val dark = androidx.compose.ui.graphics.lerp(base, Color.Black, 0.35f)
     Column(
         modifier = modifier
@@ -238,7 +252,7 @@ private fun BeheerTile(title: String, summary: String, glyph: String, base: Colo
             .clickable(onClick = onClick)
             .padding(18.dp),
     ) {
-        IconBox(glyph, Color.White, base)
+        IconBox(icon, Color.White, base)
         Text(
             title,
             style = MaterialTheme.typography.bodyLarge,
@@ -270,14 +284,23 @@ private fun ListGroup(rows: List<@Composable () -> Unit>) {
 }
 
 @Composable
-private fun TerugblikRow(glyph: String, base: Color, title: String, trailing: String?, onClick: () -> Unit) {
+private fun TerugblikRow(icon: ImageVector, base: Color, title: String, trailing: String?, onClick: () -> Unit, chip: String? = null) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBox(glyph, base.copy(alpha = 0.16f), androidx.compose.ui.graphics.lerp(base, Color.Black, 0.35f))
+        IconBox(icon, base.copy(alpha = 0.16f), androidx.compose.ui.graphics.lerp(base, Color.Black, 0.35f))
         Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        chip?.let {
+            Text(
+                it,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = LocalFinancioColors.current.onRoseSoft,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(LocalFinancioColors.current.roseSoft).padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
         trailing?.let { Text(it, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
@@ -296,7 +319,7 @@ private fun CleanupCard(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBox("✦", Color(0xFF5B21B6), Color.White)
+        IconBox(Icons.Filled.AutoAwesome, Color(0xFF5B21B6), Color.White)
         Column(Modifier.weight(1f)) {
             Text("Opschoon-wizard", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold, color = Color(0xFF2E1065))
             Text("Stappen om je gegevens op orde te brengen", fontSize = 13.sp, color = Color(0xFF2E1065).copy(alpha = 0.8f))

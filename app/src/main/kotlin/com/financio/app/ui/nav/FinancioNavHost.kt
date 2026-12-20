@@ -1,5 +1,12 @@
 package com.financio.app.ui.nav
 
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.TrackChanges
+import androidx.compose.material.icons.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
@@ -275,11 +282,11 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG) {
 @Composable
 private fun NavIcon(destination: Destination) {
     when (destination) {
-        Destination.Vandaag -> VandaagIcon()
-        Destination.Transactions -> TransactionsIcon()
-        Destination.SavingsGoals -> SavingsGoalsIcon()
-        Destination.Charts -> ChartsIcon()
-        Destination.Meer -> MeerIcon()
+        Destination.Vandaag -> Icon(Icons.Filled.CalendarToday, contentDescription = null)
+        Destination.Transactions -> Icon(Icons.Filled.FormatListBulleted, contentDescription = null)
+        Destination.SavingsGoals -> Icon(Icons.Filled.TrackChanges, contentDescription = null)
+        Destination.Charts -> Icon(Icons.Filled.BarChart, contentDescription = null)
+        Destination.Meer -> Icon(Icons.Filled.GridView, contentDescription = null)
         Destination.Import -> Unit
         Destination.TransactionDetail -> Unit
         Destination.CategoryManagement -> Unit

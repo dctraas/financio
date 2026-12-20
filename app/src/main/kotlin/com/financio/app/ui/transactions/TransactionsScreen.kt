@@ -1,5 +1,9 @@
 package com.financio.app.ui.transactions
 
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -159,6 +163,15 @@ fun TransactionsScreen(
                         is TransactionListItem.Row -> item.transaction.id
                     }
                 }) { index, item ->
+                    val firstItem = index == 0
+                    val lastItem = index == listItems.lastIndex
+                    val cardShape = RoundedCornerShape(
+                        topStart = if (firstItem) 24.dp else 0.dp,
+                        topEnd = if (firstItem) 24.dp else 0.dp,
+                        bottomStart = if (lastItem) 24.dp else 0.dp,
+                        bottomEnd = if (lastItem) 24.dp else 0.dp,
+                    )
+                    Column(Modifier.padding(horizontal = 20.dp).clip(cardShape).background(MaterialTheme.colorScheme.surface)) {
                     // A divider only ever separates two rows within the same group - never right
                     // under a header (its own bottom spacing already reads as a boundary) and
                     // never between the last row of one group and the next header.
@@ -191,6 +204,17 @@ fun TransactionsScreen(
                             )
                         }
                     }
+                    }
+                }
+                item {
+                    Text(
+                        "${listItems.count { it is TransactionListItem.Row }} van ${state.totalCount} getoond",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
                 }
             }
         }
@@ -395,7 +419,7 @@ private fun TransactionsHeader(sort: TransactionSort, onSortSelect: (Transaction
                     .clickable(onClick = onOpenFilters),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("☰", color = MaterialTheme.colorScheme.onPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Filled.Tune, contentDescription = "Filters", tint = MaterialTheme.colorScheme.onPrimary)
             }
         }
     }
@@ -415,7 +439,7 @@ private fun SortButton(sort: TransactionSort, onSelect: (TransactionSort) -> Uni
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("⇅", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Icon(Icons.Filled.SwapVert, contentDescription = "Sorteren")
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             TransactionSort.entries.forEach { option ->

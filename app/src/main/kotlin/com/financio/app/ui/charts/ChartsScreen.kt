@@ -199,7 +199,6 @@ private fun DeltaRow(label: String, isGood: Boolean, isIncrease: Boolean, modifi
             "${if (isIncrease) "+" else "−"} $label",
             color = color,
             fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Monospace,
             fontSize = 14.sp,
         )
     }
@@ -466,7 +465,7 @@ private fun CounterpartyBreakdownSection(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(entry.counterpartyName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(entry.amount.toDisplayString(), fontSize = 15.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium)
+                        Text(entry.amount.toDisplayString(), fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         Text(
                             if (entry.transactions.size == 1) "1 keer" else "${entry.transactions.size} keer",
                             fontSize = 12.sp,

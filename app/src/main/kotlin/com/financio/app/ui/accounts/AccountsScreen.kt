@@ -90,7 +90,6 @@ fun AccountsScreen(onBackClick: () -> Unit, onImportClick: () -> Unit, viewModel
                             state.total.toDisplayString(),
                             fontSize = 40.sp,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace,
                             modifier = Modifier.padding(top = 4.dp),
                         )
                         Text(
@@ -244,7 +243,7 @@ private fun AccountCard(row: AccountRow, onManageClick: () -> Unit, onImportClic
                 modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp),
             )
             when (val balance = row.balance) {
-                is AccountBalance.Known -> Text(balance.amount.toDisplayString(), fontSize = 20.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+                is AccountBalance.Known -> Text(balance.amount.toDisplayString(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 AccountBalance.Unknown -> Text("saldo onbekend", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = warningColor)
             }
         }
@@ -253,7 +252,6 @@ private fun AccountCard(row: AccountRow, onManageClick: () -> Unit, onImportClic
                 append(account.ibanMasked)
                 row.followedByGoalName?.let { append(" · gevolgd door $it") }
             },
-            fontFamily = FontFamily.Monospace,
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp),
@@ -279,7 +277,6 @@ private fun AccountCard(row: AccountRow, onManageClick: () -> Unit, onImportClic
             } else if (row.coverageStart != null && row.coverageEnd != null) {
                 Text(
                     "${coverageLabel(row.coverageStart, row.coverageEnd)} · ${row.transactionCount} transacties",
-                    fontFamily = FontFamily.Monospace,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -290,7 +287,6 @@ private fun AccountCard(row: AccountRow, onManageClick: () -> Unit, onImportClic
             } else {
                 Text(
                     "nog geen import",
-                    fontFamily = FontFamily.Monospace,
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -316,14 +312,13 @@ private fun ExcludedAccountRow(row: AccountRow, onClick: () -> Unit) {
             Text(account.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(
                 if (account.manualBalance != null) "handmatig saldo" else account.ibanMasked,
-                fontFamily = FontFamily.Monospace,
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
         when (val balance = row.balance) {
-            is AccountBalance.Known -> Text(balance.amount.toDisplayString(), fontSize = 16.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            is AccountBalance.Known -> Text(balance.amount.toDisplayString(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
             AccountBalance.Unknown -> Text("saldo onbekend", fontSize = 14.sp, color = LocalBudgetStatusColors.current.warning)
         }
     }

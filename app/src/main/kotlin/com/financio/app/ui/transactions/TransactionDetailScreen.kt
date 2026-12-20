@@ -452,7 +452,6 @@ private fun FromBankCard(description: String) {
         )
         Text(
             description,
-            fontFamily = FontFamily.Monospace,
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier

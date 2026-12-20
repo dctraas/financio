@@ -211,11 +211,10 @@ private fun DebtCard(debt: Debt, onClick: () -> Unit, onRecordPaymentClick: () -
             modifier = Modifier.padding(top = 2.dp),
         )
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 14.dp)) {
-            Text(debt.currentBalance.toDisplayString(), fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+            Text(debt.currentBalance.toDisplayString(), fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text(
                 " / ${debt.principal.magnitudeString()}",
                 fontSize = 15.sp,
-                fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 2.dp),
             )
