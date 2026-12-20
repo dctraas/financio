@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -117,6 +118,7 @@ private fun CategorizeQueueBody(
                             val result = snackbarHostState.showSnackbar(
                                 message = "Categorie gekozen voor ${group.counterpartyName}",
                                 actionLabel = "Ongedaan maken",
+                                duration = SnackbarDuration.Short,
                             )
                             // Undo here would mean un-persisting an already-saved category change,
                             // not just popping a staged choice like the import flow's own undo -

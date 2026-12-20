@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -113,6 +114,7 @@ fun CategorizeContent(
             val result = snackbarHostState.showSnackbar(
                 message = "Categorie gekozen voor ${current.counterpartyName}",
                 actionLabel = "Ongedaan maken",
+                duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) viewModel.undoLast()
         }
@@ -126,6 +128,7 @@ fun CategorizeContent(
             val result = snackbarHostState.showSnackbar(
                 message = "${current.counterpartyName} overgeslagen",
                 actionLabel = "Ongedaan maken",
+                duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) viewModel.undoLast()
         }
