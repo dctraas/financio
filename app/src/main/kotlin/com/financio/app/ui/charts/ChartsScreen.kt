@@ -407,6 +407,8 @@ private fun CounterpartyBreakdownSection(
     var expandedNames by remember { mutableStateOf(setOf<String>()) }
     val maxAmount = breakdown.maxOf { it.amount.cents }.coerceAtLeast(1)
     val barColor = categoryColorFor(categoryName)
+    val totalCount = breakdown.sumOf { it.transactions.size }.coerceAtLeast(1)
+    val averageCents = breakdown.sumOf { it.amount.cents } / totalCount
 
     Column(Modifier.padding(top = 28.dp)) {
         Text(
@@ -450,7 +452,7 @@ private fun CounterpartyBreakdownSection(
                 if (isExpanded) {
                     Column(Modifier.padding(start = 4.dp, top = 10.dp)) {
                         entry.transactions.forEach { transaction ->
-                            CounterpartyTransactionRow(transaction, onClick = { onOpenDetail(transaction.id) })
+                            CounterpartyTransactionRow(transaction, averageCents, onClick = { onOpenDetail(transaction.id) })
                         }
                     }
                 }
@@ -467,7 +469,8 @@ private fun CounterpartyBreakdownSection(
 }
 
 @Composable
-private fun CounterpartyTransactionRow(transaction: Transaction, onClick: () -> Unit) {
+private fun CounterpartyTransactionRow(transaction: Transaction, averageCents: Long, onClick: () -> Unit) {
+    val multiple = if (averageCents > 0) kotlin.math.abs(transaction.amount.cents) / averageCents else 0L
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -477,6 +480,18 @@ private fun CounterpartyTransactionRow(transaction: Transaction, onClick: () -> 
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (multiple >= 2) {
+            Text(
+                "${multiple}× je gemiddelde",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = LocalFinancioColors.current.onAmberSoft,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(LocalFinancioColors.current.amberSoft)
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
+            )
+        }
         Text(transaction.amount.toDisplayString(), style = MaterialTheme.typography.bodySmall)
     }
 }

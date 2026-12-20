@@ -196,9 +196,9 @@ private fun DebtCard(debt: Debt, onClick: () -> Unit, onRecordPaymentClick: () -
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
             .clickable(onClick = onClick)
             .padding(20.dp),
     ) {
@@ -268,7 +268,7 @@ private fun SettledDebtCard(debt: Debt, onArchiveClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.primaryContainer)
             .padding(20.dp),
     ) {

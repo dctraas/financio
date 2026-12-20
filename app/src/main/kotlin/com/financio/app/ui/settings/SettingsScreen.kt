@@ -411,7 +411,7 @@ private fun <T> SegmentedControl(options: List<Pair<String, T>>, selected: T, on
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { (label, value) ->
             val isSelected = value == selected
-            val shape = RoundedCornerShape(12.dp)
+            val shape = RoundedCornerShape(16.dp)
             Text(
                 label,
                 textAlign = TextAlign.Center,

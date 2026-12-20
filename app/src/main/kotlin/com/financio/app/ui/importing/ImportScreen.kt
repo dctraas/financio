@@ -224,7 +224,7 @@ private fun FirstLaunchContent(padding: PaddingValues, onPickFile: () -> Unit) {
         Spacer(Modifier.weight(1f))
 
         Box(
-            Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.primary),
+            Modifier.size(64.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center,
         ) {
             Text("F", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold, fontSize = 26.sp)

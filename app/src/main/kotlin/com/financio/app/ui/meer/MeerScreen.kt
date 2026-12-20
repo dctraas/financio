@@ -119,6 +119,8 @@ fun MeerScreen(
             )
         }
 
+        item { CleanupCard(onCleanupWizardClick) }
+
         item { SectionLabel("TERUGBLIK & APP", topPadding = 0.dp) }
         item {
             ListGroup(
@@ -126,7 +128,6 @@ fun MeerScreen(
                     { TerugblikRow("Vermogen", state.accountsTotalBalance.roundedEuroString(), onNetWorthClick) },
                     { TerugblikRow("Schulden & leningen", debtsSummary(state), onDebtsClick) },
                     { TerugblikRow("Jaaroverzicht ${LocalDate.now().year}", null, onYearReviewClick) },
-                    { TerugblikRow("Opschoon-wizard", null, onCleanupWizardClick) },
                     { TerugblikRow("Instellingen", null, onSettingsClick) },
                 ),
             )
@@ -268,5 +269,27 @@ private fun TerugblikRow(title: String, trailing: String?, onClick: () -> Unit) 
             }
             Chevron()
         }
+    }
+}
+
+/** Violette "Opschoon-wizard"-kaart: een opruim-actie, bewust anders gekleurd dan de gewone lijstrijen. */
+@Composable
+private fun CleanupCard(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 20.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color(0xFFEBE2FF))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 22.dp, vertical = 18.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Opschoon-wizard", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Color(0xFF2E1065))
+            Text("Dubbele namen, losse transacties en onzekere vaste lasten", fontSize = 13.sp, color = Color(0xFF2E1065).copy(alpha = 0.75f), modifier = Modifier.padding(top = 2.dp))
+        }
+        Text("→", color = Color(0xFF2E1065), fontWeight = FontWeight.Bold, fontSize = 20.sp)
     }
 }

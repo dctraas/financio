@@ -672,7 +672,7 @@ class ChartsViewModel @Inject constructor(
     }
 
     private fun periodsFor(m: ChartMode, anchor: YearMonth): List<YearMonth> = when (m) {
-        ChartMode.MONTH_OVER_MONTH -> (5 downTo 0).map { anchor.minusMonths(it.toLong()) }
+        ChartMode.MONTH_OVER_MONTH -> (6 downTo 0).map { anchor.minusMonths(it.toLong()) }
         ChartMode.YEAR_OVER_YEAR -> (3 downTo 0).map { anchor.minusYears(it.toLong()) }
     }
 

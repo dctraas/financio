@@ -185,9 +185,9 @@ internal fun CategorizeCard(
                 Modifier
                     .fillMaxWidth()
                     .then(swipeModifier)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
                     .padding(22.dp),
             ) {
                 Text(
