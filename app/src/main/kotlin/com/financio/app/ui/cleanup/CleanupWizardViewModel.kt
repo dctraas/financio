@@ -50,7 +50,7 @@ class CleanupWizardViewModel @Inject constructor(
         val uncategorizedCount = transactions.count { it.categoryId == null && it.id !in splitIds }
 
         val counterpartyNames = transactions.map { it.counterpartyName }
-        val merchantSuggestionCount = (MerchantGrouper.candidateGroups(counterpartyNames) + MerchantGrouper.fuzzyCandidateGroups(counterpartyNames))
+        val merchantSuggestionCount = (MerchantGrouper.candidateGroups(counterpartyNames) + MerchantGrouper.fuzzyCandidateGroups(counterpartyNames) + MerchantGrouper.cleanedCandidateGroups(counterpartyNames))
             .count { candidate ->
                 candidate.canonicalName !in dismissedGroups &&
                     candidate.rawNames.any { aliases[it] != candidate.canonicalName }

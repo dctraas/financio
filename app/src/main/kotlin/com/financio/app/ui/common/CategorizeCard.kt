@@ -316,7 +316,14 @@ internal fun CategorizeCard(
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.padding(start = 10.dp),
                             )
-                            if (topSuggestion != null && topSuggestion.matchingTransactionCount > 0) {
+                            if (topSuggestion != null && topSuggestion.isKnownMerchant) {
+                                Text(
+                                    "bekende winkel",
+                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            } else if (topSuggestion != null && topSuggestion.matchingTransactionCount > 0) {
                                 Text(
                                     if (topSuggestion.isSimilarityBased) "${topSuggestion.matchingTransactionCount}× vergelijkbaar" else "${topSuggestion.matchingTransactionCount}× eerder",
                                     color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),

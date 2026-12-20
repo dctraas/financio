@@ -272,7 +272,7 @@ class ImportViewModel @Inject constructor(
     /** Live "waar hoort dit bij" ranking for [counterpartyName] - a pure computation over already-loaded state, called straight from Compose per card rather than round-tripping through a suspend function. */
     fun suggestCategories(counterpartyName: String): List<CategorySuggestion> {
         val current = _uiState.value as? ImportUiState.Ready ?: return emptyList()
-        return CategorySuggester.rank(current.categorizedTransactionsSnapshot, counterpartyName)
+        return CategorySuggester.rank(current.categorizedTransactionsSnapshot, counterpartyName, categories.value)
     }
 
     /** [counterpartyName] is a group key from `preview.needsCategoryGrouped`, applying to every transaction that shares it. [learnRule] is the categorize flow's "Onthoud X → Y" switch. */

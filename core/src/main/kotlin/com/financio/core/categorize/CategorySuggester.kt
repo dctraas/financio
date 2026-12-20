@@ -4,7 +4,7 @@ import com.financio.core.model.Transaction
 import kotlin.math.ln
 
 /** One ranked guess for a not-yet-categorized counterparty - [matchingTransactionCount] is exactly the number of prior transactions backing this rank, shown to the user as "N× eerder" (or "N× vergelijkbaar" when [isSimilarityBased]). */
-data class CategorySuggestion(val categoryId: Long, val matchingTransactionCount: Int, val isSimilarityBased: Boolean)
+data class CategorySuggestion(val categoryId: Long, val matchingTransactionCount: Int, val isSimilarityBased: Boolean, val isKnownMerchant: Boolean = false)
 
 /**
  * Ranks categories for a counterparty no rule matches yet (the categorize-flow's "waar hoort dit
@@ -26,7 +26,26 @@ data class CategorySuggestion(val categoryId: Long, val matchingTransactionCount
  */
 object CategorySuggester {
     /** Every category with at least one supporting prior transaction, strongest match first. Empty when nothing has ever been categorized. */
-    fun rank(categorizedTransactions: List<Transaction>, counterpartyName: String): List<CategorySuggestion> {
+    fun rank(
+        categorizedTransactions: List<Transaction>,
+        counterpartyName: String,
+        categories: List<com.financio.core.model.Category> = emptyList(),
+    ): List<CategorySuggestion> {
+        val known = knownMerchantSuggestion(counterpartyName, categories)
+        val ranked = rankByHistory(categorizedTransactions, counterpartyName)
+        return if (known == null) ranked else listOf(known) + ranked.filter { it.categoryId != known.categoryId }
+    }
+
+    /** Een bekende winkel ([KnownMerchants]) krijgt zijn gebruikelijke categorie voorop - mits de gebruiker zo'n categorie (op naam) heeft. */
+    private fun knownMerchantSuggestion(counterpartyName: String, categories: List<com.financio.core.model.Category>): CategorySuggestion? {
+        val entry = KnownMerchants.match(counterpartyName) ?: return null
+        val category = categories.firstOrNull { it.name.equals(entry.categoryName, ignoreCase = true) }
+            ?: categories.firstOrNull { it.name.lowercase().startsWith(entry.categoryName.lowercase().substringBefore(' ')) }
+            ?: return null
+        return CategorySuggestion(category.id, 0, isSimilarityBased = false, isKnownMerchant = true)
+    }
+
+    private fun rankByHistory(categorizedTransactions: List<Transaction>, counterpartyName: String): List<CategorySuggestion> {
         val targetTokens = tokenize(counterpartyName)
         if (targetTokens.isNotEmpty()) {
             val categorized = categorizedTransactions.filter { it.categoryId != null }

@@ -51,7 +51,7 @@ class MerchantManagementViewModel @Inject constructor(
         val confirmedGroups = aliases.values.toSet().sorted().map { canonical ->
             MerchantGroup(canonical, aliases.filterValues { it == canonical }.keys.sorted())
         }
-        val suggestedGroups = (MerchantGrouper.candidateGroups(allNames) + MerchantGrouper.fuzzyCandidateGroups(allNames))
+        val suggestedGroups = (MerchantGrouper.candidateGroups(allNames) + MerchantGrouper.fuzzyCandidateGroups(allNames) + MerchantGrouper.cleanedCandidateGroups(allNames))
             .filter { candidate ->
                 candidate.canonicalName !in dismissedGroups &&
                     candidate.rawNames.any { aliases[it] != candidate.canonicalName }

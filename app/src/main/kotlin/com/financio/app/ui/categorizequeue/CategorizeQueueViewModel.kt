@@ -76,7 +76,7 @@ class CategorizeQueueViewModel @Inject constructor(
 
     /** Live "waar hoort dit bij" ranking for [counterpartyName] - pure computation over the frozen snapshot, called straight from Compose per card. */
     fun suggestCategories(counterpartyName: String): List<CategorySuggestion> =
-        CategorySuggester.rank(_uiState.value.categorizedTransactionsSnapshot, counterpartyName)
+        CategorySuggester.rank(_uiState.value.categorizedTransactionsSnapshot, counterpartyName, _uiState.value.categories)
 
     /**
      * Persists [categoryId] to every transaction in [group] - always, since the player explicitly

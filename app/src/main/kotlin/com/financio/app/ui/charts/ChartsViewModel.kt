@@ -494,7 +494,7 @@ class ChartsViewModel @Inject constructor(
     ): MerchantGrouper.MerchantGroupCandidate? {
         if (relevantRawNames.isEmpty()) return null
         val counterpartyNames = transactions.map { it.counterpartyName }
-        return (MerchantGrouper.candidateGroups(counterpartyNames) + MerchantGrouper.fuzzyCandidateGroups(counterpartyNames))
+        return (MerchantGrouper.candidateGroups(counterpartyNames) + MerchantGrouper.fuzzyCandidateGroups(counterpartyNames) + MerchantGrouper.cleanedCandidateGroups(counterpartyNames))
             .firstOrNull { candidate ->
                 candidate.canonicalName !in dismissedGroups &&
                     candidate.rawNames.any { it in relevantRawNames } &&

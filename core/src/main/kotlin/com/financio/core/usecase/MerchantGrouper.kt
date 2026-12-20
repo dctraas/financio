@@ -132,4 +132,27 @@ object MerchantGrouper {
         }
         return previousRow[b.length]
     }
+
+    /**
+     * Derde bron voor naam-voorstellen: groepeert op de schone naam van [com.financio.core.categorize.CounterpartyCleaner]
+     * ("CCV*Van Mossel GORINCHEM" en "Van Mossel Autogroep BV" -> dezelfde winkel) en doet daarnaast
+     * een-naams hernoemvoorstellen wanneer de schone naam een overtuigende verbetering is (bekende
+     * winkel of betaalprefix weg). Namen die [candidateGroups] of [fuzzyCandidateGroups] al afdekken
+     * worden overgeslagen, zodat de bronnen elkaar niet tegenspreken. De gebruiker bevestigt altijd zelf.
+     */
+    fun cleanedCandidateGroups(counterpartyNames: Collection<String>): List<MerchantGroupCandidate> {
+        val names = counterpartyNames.toSet()
+        val alreadyCovered = (candidateGroups(names) + fuzzyCandidateGroups(names)).flatMap { it.rawNames }.toSet()
+        return names.filter { it !in alreadyCovered }
+            .groupBy { com.financio.core.categorize.CounterpartyCleaner.clean(it) }
+            .mapNotNull { (clean, raws) ->
+                val worthIt = raws.size >= 2 || raws.any { com.financio.core.categorize.CounterpartyCleaner.isConfidentRename(it) }
+                if (clean.length >= MIN_CANONICAL_LENGTH && worthIt && !(raws.size == 1 && raws.single() == clean)) {
+                    MerchantGroupCandidate(clean, raws.sorted())
+                } else {
+                    null
+                }
+            }
+            .sortedBy { it.canonicalName }
+    }
 }
