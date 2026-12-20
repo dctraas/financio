@@ -131,7 +131,8 @@ fun ChartsScreen(
                         onSwipePrevious = viewModel::goToPreviousPeriod,
                         onSwipeNext = viewModel::goToNextPeriod,
                     )
-                    state.spikeInsight?.let { insight -> SpikeInsightCard(insight) }
+                    state.whyHigher?.let { why -> WhyHigherCard(why, state.spikeInsight) }
+                        ?: state.spikeInsight?.let { insight -> SpikeInsightCard(insight) }
                     if (state.counterpartyBreakdown.isNotEmpty()) {
                         CounterpartyBreakdownSection(state.counterpartyBreakdown, selectedCategoryName, onManageMerchantsClick, onOpenDetail)
                     }
@@ -759,3 +760,120 @@ private fun BarChart(
 
 private fun ChartPoint.labelPaintColor(isOverLimit: Boolean, overColor: Color, currentColor: Color): Color =
     if (isOverLimit) overColor else currentColor
+
+
+private fun signedEuro(cents: Long): String {
+    val text = Money(kotlin.math.abs(cents)).toDisplayString()
+    return when {
+        cents > 0 -> "+ $text"
+        cents < 0 -> "− $text"
+        else -> text
+    }
+}
+
+/** "Waarom hoger dan normaal?" - the change vs the previous period split into more purchases (volume) and a different price per purchase, then which counterparties moved most. */
+@Composable
+private fun WhyHigherCard(why: WhyHigher, insight: String?) {
+    val colors = LocalFinancioColors.current
+    val up = why.totalDeltaCents > 0
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 20.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .padding(20.dp),
+    ) {
+        Text(
+            if (up) "WAAROM HOGER DAN ${why.previousLabel.uppercase()}?" else "WAAROM LAGER DAN ${why.previousLabel.uppercase()}?",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp,
+            color = colors.inkFaint,
+        )
+        Text(
+            signedEuro(why.totalDeltaCents),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = if (up) colors.onAmberSoft else colors.accent,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        insight?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.inkSoft, modifier = Modifier.padding(top = 6.dp)) }
+
+        EffectRow(
+            title = "Vaker of minder vaak",
+            detail = "${why.countBefore} → ${why.countNow} keer",
+            cents = why.volumeEffectCents,
+            modifier = Modifier.padding(top = 16.dp),
+        )
+        EffectRow(
+            title = "Duurder of goedkoper per keer",
+            detail = "gem. ${Money(why.averageBeforeCents).toDisplayString()} → ${Money(why.averageNowCents).toDisplayString()}",
+            cents = why.priceEffectCents,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+
+        if (why.drivers.isNotEmpty()) {
+            Text(
+                "PER TEGENPARTIJ",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                color = colors.inkFaint,
+                modifier = Modifier.padding(top = 20.dp, bottom = 4.dp),
+            )
+            why.drivers.take(6).forEach { d ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(d.counterpartyName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            if (d.isNew) "Nieuw · ${d.countNow}× · ${Money(d.centsNow).toDisplayString()}"
+                            else "${d.countBefore}× → ${d.countNow}× · ${Money(d.centsNow).toDisplayString()}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.inkSoft,
+                        )
+                    }
+                    DeltaChip(d.deltaCents)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EffectRow(title: String, detail: String, cents: Long, modifier: Modifier = Modifier) {
+    val colors = LocalFinancioColors.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(colors.surfaceAlt.copy(alpha = 0.5f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.inkSoft)
+        }
+        DeltaChip(cents)
+    }
+}
+
+/** Amber for more spend, green for less - same convention as the month navigator's delta. */
+@Composable
+private fun DeltaChip(cents: Long) {
+    val colors = LocalFinancioColors.current
+    val bg = if (cents > 0) colors.amberSoft else colors.accentSoft
+    val fg = if (cents > 0) colors.onAmberSoft else colors.onAccentSoft
+    Text(
+        signedEuro(cents),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = fg,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(bg).padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}

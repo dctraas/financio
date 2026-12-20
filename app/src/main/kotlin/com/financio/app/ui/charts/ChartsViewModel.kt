@@ -64,6 +64,36 @@ data class CounterpartySpend(
     val transactions: List<Transaction>,
 )
 
+/** One counterparty's change between the previous period and the one on screen - the "per winkel" list in [WhyHigher]. Cents are signed-free totals; [countBefore] == 0 means a new counterparty. */
+data class DriverDelta(
+    val counterpartyName: String,
+    val countBefore: Int,
+    val countNow: Int,
+    val centsBefore: Long,
+    val centsNow: Long,
+) {
+    val deltaCents: Long get() = centsNow - centsBefore
+    val isNew: Boolean get() = countBefore == 0 && countNow > 0
+}
+
+/**
+ * "Waarom hoger dan normaal?" for a selected category: the change versus the previous period split
+ * into a volume effect (more/fewer purchases, at last period's average price) and a price effect
+ * (a different average per purchase, over this period's purchases) - the two always add up to
+ * [totalDeltaCents]. [drivers] is every counterparty that changed, biggest absolute change first.
+ */
+data class WhyHigher(
+    val previousLabel: String,
+    val countBefore: Int,
+    val countNow: Int,
+    val averageBeforeCents: Long,
+    val averageNowCents: Long,
+    val volumeEffectCents: Long,
+    val priceEffectCents: Long,
+    val totalDeltaCents: Long,
+    val drivers: List<DriverDelta>,
+)
+
 enum class SavingsTipKind { CATEGORY_SPIKE, PRICE_INCREASE, UNCERTAIN_SUBSCRIPTION, NO_BUDGET_LIMIT }
 
 /**
@@ -118,6 +148,8 @@ data class ChartsUiState(
     val counterpartyBreakdown: List<CounterpartySpend> = emptyList(),
     /** A one-line "why is this higher than normal" explanation naming the counterparty behind most of the rise - null unless the period on screen is a genuine spike (see [SPIKE_RATIO_NUM]/[SPIKE_MIN_EXTRA_CENTS]). Only populated when [selectedCategoryId] is non-null. */
     val spikeInsight: String? = null,
+    /** Volume/price split and per-counterparty changes versus the previous period; null when there's no previous period with spend to compare against. Only populated when [selectedCategoryId] is non-null. */
+    val whyHigher: WhyHigher? = null,
     /** A "these look like the same chain" suggestion relevant to what's in [counterpartyBreakdown] - e.g. "Albert Heijn 2200 Gorinchem NLD" and "Albert Heijn 1359 Gouda" both reducing to "Albert Heijn" - see [MerchantGrouper]. Null once there's nothing new to ask about (already confirmed, or dismissed). Only populated when [selectedCategoryId] is non-null. */
     val mergeSuggestion: MerchantGrouper.MerchantGroupCandidate? = null,
 )
@@ -397,6 +429,7 @@ class ChartsViewModel @Inject constructor(
                         limit = budgets.firstOrNull { it.categoryId == categoryId }?.limit,
                         counterpartyBreakdown = breakdown.list,
                         spikeInsight = breakdown.insight,
+                        whyHigher = whyHigherFor(transactions, splits, categoryId, periods, m, aliases, selectedIndex),
                         mergeSuggestion = mergeSuggestionFor(transactions, aliases, dismissedGroups, breakdown.rawCounterpartyNames),
                     )
                 }
@@ -530,6 +563,81 @@ class ChartsViewModel @Inject constructor(
         val result = mutableMapOf<String, MutableList<Transaction>>()
         raw.forEach { (name, txns) -> result.getOrPut(aliases[name] ?: name) { mutableListOf() }.addAll(txns) }
         return result
+    }
+
+    /** Every counted purchase (whole transaction, or one matching split) in [categoryId] for [period], as absolute cents per raw counterparty name. */
+    private fun entriesByCounterparty(
+        transactions: List<Transaction>,
+        splitsByTransaction: Map<Long, List<TransactionSplit>>,
+        categoryId: Long,
+        period: YearMonth,
+        m: ChartMode,
+    ): Map<String, List<Long>> {
+        val result = mutableMapOf<String, MutableList<Long>>()
+        transactions.forEach { t ->
+            if (!matchesPeriod(t.date, period, m)) return@forEach
+            val splits = splitsByTransaction[t.id]
+            if (splits.isNullOrEmpty()) {
+                if (t.categoryId == categoryId) result.getOrPut(t.counterpartyName) { mutableListOf() }.add(abs(t.amount.cents))
+            } else {
+                splits.forEach { split ->
+                    if (split.categoryId == categoryId) result.getOrPut(t.counterpartyName) { mutableListOf() }.add(abs(split.amount.cents))
+                }
+            }
+        }
+        return result
+    }
+
+    private fun whyHigherFor(
+        transactions: List<Transaction>,
+        splitsByTransaction: Map<Long, List<TransactionSplit>>,
+        categoryId: Long,
+        periods: List<YearMonth>,
+        m: ChartMode,
+        aliases: Map<String, String>,
+        selectedIndex: Int,
+    ): WhyHigher? {
+        if (selectedIndex < 1) return null
+        fun merged(period: YearMonth): Map<String, List<Long>> {
+            val result = mutableMapOf<String, MutableList<Long>>()
+            entriesByCounterparty(transactions, splitsByTransaction, categoryId, period, m)
+                .forEach { (name, list) -> result.getOrPut(aliases[name] ?: name) { mutableListOf() }.addAll(list) }
+            return result
+        }
+        val before = merged(periods[selectedIndex - 1])
+        val now = merged(periods[selectedIndex])
+        val countBefore = before.values.sumOf { it.size }
+        val countNow = now.values.sumOf { it.size }
+        val sumBefore = before.values.sumOf { it.sum() }
+        val sumNow = now.values.sumOf { it.sum() }
+        if (countBefore == 0 && countNow == 0) return null
+        val avgBefore = if (countBefore > 0) sumBefore / countBefore else 0L
+        val avgNow = if (countNow > 0) sumNow / countNow else 0L
+        val total = sumNow - sumBefore
+        // Volume first (at last period's average), price is the remainder so the two always add up exactly.
+        val volume = (countNow - countBefore).toLong() * avgBefore
+        val price = total - volume
+        val drivers = (before.keys + now.keys).map { name ->
+            DriverDelta(
+                counterpartyName = name,
+                countBefore = before[name]?.size ?: 0,
+                countNow = now[name]?.size ?: 0,
+                centsBefore = before[name]?.sum() ?: 0L,
+                centsNow = now[name]?.sum() ?: 0L,
+            )
+        }.filter { it.deltaCents != 0L }
+            .sortedByDescending { abs(it.deltaCents) }
+        return WhyHigher(
+            previousLabel = previousPeriodLabel(periods[selectedIndex - 1], m),
+            countBefore = countBefore,
+            countNow = countNow,
+            averageBeforeCents = avgBefore,
+            averageNowCents = avgNow,
+            volumeEffectCents = volume,
+            priceEffectCents = price,
+            totalDeltaCents = total,
+            drivers = drivers,
+        )
     }
 
     private fun matchesPeriod(date: LocalDate, period: YearMonth, m: ChartMode): Boolean = when (m) {
