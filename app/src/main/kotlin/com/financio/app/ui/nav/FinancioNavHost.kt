@@ -72,7 +72,7 @@ private sealed class Destination(val route: String, val label: String) {
     data object NetWorth : Destination("net-worth", "Vermogen")
     data object YearReview : Destination("year-review", "Jaaroverzicht")
     data object Subscriptions : Destination("subscriptions", "Abonnementen")
-    data object SavingsGoals : Destination("savings-goals", "Spaardoelen")
+    data object SavingsGoals : Destination("savings-goals", "Doelen")
     data object Debts : Destination("debts", "Schulden & leningen")
     data object Accounts : Destination("accounts", "Rekeningen")
     /** Screen 17 "Instellingen" - folds what used to be Weergave/Vergrendeling & privacy/Meldingen into one screen; see SettingsScreen's own doc comment. */
@@ -131,9 +131,9 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG) {
                                 icon = { NavIcon(destination) },
                                 label = { Text(destination.label, fontWeight = if (currentRoute == destination.route) FontWeight.SemiBold else FontWeight.Medium) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
                                     selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    indicatorColor = MaterialTheme.colorScheme.primary,
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 ),

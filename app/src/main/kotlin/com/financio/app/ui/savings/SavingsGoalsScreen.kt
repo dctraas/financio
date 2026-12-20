@@ -9,6 +9,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -113,6 +114,9 @@ fun SavingsGoalsScreen(viewModel: SavingsGoalsViewModel = hiltViewModel()) {
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+                    state.averageMonthlyLeftover?.let { leftover ->
+                        item { LeftoverHero(leftover, state.activeRows.mapNotNull { it.requiredMonthlyContribution }) }
+                    }
                     items(state.activeRows, key = { it.goal.id }) { row ->
                         SavingsGoalCard(
                             row = row,
@@ -129,17 +133,6 @@ fun SavingsGoalsScreen(viewModel: SavingsGoalsViewModel = hiltViewModel()) {
                                 onArchiveClick = { viewModel.archiveGoal(row.goal.id) },
                                 onRollForwardClick = { dialogMode = GoalDialogMode.RollForward(row.goal) },
                             )
-                        }
-                    }
-                    state.averageMonthlyLeftover?.let { leftover ->
-                        item {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Text("Gemiddelde ruimte per maand", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(leftover.toDisplayString(), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold)
-                            }
                         }
                     }
                     if (state.archivedRows.isNotEmpty()) {
@@ -238,17 +231,16 @@ private fun DoelenHeader(showAddButton: Boolean, onAddClick: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Doelen", style = MaterialTheme.typography.titleLarge)
+        Text("Doelen", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
         if (showAddButton) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.primary)
                     .clickable(onClick = onAddClick)
                     .padding(horizontal = 18.dp, vertical = 12.dp),
             ) {
-                Text("Nieuw doel", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Text("+  Nieuw doel", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
             }
         }
     }
@@ -279,8 +271,14 @@ private fun SavingsGoalCard(
             .padding(20.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-            Column(modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)) {
-                Text(row.goal.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Box(
+                modifier = Modifier.padding(end = 12.dp).size(48.dp).clip(RoundedCornerShape(16.dp)).background(barColor.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("◎", color = barColor, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(row.goal.name, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                 Text(
                     subtitleFor(row),
                     style = MaterialTheme.typography.bodyMedium,
@@ -288,7 +286,7 @@ private fun SavingsGoalCard(
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
-            GoalStatusPill(onSchedule)
+            GoalStatusPill(onSchedule, row.fitsWithinLeftover == false)
         }
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 14.dp)) {
             Text(row.progress.toDisplayString(), fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
@@ -342,17 +340,65 @@ private fun subtitleFor(row: SavingsGoalRow): String {
 }
 
 @Composable
-private fun GoalStatusPill(onSchedule: Boolean) {
+private fun GoalStatusPill(onSchedule: Boolean, overBudget: Boolean) {
+    val colors = LocalFinancioColors.current
+    val label = when {
+        overBudget -> "Meer dan je ruimte"
+        onSchedule -> "Op schema"
+        else -> "Loopt achter"
+    }
+    val bg = when {
+        overBudget -> colors.roseSoft
+        onSchedule -> colors.accentSoft
+        else -> colors.amberSoft
+    }
+    val fg = when {
+        overBudget -> colors.onRoseSoft
+        onSchedule -> colors.onAccentSoft
+        else -> colors.onAmberSoft
+    }
     Text(
-        if (onSchedule) "op schema" else "loopt achter",
+        label,
         style = MaterialTheme.typography.labelMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = if (onSchedule) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer,
+        fontWeight = FontWeight.ExtraBold,
+        color = fg,
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(if (onSchedule) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer)
+            .background(bg)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     )
+}
+
+/** Indigo hero bovenaan Doelen: de gemiddelde maandelijkse ruimte en of de lopende doelen daarin passen. */
+@Composable
+private fun LeftoverHero(leftover: Money, required: List<Money>) {
+    val totalRequired = required.sumOf { it.cents }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(Color(0xFF4F46E5))
+            .padding(22.dp),
+    ) {
+        Text(
+            "GEMIDDELDE RUIMTE PER MAAND",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.sp,
+            color = Color.White.copy(alpha = 0.8f),
+        )
+        Text(leftover.toDisplayString(), fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, modifier = Modifier.padding(top = 4.dp))
+        if (totalRequired > 0) {
+            Text(
+                "Je lopende doelen vragen samen ${Money(totalRequired).toDisplayString()} per maand. " +
+                    if (totalRequired <= leftover.cents) "Dat past binnen je ruimte." else "Dat is meer dan je ruimte.",
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
 }
 
 /** Same tempostreepje pattern as Budget's own progress bar - a vertical mark at "how far along you should be" behind the fill. */

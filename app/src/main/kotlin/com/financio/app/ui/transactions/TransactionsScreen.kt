@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -110,7 +111,7 @@ fun TransactionsScreen(
     Scaffold(
         topBar = {
             Column(Modifier.background(MaterialTheme.colorScheme.background)) {
-                TransactionsHeader(sort = state.sort, onSortSelect = viewModel::setSort)
+                TransactionsHeader(sort = state.sort, onSortSelect = viewModel::setSort, onOpenFilters = { filterSheetOpen = true })
                 SearchField(query = state.searchQuery, onQueryChange = viewModel::setSearchQuery)
                 FilterChipsRow(
                     state = state,
@@ -119,6 +120,7 @@ fun TransactionsScreen(
                     onOpenCategorySheet = { categorySheetOpen = true },
                     onOpenFilterSheet = { filterSheetOpen = true },
                     onToggleBulkMode = viewModel::toggleBulkMode,
+                    onSelectCategory = { id -> viewModel.setCategoryFilter(CategoryFilter.Specific(id)) },
                 )
                 // Only worth the extra row while actually looking at "Zonder categorie" - the
                 // swipe/suggest/confirm game (see CategorizeQueueScreen) is exactly this filter's
@@ -320,8 +322,14 @@ private fun groupedItems(transactions: List<Transaction>, sort: TransactionSort)
 }
 
 /** "MA 14 SEPTEMBER" — always the full weekday+date, no "Vandaag"/"Gisteren" special-casing, per the schermontwerp spec. */
-private fun LocalDate.dayHeaderLabel(): String =
-    "${dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("nl")).uppercase()} $dayOfMonth ${month.getDisplayName(TextStyle.FULL, Locale("nl")).uppercase()}"
+private fun LocalDate.dayHeaderLabel(): String {
+    val core = "${dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("nl")).uppercase().replace(".", "")} $dayOfMonth ${month.getDisplayName(TextStyle.SHORT, Locale("nl")).uppercase().replace(".", "")}"
+    return when (this) {
+        LocalDate.now() -> "VANDAAG · $core"
+        LocalDate.now().minusDays(1) -> "GISTEREN · $core"
+        else -> core
+    }
+}
 
 @Composable
 private fun DayHeaderRow(date: LocalDate, netCents: Long, showCentsEnabled: Boolean) {
@@ -370,14 +378,26 @@ private fun CounterpartyHeaderRow(counterpartyName: String, count: Int) {
 }
 
 @Composable
-private fun TransactionsHeader(sort: TransactionSort, onSortSelect: (TransactionSort) -> Unit) {
+private fun TransactionsHeader(sort: TransactionSort, onSortSelect: (TransactionSort) -> Unit, onOpenFilters: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 20.dp, bottom = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("Transacties", style = MaterialTheme.typography.titleLarge)
-        SortButton(sort, onSortSelect)
+        Text("Transacties", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SortButton(sort, onSortSelect)
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable(onClick = onOpenFilters),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("☰", color = MaterialTheme.colorScheme.onPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
@@ -392,10 +412,10 @@ private fun SortButton(sort: TransactionSort, onSelect: (TransactionSort) -> Uni
                 .background(MaterialTheme.colorScheme.surface)
                 .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
                 .clickable { expanded = true }
-                .padding(horizontal = 18.dp),
+                .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Sorteren", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text("⇅", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             TransactionSort.entries.forEach { option ->
@@ -461,6 +481,7 @@ private fun FilterChipsRow(
     onOpenCategorySheet: () -> Unit,
     onOpenFilterSheet: () -> Unit,
     onToggleBulkMode: () -> Unit,
+    onSelectCategory: (Long) -> Unit,
 ) {
     val specific = state.categoryFilter as? CategoryFilter.Specific
     val categoryChipLabel = specific
@@ -494,6 +515,21 @@ private fun FilterChipsRow(
                 onClick = onSelectUncategorized,
             )
         }
+        items(state.categoryCounts.entries.sortedByDescending { it.value }.take(3).map { it.key }) { categoryId ->
+            val name = state.categoriesById[categoryId]?.name
+            if (name != null) {
+                val tone = com.financio.app.ui.common.categoryTone(name)
+                val active = specific?.categoryId == categoryId
+                FilterPill(
+                    name,
+                    selected = active,
+                    containerColor = if (active) tone.base else tone.tint,
+                    contentColor = if (active) androidx.compose.ui.graphics.Color.White else tone.onTint,
+                    borderColor = null,
+                    onClick = { onSelectCategory(categoryId) },
+                )
+            }
+        }
         item {
             FilterPill(
                 categoryChipLabel,
@@ -502,18 +538,6 @@ private fun FilterChipsRow(
                 contentColor = if (specific != null) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                 borderColor = if (specific != null) null else MaterialTheme.colorScheme.outline,
                 onClick = onOpenCategorySheet,
-            )
-        }
-        item {
-            // Opens the amount/date/opgeslagen-filters sheet - stays highlighted while an
-            // amount or date bound is active, same "selected" signal the other chips use.
-            FilterPill(
-                "Filters",
-                selected = advancedFilterActive,
-                containerColor = if (advancedFilterActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
-                contentColor = if (advancedFilterActive) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                borderColor = if (advancedFilterActive) null else MaterialTheme.colorScheme.outline,
-                onClick = onOpenFilterSheet,
             )
         }
         item {
@@ -935,7 +959,13 @@ private fun TransactionRow(
                 transaction.tag?.let { tag -> TagChip(tag) }
             }
             when {
-                uncategorized -> UncategorizedPill(onClick = onLongClick)
+                uncategorized -> Text(
+                    "Tik om te categoriseren",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = LocalFinancioColors.current.onAmberSoft,
+                    modifier = Modifier.clickable(onClick = onLongClick),
+                )
                 isSplit -> Text(
                     splitSubtitle(splits, categoriesById),
                     style = MaterialTheme.typography.bodyMedium,
@@ -944,7 +974,8 @@ private fun TransactionRow(
                 else -> Text(
                     categoryName.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                    color = com.financio.app.ui.common.categoryTone(categoryName).onTint,
                 )
             }
         }
@@ -952,7 +983,7 @@ private fun TransactionRow(
         Text(
             transaction.amount.toSignedMagnitudeString(showCentsEnabled),
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (isIncome) FontWeight.SemiBold else FontWeight.Medium,
+            fontWeight = FontWeight.ExtraBold,
             color = if (isIncome) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )
     }

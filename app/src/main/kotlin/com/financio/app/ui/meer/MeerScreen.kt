@@ -56,87 +56,101 @@ fun MeerScreen(
     viewModel: MeerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    val ink = Color(0xFF14201B)
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         item {
             Text(
                 "Beheer",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.padding(top = 20.dp, bottom = 16.dp),
             )
         }
         item { ImportCard(state.mostRecentTransactionDate, onImportClick) }
 
-        item { SectionLabel("JOUW INRICHTING") }
+        item { SectionLabel("INRICHTING") }
+        item {
+            Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BeheerTile(
+                    title = "Categorieën & regels",
+                    summary = "${state.categoryCount} · ${state.ruleCount} regels",
+                    glyph = "◆",
+                    base = CategoryColors.groceries,
+                    onClick = onManageCategoriesClick,
+                    modifier = Modifier.weight(1f),
+                )
+                BeheerTile(
+                    title = "Winkels & tegenpartijen",
+                    summary = "${state.merchantNameCount} namen",
+                    glyph = "▣",
+                    base = CategoryColors.transport,
+                    onClick = onMerchantManagementClick,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BeheerTile(
+                    title = "Vaste lasten",
+                    summary = subscriptionsSummary(state),
+                    glyph = "⟳",
+                    base = CategoryColors.subscriptions,
+                    onClick = onSubscriptionsClick,
+                    modifier = Modifier.weight(1f),
+                )
+                BeheerTile(
+                    title = "Rekeningen",
+                    summary = accountsSummary(state),
+                    glyph = "▤",
+                    base = Color(0xFFEA580C),
+                    onClick = onAccountsClick,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        item { SectionLabel("TERUGBLIK", topPadding = 0.dp) }
         item {
             ListGroup(
                 rows = listOf(
-                    {
-                        InrichtingRow(
-                            dotColor = CategoryColors.groceries,
-                            title = "Categorieën & regels",
-                            summary = "${state.categoryCount} categorieën · ${state.ruleCount} regels",
-                            onClick = onManageCategoriesClick,
-                        )
-                    },
-                    {
-                        InrichtingRow(
-                            dotColor = CategoryColors.transport,
-                            title = "Winkels & tegenpartijen",
-                            summary = "${state.merchantNameCount} namen · ${state.mergedMerchantCount} samengevoegd",
-                            onClick = onMerchantManagementClick,
-                        )
-                    },
-                    {
-                        InrichtingRow(
-                            dotColor = CategoryColors.subscriptions,
-                            title = "Vaste lasten",
-                            summary = subscriptionsSummary(state),
-                            onClick = onSubscriptionsClick,
-                        )
-                    },
-                    {
-                        InrichtingRow(
-                            dotColor = CategoryColors.housing,
-                            title = "Rekeningen",
-                            summary = accountsSummary(state),
-                            onClick = onAccountsClick,
-                        )
-                    },
+                    { TerugblikRow("◔", CategoryColors.leisure, "Budgetten", null, onBudgetsClick) },
+                    { TerugblikRow("↗", CategoryColors.travel, "Vermogen", state.accountsTotalBalance.roundedEuroString(), onNetWorthClick) },
+                    { TerugblikRow("▦", CategoryColors.savings, "Jaaroverzicht", LocalDate.now().year.toString(), onYearReviewClick) },
+                    { TerugblikRow("▭", CategoryColors.health, "Schulden & leningen", debtsSummary(state), onDebtsClick) },
                 ),
-            )
-        }
-        // Not one of the four schermontwerp rows above (the spec explicitly drops the old
-        // "Budgetlimieten" row - limits are set on the Budget screen itself), but Budget is a
-        // real, already-redesigned screen (#54) that would otherwise have no way in at all once
-        // that row is gone - a small link, not a full list row, keeps it reachable.
-        item {
-            Text(
-                "Budget bekijken →",
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(bottom = 20.dp).clickable(onClick = onBudgetsClick),
             )
         }
 
         item { CleanupCard(onCleanupWizardClick) }
 
-        item { SectionLabel("TERUGBLIK & APP", topPadding = 0.dp) }
         item {
-            ListGroup(
-                rows = listOf(
-                    { TerugblikRow("Vermogen", state.accountsTotalBalance.roundedEuroString(), onNetWorthClick) },
-                    { TerugblikRow("Schulden & leningen", debtsSummary(state), onDebtsClick) },
-                    { TerugblikRow("Jaaroverzicht ${LocalDate.now().year}", null, onYearReviewClick) },
-                    { TerugblikRow("Instellingen", null, onSettingsClick) },
-                ),
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+                    .clickable(onClick = onSettingsClick)
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconBox("☰", LocalFinancioColors.current.surfaceAlt, ink)
+                Column(Modifier.weight(1f)) {
+                    Text("Instellingen", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold)
+                    Text("Weergave, vergrendeling, meldingen, back-up", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Chevron()
+            }
         }
     }
 }
 
 private fun freshnessCaption(mostRecentDate: LocalDate?): String =
-    if (mostRecentDate == null) "Nog geen bestand geïmporteerd" else "bijgewerkt t/m ${mostRecentDate.toShortDisplayString()}"
+    if (mostRecentDate == null) "Nog geen bestand geïmporteerd" else "CSV of MT940 van ING. Laatste import: ${mostRecentDate.toShortDisplayString()}"
 
 private fun subscriptionsSummary(state: MeerUiState): String =
     if (state.subscriptionCount > 0) {
@@ -163,7 +177,7 @@ private fun SectionLabel(text: String, topPadding: Dp = 8.dp) {
     Text(
         text,
         style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Bold,
         letterSpacing = 1.sp,
         color = LocalFinancioColors.current.inkFaint,
         modifier = Modifier.padding(top = topPadding, bottom = 10.dp),
@@ -172,7 +186,18 @@ private fun SectionLabel(text: String, topPadding: Dp = 8.dp) {
 
 @Composable
 private fun Chevron() {
-    Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** Afgeronde tegel met één teken erin - de kern-icoonset van Compose heeft geen passende iconen voor deze schermen, dus een Unicode-glyph. */
+@Composable
+private fun IconBox(glyph: String, background: Color, foreground: Color, size: Dp = 44.dp) {
+    Box(
+        modifier = Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(background),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(glyph, color = foreground, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+    }
 }
 
 @Composable
@@ -181,33 +206,49 @@ private fun ImportCard(mostRecentDate: LocalDate?, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 20.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(MaterialTheme.colorScheme.primary)
             .clickable(onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 20.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        IconBox("↑", LocalFinancioColors.current.highlight, LocalFinancioColors.current.onHighlight, size = 52.dp)
         Column(Modifier.weight(1f)) {
-            Text(
-                "Bestand importeren",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onPrimary,
-            )
+            Text("Bestand importeren", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimary)
             Text(
                 freshnessCaption(mostRecentDate),
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f),
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
-        Box(
-            modifier = Modifier.size(44.dp).clip(CircleShape).background(LocalFinancioColors.current.highlight),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("→", color = LocalFinancioColors.current.onHighlight, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-        }
+        Text("›", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
+    }
+}
+
+/** Gekleurde vierkante tegel (Inrichting) - achtergrond is een lichte tint van [base], de samenvatting staat in een donkere tint. */
+@Composable
+private fun BeheerTile(title: String, summary: String, glyph: String, base: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val dark = androidx.compose.ui.graphics.lerp(base, Color.Black, 0.35f)
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(base.copy(alpha = 0.16f))
+            .clickable(onClick = onClick)
+            .padding(18.dp),
+    ) {
+        IconBox(glyph, Color.White, base)
+        Text(
+            title,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color(0xFF14201B),
+            minLines = 2,
+            maxLines = 2,
+            modifier = Modifier.padding(top = 26.dp),
+        )
+        Text(summary, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = dark, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -229,46 +270,15 @@ private fun ListGroup(rows: List<@Composable () -> Unit>) {
 }
 
 @Composable
-private fun InrichtingRow(dotColor: Color, title: String, summary: String, onClick: () -> Unit) {
+private fun TerugblikRow(glyph: String, base: Color, title: String, trailing: String?, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(dotColor.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(Modifier.size(14.dp).clip(CircleShape).background(dotColor))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            Text(
-                summary,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-        Chevron()
-    }
-}
-
-@Composable
-private fun TerugblikRow(title: String, trailing: String?, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            trailing?.let {
-                Text(it, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Chevron()
-        }
+        IconBox(glyph, base.copy(alpha = 0.16f), androidx.compose.ui.graphics.lerp(base, Color.Black, 0.35f))
+        Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        trailing?.let { Text(it, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -278,18 +288,19 @@ private fun CleanupCard(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 20.dp)
+            .padding(bottom = 16.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(Color(0xFFEBE2FF))
             .clickable(onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 18.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        IconBox("✦", Color(0xFF5B21B6), Color.White)
         Column(Modifier.weight(1f)) {
-            Text("Opschoon-wizard", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = Color(0xFF2E1065))
-            Text("Dubbele namen, losse transacties en onzekere vaste lasten", fontSize = 13.sp, color = Color(0xFF2E1065).copy(alpha = 0.75f), modifier = Modifier.padding(top = 2.dp))
+            Text("Opschoon-wizard", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold, color = Color(0xFF2E1065))
+            Text("Stappen om je gegevens op orde te brengen", fontSize = 13.sp, color = Color(0xFF2E1065).copy(alpha = 0.8f))
         }
-        Text("→", color = Color(0xFF2E1065), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Text("›", style = MaterialTheme.typography.titleLarge, color = Color(0xFF2E1065))
     }
 }
