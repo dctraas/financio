@@ -1,5 +1,12 @@
 package com.financio.app.ui.vandaag
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.Color
+import com.financio.core.model.Money
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,7 +73,7 @@ fun VandaagScreen(
         item { Header(state.mostRecentTransactionDate, state.dataIsStale, onImportClick) }
         item {
             if (state.safeToSpend != null) {
-                SafeToSpendHero(state.safeToSpend!!, showCentsEnabled = state.showCentsEnabled)
+                SafeToSpendHero(state.safeToSpend!!, showCentsEnabled = state.showCentsEnabled, balance = state.balance, commitments = state.subscriptionMonthlyTotal)
             } else {
                 MissingBalanceNotice(onImportClick)
             }
@@ -74,46 +81,22 @@ fun VandaagScreen(
         if (state.uncategorizedCount > 0) {
             item { TaskCard(state.uncategorizedCount, state.uncategorizedGroupCount, onCategorizeClick) }
         }
-        state.forecast?.let { forecast -> item { ForecastCard(forecast) } }
+        if (state.dataIsStale && state.mostRecentTransactionDate != null) {
+            item { StaleCard(state.mostRecentTransactionDate!!, onImportClick) }
+        }
         if (state.pinnedFilters.isNotEmpty()) {
             item { PinnedFiltersRow(state.pinnedFilters, onOpenSavedFilter) }
         }
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    "DEZE WEEK",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.sp,
-                    color = LocalFinancioColors.current.inkFaint,
-                )
-                Text(
-                    "Alles",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable(onClick = onSeeAllClick),
-                )
-            }
+        item { WeekCard(state.weekDailySpend, state.weekTotalCents, state.previousWeekTotalCents, state.showCentsEnabled) }
+        if (state.attentionBudgets.isNotEmpty()) {
+            item { SectionTitle("Let op", "Alle budgetten", onSeeAllClick) }
+            items(state.attentionBudgets) { budget -> AttentionBudgetCard(budget) }
         }
-        if (state.thisWeekTransactions.isEmpty()) {
-            item {
-                Text(
-                    "Nog geen transacties deze week.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 24.dp),
-                )
-            }
-        } else {
-            items(state.thisWeekTransactions, key = { it.id }) { transaction ->
-                WeekRow(transaction, state.categoriesById[transaction.categoryId]?.name, onClick = { onOpenDetail(transaction.id) })
-            }
-            item { Spacer(Modifier.height(24.dp)) }
+        if (state.upcomingSubscriptions.isNotEmpty()) {
+            item { SectionTitle("Binnenkort af te schrijven", null, {}) }
+            item { UpcomingCard(state.upcomingSubscriptions, state.showCentsEnabled) }
         }
+        item { Spacer(Modifier.height(24.dp)) }
     }
 }
 
@@ -126,26 +109,185 @@ private fun Header(mostRecentDate: LocalDate?, isStale: Boolean, onImportClick: 
         verticalAlignment = Alignment.Top,
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text("Vandaag", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
             Text(
                 today.dayOfWeek.getDisplayName(TextStyle.FULL, Locale("nl")).replaceFirstChar { it.uppercase() } +
-                    " " + today.toShortDisplayString(),
-                style = MaterialTheme.typography.titleLarge,
+                    " " + today.dayOfMonth + " " + today.month.getDisplayName(TextStyle.FULL, Locale("nl")),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            // A stale import becomes a tappable nudge instead of a caption nobody reads - the biggest
-            // risk in an import-only app is not noticing you're looking at old data.
-            if (mostRecentDate != null) {
+        }
+        ImportButton(onClick = onImportClick)
+    }
+}
+
+/** Amberkleurige waarschuwing zodra de laatste transactie meer dan een week oud is. */
+@Composable
+private fun StaleCard(mostRecent: LocalDate, onImportClick: () -> Unit) {
+    val days = java.time.temporal.ChronoUnit.DAYS.between(mostRecent, LocalDate.now())
+    val colors = LocalFinancioColors.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(colors.amberSoft)
+            .clickable(onClick = onImportClick)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(colors.amber), contentAlignment = Alignment.Center) {
+            Text("!", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+        }
+        Column(Modifier.weight(1f)) {
+            Text("Je data loopt $days dagen achter", fontWeight = FontWeight.ExtraBold, color = colors.onAmberSoft)
+            Text("Laatste transactie: ${mostRecent.toShortDisplayString()}", fontSize = 12.sp, color = colors.onAmberSoft)
+        }
+        Text("Importeren", fontWeight = FontWeight.ExtraBold, color = colors.onAmberSoft)
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String, action: String?, onAction: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+        if (action != null) {
+            Text(action, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable(onClick = onAction))
+        }
+    }
+}
+
+/** "Deze week": totaal, verschil met vorige week en een staafje per dag. */
+@Composable
+private fun WeekCard(daily: List<Long>, totalCents: Long, previousCents: Long, showCents: Boolean) {
+    val colors = LocalFinancioColors.current
+    val maxCents = (daily.maxOrNull() ?: 0L).coerceAtLeast(1L)
+    val diff = totalCents - previousCents
+    val dayLetters = listOf("ma", "di", "wo", "do", "vr", "za", "zo")
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .padding(20.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text("DEZE WEEK", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = colors.inkFaint)
+                Text(Money(totalCents).toDisplayString(showCents), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(top = 4.dp))
+            }
+            if (previousCents > 0) {
+                val less = diff <= 0
                 Text(
-                    if (isStale) "Data loopt achter — importeer een nieuw bestand" else "bijgewerkt t/m ${mostRecentDate.toShortDisplayString()}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (isStale) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = if (isStale) FontWeight.Medium else FontWeight.Normal,
+                    (if (less) "${Money(-diff).toDisplayString(showCents)} minder" else "${Money(diff).toDisplayString(showCents)} meer") + " dan vorige week",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (less) colors.onAccentSoft else colors.onAmberSoft,
                     modifier = Modifier
-                        .padding(top = 4.dp)
-                        .let { if (isStale) it.clickable(onClick = onImportClick) else it },
+                        .widthIn(max = 150.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(if (less) colors.accentSoft else colors.amberSoft)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                 )
             }
         }
-        ImportButton(onClick = onImportClick)
+        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            daily.forEachIndexed { index, cents ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height((8 + 72 * cents.toFloat() / maxCents).dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (cents == maxCents && cents > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
+                    )
+                    Text(dayLetters.getOrElse(index) { "" }, fontSize = 11.sp, color = colors.inkSoft, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AttentionBudgetCard(budget: BudgetAttention) {
+    val colors = LocalFinancioColors.current
+    val over = budget.spentCents > budget.limitCents
+    val barColor = if (over) colors.rose else colors.amber
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CategorySquare(budget.categoryName, size = 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(budget.categoryName, fontWeight = FontWeight.ExtraBold)
+                Text(
+                    "${Money(budget.spentCents).toDisplayString(false)} van ${Money(budget.limitCents).toDisplayString(false)}",
+                    fontSize = 13.sp,
+                    color = colors.inkSoft,
+                )
+            }
+            Text(
+                if (over) "${Money(budget.spentCents - budget.limitCents).toDisplayString(false)} over" else "${budget.percent}% gebruikt",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = if (over) colors.onRoseSoft else colors.onAmberSoft,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (over) colors.roseSoft else colors.amberSoft)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+        Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(8.dp).clip(RoundedCornerShape(50)).background(colors.surfaceAlt)) {
+            Box(Modifier.fillMaxWidth(budget.percent.coerceIn(0, 100) / 100f).height(8.dp).clip(RoundedCornerShape(50)).background(barColor))
+        }
+    }
+}
+
+@Composable
+private fun UpcomingCard(items: List<com.financio.core.usecase.DetectedSubscription>, showCents: Boolean) {
+    val colors = LocalFinancioColors.current
+    val today = LocalDate.now()
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp)),
+    ) {
+        items.forEachIndexed { index, sub ->
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
+            val days = java.time.temporal.ChronoUnit.DAYS.between(today, sub.estimatedNextDate)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CategorySquare("Abonnementen", size = 40.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(sub.counterpartyName, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    Text(
+                        (if (days <= 0L) "Vandaag" else "Over $days dag" + if (days == 1L) "" else "en") + " · " + sub.estimatedNextDate.toShortDisplayString(),
+                        fontSize = 13.sp,
+                        color = colors.inkSoft,
+                    )
+                }
+                Text(Money(kotlin.math.abs(sub.averageAmount.cents)).toDisplayString(showCents), fontWeight = FontWeight.ExtraBold)
+            }
+        }
     }
 }
 
@@ -190,11 +332,16 @@ private fun PinnedFiltersRow(filters: List<SavedTransactionFilter>, onOpenSavedF
 }
 
 @Composable
-private fun SafeToSpendHero(result: com.financio.core.usecase.SafeToSpendCalculator.Result, showCentsEnabled: Boolean) {
+private fun SafeToSpendHero(
+    result: com.financio.core.usecase.SafeToSpendCalculator.Result,
+    showCentsEnabled: Boolean,
+    balance: Money?,
+    commitments: Money,
+) {
     val nextMonthFirst = LocalDate.now().plusMonths(1).withDayOfMonth(1)
     val onHero = MaterialTheme.colorScheme.onPrimary
-    // Herontwerp fase 1: het antwoord op de belangrijkste vraag staat in een grote gekleurde kaart,
-    // met het bedrag per dag als tweede getal in een eigen vlak.
+    val amountText = result.safeToSpendTotal.toDisplayString(showCentsEnabled)
+    val commaIndex = amountText.lastIndexOf(',')
     Column(
         Modifier
             .fillMaxWidth()
@@ -208,39 +355,46 @@ private fun SafeToSpendHero(result: com.financio.core.usecase.SafeToSpendCalcula
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 1.sp,
-            color = onHero.copy(alpha = 0.8f),
+            color = LocalFinancioColors.current.highlight,
         )
         Text(
-            result.safeToSpendTotal.toDisplayString(showCentsEnabled),
+            if (commaIndex > 0) {
+                buildAnnotatedString {
+                    append(amountText.substring(0, commaIndex))
+                    withStyle(SpanStyle(fontSize = 28.sp, color = onHero.copy(alpha = 0.65f))) { append(amountText.substring(commaIndex)) }
+                }
+            } else {
+                buildAnnotatedString { append(amountText) }
+            },
             fontSize = 52.sp,
             fontWeight = FontWeight.ExtraBold,
             color = onHero,
             modifier = Modifier.padding(top = 6.dp),
         )
         Text(
-            "Tot ${nextMonthFirst.dayOfMonth} ${nextMonthFirst.month.getDisplayName(TextStyle.FULL, Locale("nl"))}",
+            "Tot ${nextMonthFirst.dayOfMonth} ${nextMonthFirst.month.getDisplayName(TextStyle.FULL, Locale("nl"))} · nog ${result.daysRemaining} dagen · ${result.safeToSpendPerDay.toDisplayString(showCentsEnabled)} per dag",
             style = MaterialTheme.typography.bodyMedium,
             color = onHero.copy(alpha = 0.85f),
-            modifier = Modifier.padding(top = 2.dp),
+            modifier = Modifier.padding(top = 6.dp),
         )
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(onHero.copy(alpha = 0.14f))
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("${result.daysRemaining} dagen te gaan", style = MaterialTheme.typography.bodyMedium, color = onHero.copy(alpha = 0.85f))
-            Text(
-                "${result.safeToSpendPerDay.toDisplayString(showCentsEnabled)} per dag",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = onHero,
-            )
+        Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            HeroTile("Saldo nu", balance?.toDisplayString(showCentsEnabled) ?: "–", Modifier.weight(1f))
+            HeroTile("Vaste lasten te gaan", commitments.toDisplayString(showCentsEnabled), Modifier.weight(1f))
         }
+    }
+}
+
+@Composable
+private fun HeroTile(label: String, value: String, modifier: Modifier = Modifier) {
+    val onHero = MaterialTheme.colorScheme.onPrimary
+    Column(
+        modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(onHero.copy(alpha = 0.14f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Text(label, fontSize = 12.sp, color = onHero.copy(alpha = 0.8f))
+        Text(value, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = onHero, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -271,37 +425,40 @@ private fun MissingBalanceNotice(onImportClick: () -> Unit) {
 private fun TaskCard(uncategorizedCount: Int, groupCount: Int, onClick: () -> Unit) {
     val minutes = ((groupCount * 7 + 59) / 60).coerceAtLeast(1)
     val tokens = LocalFinancioColors.current
-    Row(
+    Column(
         Modifier
             .fillMaxWidth()
             .padding(bottom = 16.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(tokens.highlight)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(18.dp),
     ) {
-        Text(
-            uncategorizedCount.toString(),
-            fontSize = 28.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = tokens.onHighlight,
-        )
-        Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Text(
-                "transacties zonder categorie",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Bold,
-                color = tokens.onHighlight,
-            )
-            Text(
-                "$groupCount groep${if (groupCount == 1) "" else "en"} · ± $minutes minu${if (minutes == 1) "uut" else "ten"}",
-                style = MaterialTheme.typography.bodySmall,
-                color = tokens.onHighlight,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(tokens.onHighlight), contentAlignment = Alignment.Center) {
+                Text(uncategorizedCount.toString(), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = tokens.highlight)
+            }
+            Column(Modifier.weight(1f)) {
+                Text("Transacties zonder categorie", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold, color = tokens.onHighlight)
+                Text(
+                    "Duurt ongeveer $minutes minu${if (minutes == 1) "ut" else "ten"} · $groupCount groep${if (groupCount == 1) "" else "en"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.onHighlight,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
         }
-        Icon(Icons.Filled.ArrowForward, contentDescription = null, tint = tokens.onHighlight)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(tokens.onHighlight)
+                .clickable(onClick = onClick)
+                .padding(vertical = 16.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Speel categoriseren →", fontWeight = FontWeight.ExtraBold, color = Color.White)
+        }
     }
 }
 

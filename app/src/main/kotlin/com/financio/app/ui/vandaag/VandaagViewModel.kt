@@ -10,6 +10,7 @@ import com.financio.core.model.Money
 import com.financio.core.model.SavedTransactionFilter
 import com.financio.core.model.Transaction
 import com.financio.core.repository.AccountRepository
+import com.financio.core.repository.BudgetRepository
 import com.financio.core.repository.CategoryRepository
 import com.financio.core.repository.TransactionRepository
 import com.financio.core.usecase.BalanceForecastCalculator
@@ -19,12 +20,22 @@ import com.financio.core.usecase.SafeToSpendCalculator
 import com.financio.core.usecase.SubscriptionDetector
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
+
+/** Een budget dat aandacht vraagt (>= 80% gebruikt) - Vandaag's "Let op"-lijst. */
+data class BudgetAttention(val categoryName: String, val spentCents: Long, val limitCents: Long) {
+    val percent: Int get() = if (limitCents > 0) (spentCents * 100 / limitCents).toInt() else 0
+}
 
 data class VandaagUiState(
     val loaded: Boolean = false,
@@ -46,6 +57,14 @@ data class VandaagUiState(
     val showCentsEnabled: Boolean = true,
     /** Transacties' saved filters pinned here — see [AppPreferences.savedTransactionFilters]'s own `pinnedOnVandaag` field. */
     val pinnedFilters: List<SavedTransactionFilter> = emptyList(),
+    /** Laatst bekende saldo (None bij meerdere rekeningen of zonder saldokolom). */
+    val balance: Money? = null,
+    /** Bestedingen per dag van de huidige week (index 0 = eerste dag van de week), in centen. */
+    val weekDailySpend: List<Long> = emptyList(),
+    val weekTotalCents: Long = 0,
+    val previousWeekTotalCents: Long = 0,
+    val upcomingSubscriptions: List<DetectedSubscription> = emptyList(),
+    val attentionBudgets: List<BudgetAttention> = emptyList(),
 )
 
 /**
@@ -58,8 +77,30 @@ class VandaagViewModel @Inject constructor(
     transactionRepository: TransactionRepository,
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
+    budgetRepository: BudgetRepository,
     appPreferences: AppPreferences,
 ) : ViewModel() {
+
+    private val attentionBudgets: Flow<List<BudgetAttention>> = combine(
+        categoryRepository.observeCategories(),
+        budgetRepository.observeBudgets(YearMonth.now()),
+    ) { categories, budgets -> categories to budgets }.flatMapLatest { (categories, budgets) ->
+        if (budgets.isEmpty()) {
+            flowOf(emptyList())
+        } else {
+            combine(
+                budgets.map { budget ->
+                    transactionRepository.observeCategorySpent(budget.categoryId, YearMonth.now()).map { spent ->
+                        BudgetAttention(
+                            categoryName = categories.firstOrNull { it.id == budget.categoryId }?.name ?: "Onbekend",
+                            spentCents = kotlin.math.abs(spent.cents),
+                            limitCents = kotlin.math.abs(budget.limit.cents),
+                        )
+                    }
+                },
+            ) { items -> items.filter { it.limitCents > 0 && it.percent >= 80 }.sortedByDescending { it.percent }.take(2) }
+        }
+    }
 
     val uiState: StateFlow<VandaagUiState> = combine(
         transactionRepository.observeAllTransactions(),
@@ -71,6 +112,8 @@ class VandaagViewModel @Inject constructor(
         buildState(transactions, accounts.size, splitIds, categories, weekStartDay, showCentsEnabled)
     }.combine(appPreferences.savedTransactionFilters) { state, filters ->
         state.copy(pinnedFilters = filters.filter { it.pinnedOnVandaag })
+    }.combine(attentionBudgets) { state, attention ->
+        state.copy(attentionBudgets = attention)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VandaagUiState())
 
     private fun buildState(
@@ -121,6 +164,16 @@ class VandaagViewModel @Inject constructor(
             mostRecentTransactionDate = mostRecentDate,
             dataIsStale = mostRecentDate != null && mostRecentDate.isBefore(today.minusDays(7)),
             showCentsEnabled = showCentsEnabled,
+            balance = if (accountCount > 1) null else transactions.firstNotNullOfOrNull { it.balanceAfter },
+            weekDailySpend = (0..6).map { offset ->
+                val day = weekStart.plusDays(offset.toLong())
+                transactions.filter { it.date == day && it.amount.cents < 0 }.sumOf { kotlin.math.abs(it.amount.cents) }
+            },
+            weekTotalCents = transactions.filter { it.date in weekStart..today && it.amount.cents < 0 }.sumOf { kotlin.math.abs(it.amount.cents) },
+            previousWeekTotalCents = transactions
+                .filter { it.date in weekStart.minusDays(7)..weekStart.minusDays(1) && it.amount.cents < 0 }
+                .sumOf { kotlin.math.abs(it.amount.cents) },
+            upcomingSubscriptions = subscriptions.filter { it.estimatedNextDate >= today }.sortedBy { it.estimatedNextDate }.take(3),
         )
     }
 
