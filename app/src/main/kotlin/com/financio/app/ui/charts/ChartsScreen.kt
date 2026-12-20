@@ -90,7 +90,8 @@ fun ChartsScreen(
             if (selectedCategoryName == null) {
                 Text(
                     "Inzicht",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.padding(horizontal = 20.dp).padding(top = 20.dp, bottom = 16.dp),
                 )
             } else {
@@ -108,6 +109,7 @@ fun ChartsScreen(
                     .padding(horizontal = 20.dp),
             ) {
                 if (selectedCategoryName == null) {
+                    ModeSwitch(mode = state.mode, onModeChange = viewModel::selectMode)
                     PeriodNavigator(
                         label = state.referenceLabel,
                         canGoToNextPeriod = state.canGoToNextPeriod,
@@ -215,40 +217,70 @@ private fun Chevron() {
  */
 @Composable
 private fun OverviewSection(state: ChartsUiState, onSegmentClick: (Long) -> Unit, onTipClick: (SavingsTip) -> Unit) {
-    Column(Modifier.padding(top = 20.dp)) {
+    val colors = LocalFinancioColors.current
+    val isYear = state.mode == ChartMode.YEAR_OVER_YEAR
+    val expenseSpends = state.overviewSpends.filterNot { it.category.name.equals("Inkomsten", ignoreCase = true) }
+    Column(Modifier.padding(top = 16.dp)) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.primary)
-                .padding(22.dp),
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(28.dp))
+                .padding(20.dp),
         ) {
             Text(
-                "UITGEGEVEN DEZE MAAND",
+                if (isYear) "UITGEGEVEN DIT JAAR" else "UITGEGEVEN DEZE MAAND",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
+                color = colors.inkSoft,
             )
             Text(
                 state.currentTotal.toDisplayString(),
                 fontSize = 44.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.padding(top = 4.dp),
             )
-        }
-        state.deltaLabel?.let { label -> DeltaRow(label, state.deltaIsGood, state.deltaIsIncrease, modifier = Modifier.padding(top = 8.dp)) }
-        state.incomeRatioLabel?.let { label ->
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+            state.deltaLabel?.let { label ->
+                val up = state.deltaIsIncrease
+                Text(
+                    (if (up) "▲ " else "▼ ") + label,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 13.sp,
+                    color = if (up) colors.onAmberSoft else colors.onAccentSoft,
+                    modifier = Modifier
+                        .padding(top = 10.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (up) colors.amberSoft else colors.accentSoft)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
+            if (expenseSpends.isNotEmpty()) {
+                SegmentedBar(segments = segmentsFor(expenseSpends), height = 14.dp, modifier = Modifier.padding(top = 16.dp))
+            }
+            if (state.incomeTotal.cents > 0) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(top = 16.dp))
+                Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                    Column {
+                        Text("Inkomsten", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.inkSoft)
+                        Text(state.incomeTotal.toDisplayString(), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Column {
+                        Text("Over", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.inkSoft)
+                        Text(
+                            Money(state.incomeTotal.cents - state.currentTotal.cents).toDisplayString(),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 18.sp,
+                        )
+                    }
+                }
+            }
         }
 
-        // Inkomsten is never a "where did my money go" row - the ratio line above already covers
-        // income, and this list is specifically about spend.
-        val expenseSpends = state.overviewSpends.filterNot { it.category.name.equals("Inkomsten", ignoreCase = true) }
         if (expenseSpends.isEmpty()) {
             Text(
-                "Nog niets besteed deze maand.",
+                if (isYear) "Nog niets besteed dit jaar." else "Nog niets besteed deze maand.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 20.dp),
@@ -256,30 +288,39 @@ private fun OverviewSection(state: ChartsUiState, onSegmentClick: (Long) -> Unit
             return
         }
 
-        SegmentedBar(segments = segmentsFor(expenseSpends), height = 14.dp, modifier = Modifier.padding(top = 20.dp, bottom = 20.dp))
-
-        var showAll by remember(state.overviewSpends) { mutableStateOf(false) }
-        val shown = if (showAll) expenseSpends else expenseSpends.take(4)
-        shown.forEachIndexed { index, entry ->
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            OverviewCategoryRow(entry, onClick = { onSegmentClick(entry.category.id) })
-        }
-        if (!showAll && expenseSpends.size > 4) {
-            Text(
-                "Alle ${expenseSpends.size} categorieën",
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 12.dp).clickable { showAll = true },
-            )
-        }
-
         state.savingsTips.firstOrNull()?.let { tip ->
             HighlightCard(
                 tip = tip,
                 categoryName = state.categories.firstOrNull { it.id == tip.categoryId }?.name,
                 onClick = { onTipClick(tip) },
-                modifier = Modifier.padding(top = 24.dp),
+                modifier = Modifier.padding(top = 16.dp),
             )
+        }
+
+        Text(
+            "Waar gaat het heen?",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(top = 24.dp, bottom = 12.dp),
+        )
+        val totalExpense = expenseSpends.sumOf { it.spent.cents }.coerceAtLeast(1)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(bottom = 24.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp)),
+        ) {
+            expenseSpends.forEachIndexed { index, entry ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
+                OverviewCategoryRow(
+                    entry = entry,
+                    percentOfTotal = (entry.spent.cents * 100 / totalExpense).toInt(),
+                    transactionCount = state.categoryTransactionCounts[entry.category.id] ?: 0,
+                    onClick = { onSegmentClick(entry.category.id) },
+                )
+            }
         }
     }
 }
@@ -297,39 +338,31 @@ private fun segmentsFor(spends: List<CategorySpend>): List<Pair<Color, Float>> {
 }
 
 @Composable
-private fun OverviewCategoryRow(entry: CategorySpend, onClick: () -> Unit) {
-    val percentDelta = entry.trailingAverage?.takeIf { it.cents > 0 }?.let { avg -> ((entry.spent.cents - avg.cents) * 100 / avg.cents).toInt() }
+private fun OverviewCategoryRow(entry: CategorySpend, percentOfTotal: Int, transactionCount: Int, onClick: () -> Unit) {
+    val colors = LocalFinancioColors.current
+    val diff = entry.trailingAverage?.let { entry.spent.cents - it.cents }
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f, fill = false),
-        ) {
-            CategorySquare(entry.category.name, size = 40.dp)
-            Column {
-                Text(entry.category.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                entry.trailingAverage?.let {
-                    Text("gemiddeld ${it.toDisplayString()}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+        CategorySquare(entry.category.name, size = 44.dp)
+        Column(Modifier.weight(1f)) {
+            Text(entry.category.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold)
+            Text(
+                "$percentOfTotal% · $transactionCount transacties",
+                fontSize = 12.sp,
+                color = colors.inkSoft,
+            )
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(horizontalAlignment = Alignment.End) {
-                Text(entry.spent.toDisplayString(), fontSize = 15.sp, fontWeight = FontWeight.Medium, fontFamily = FontFamily.Monospace)
-                percentDelta?.let { pct ->
-                    Text(
-                        "${if (pct >= 0) "+" else ""}$pct%",
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = if (kotlin.math.abs(pct) > 25) LocalBudgetStatusColors.current.over else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(entry.spent.toDisplayString(), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            when {
+                diff == null -> {}
+                diff == 0L || kotlin.math.abs(diff) < 100 -> Text("gelijk", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.inkSoft)
+                diff > 0 -> Text("▲ " + Money(diff).toDisplayString(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.onRoseSoft)
+                else -> Text("▼ " + Money(-diff).toDisplayString(), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.accent)
             }
-            Chevron()
         }
     }
 }
@@ -593,27 +626,35 @@ private fun PeriodNavigator(label: String, canGoToNextPeriod: Boolean, onPreviou
 
 @Composable
 private fun ModeSwitch(mode: ChartMode, onModeChange: (ChartMode) -> Unit) {
-    Row(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ModePill("Per maand", selected = mode == ChartMode.MONTH_OVER_MONTH, onClick = { onModeChange(ChartMode.MONTH_OVER_MONTH) })
-        ModePill("Per jaar", selected = mode == ChartMode.YEAR_OVER_YEAR, onClick = { onModeChange(ChartMode.YEAR_OVER_YEAR) })
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(LocalFinancioColors.current.surfaceAlt)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        ModePill("Per maand", selected = mode == ChartMode.MONTH_OVER_MONTH, onClick = { onModeChange(ChartMode.MONTH_OVER_MONTH) }, modifier = Modifier.weight(1f))
+        ModePill("Per jaar", selected = mode == ChartMode.YEAR_OVER_YEAR, onClick = { onModeChange(ChartMode.YEAR_OVER_YEAR) }, modifier = Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun ModePill(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-            .let { if (selected) it else it.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(999.dp)) }
+private fun ModePill(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             label,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.ExtraBold,
+            color = if (selected) MaterialTheme.colorScheme.onSurface else LocalFinancioColors.current.inkSoft,
         )
     }
 }

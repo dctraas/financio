@@ -148,6 +148,10 @@ data class ChartsUiState(
     val counterpartyBreakdown: List<CounterpartySpend> = emptyList(),
     /** A one-line "why is this higher than normal" explanation naming the counterparty behind most of the rise - null unless the period on screen is a genuine spike (see [SPIKE_RATIO_NUM]/[SPIKE_MIN_EXTRA_CENTS]). Only populated when [selectedCategoryId] is non-null. */
     val spikeInsight: String? = null,
+    /** Overzicht: totale inkomsten van de periode op scherm. */
+    val incomeTotal: Money = Money.ZERO,
+    /** Overzicht: aantal transacties per categorie in de periode op scherm. */
+    val categoryTransactionCounts: Map<Long, Int> = emptyMap(),
     /** Volume/price split and per-counterparty changes versus the previous period; null when there's no previous period with spend to compare against. Only populated when [selectedCategoryId] is non-null. */
     val whyHigher: WhyHigher? = null,
     /** A "these look like the same chain" suggestion relevant to what's in [counterpartyBreakdown] - e.g. "Albert Heijn 2200 Gorinchem NLD" and "Albert Heijn 1359 Gouda" both reducing to "Albert Heijn" - see [MerchantGrouper]. Null once there's nothing new to ask about (already confirmed, or dismissed). Only populated when [selectedCategoryId] is non-null. */
@@ -184,7 +188,7 @@ class ChartsViewModel @Inject constructor(
         .flatMapLatest { query ->
             val categoryId = query.categoryId
             if (categoryId == null) {
-                overviewFor(query.categories, query.anchor)
+                overviewFor(query.categories, query.anchor, query.mode)
             } else {
                 seriesFor(query.categories, categoryId, query.mode, query.anchor, query.selectedPeriod)
             }
@@ -248,31 +252,56 @@ class ChartsViewModel @Inject constructor(
      * trend, so there's nothing for "jaar-op-jaar" to mean here (the toggle itself is hidden in
      * this view, see ChartsScreen).
      */
-    private fun overviewFor(cats: List<Category>, anchor: YearMonth): Flow<ChartsUiState> =
-        if (cats.isEmpty()) {
-            flowOf(overviewState(cats, anchor, emptyList(), emptyList(), Money.ZERO))
+    private fun overviewFor(cats: List<Category>, anchor: YearMonth, m: ChartMode): Flow<ChartsUiState> {
+        val year = m == ChartMode.YEAR_OVER_YEAR
+        val base: Flow<ChartsUiState> = if (cats.isEmpty()) {
+            flowOf(overviewState(cats, anchor, emptyList(), emptyList(), Money.ZERO, m))
         } else {
             combine(
-                combine(cats.map { cat -> categorySpendFlow(cat, anchor) }) { it.toList() },
-                previousMonthExpenseTotalFlow(cats, anchor),
+                combine(cats.map { cat -> categorySpendFlow(cat, anchor, year) }) { it.toList() },
+                previousExpenseTotalFlow(cats, anchor, year),
             ) { spends, previousExpenseTotal -> spends to previousExpenseTotal }
                 .flatMapLatest { (spends, previousExpenseTotal) ->
-                    savingsTipsFor(anchor, spends).map { tips -> overviewState(cats, anchor, spends, tips, previousExpenseTotal) }
+                    if (year) {
+                        flowOf(overviewState(cats, anchor, spends, emptyList(), previousExpenseTotal, m))
+                    } else {
+                        savingsTipsFor(anchor, spends).map { tips -> overviewState(cats, anchor, spends, tips, previousExpenseTotal, m) }
+                    }
                 }
         }
+        return base.combine(transactionRepository.observeAllTransactions()) { state, transactions ->
+            state.copy(
+                categoryTransactionCounts = transactions
+                    .filter { t -> t.categoryId != null && matchesPeriod(t.date, anchor, m) }
+                    .groupingBy { it.categoryId!! }
+                    .eachCount(),
+            )
+        }
+    }
 
     /** Same "every category except Inkomsten" sum [overviewState] computes for the current month, one month earlier - the hero's "t.o.v. augustus" comparison. */
-    private fun previousMonthExpenseTotalFlow(cats: List<Category>, anchor: YearMonth): Flow<Money> {
-        val previousMonth = anchor.minusMonths(1)
+    private fun previousExpenseTotalFlow(cats: List<Category>, anchor: YearMonth, year: Boolean): Flow<Money> {
+        val previousMonths = if (year) monthsOfYear(anchor.minusYears(1)) else listOf(anchor.minusMonths(1))
         val expenseCategories = cats.filterNot { it.name.equals("Inkomsten", ignoreCase = true) }
         if (expenseCategories.isEmpty()) return flowOf(Money.ZERO)
-        return combine(expenseCategories.map { cat -> transactionRepository.observeCategorySpent(cat.id, previousMonth) }) { amounts ->
+        return combine(expenseCategories.flatMap { cat -> previousMonths.map { month -> transactionRepository.observeCategorySpent(cat.id, month) } }) { amounts ->
             Money(amounts.sumOf { it.cents })
         }
     }
 
+    private fun monthsOfYear(anchor: YearMonth): List<YearMonth> = (1..12).map { YearMonth.of(anchor.year, it) }
+
+    private fun sumSpent(categoryId: Long, months: List<YearMonth>): Flow<Money> =
+        combine(months.map { month -> transactionRepository.observeCategorySpent(categoryId, month) }) { amounts -> Money(amounts.sumOf { it.cents }) }
+
     /** One category's spend this month plus its own trailing 3-month average, which is all [CategorySpend.isAnomaly] needs. */
-    private fun categorySpendFlow(cat: Category, anchor: YearMonth): Flow<CategorySpend> {
+    private fun categorySpendFlow(cat: Category, anchor: YearMonth, year: Boolean): Flow<CategorySpend> {
+        if (year) {
+            // Jaarweergave: dit jaar tegenover het vorige jaar als totaal (niet als gemiddelde).
+            return combine(sumSpent(cat.id, monthsOfYear(anchor)), sumSpent(cat.id, monthsOfYear(anchor.minusYears(1)))) { current, previous ->
+                CategorySpend(cat, current, previous.takeIf { it.cents > 0 }, false)
+            }
+        }
         val trailingMonths = (1..3).map { anchor.minusMonths(it.toLong()) }
         return combine(
             transactionRepository.observeCategorySpent(cat.id, anchor),
@@ -374,6 +403,7 @@ class ChartsViewModel @Inject constructor(
         spends: List<CategorySpend>,
         tips: List<SavingsTip>,
         previousExpenseTotal: Money,
+        m: ChartMode,
     ): ChartsUiState {
         val nonZero = spends.filter { it.spent.cents > 0 }.sortedByDescending { it.spent.cents }
         val income = spends.firstOrNull { it.category.name.equals("Inkomsten", ignoreCase = true) }?.spent
@@ -386,9 +416,12 @@ class ChartsViewModel @Inject constructor(
         val isIncrease = previousExpenseTotal.cents > 0 && expenseTotal > previousExpenseTotal.cents
         val deltaLabel = previousExpenseTotal.cents.takeIf { it > 0 }?.let { previousCents ->
             val diff = Money(kotlin.math.abs(expenseTotal - previousCents))
-            "${diff.toDisplayString()} t.o.v. ${previousPeriodLabel(anchor.minusMonths(1), ChartMode.MONTH_OVER_MONTH)}"
+            val previousPeriod = if (m == ChartMode.YEAR_OVER_YEAR) anchor.minusYears(1) else anchor.minusMonths(1)
+            "${diff.toDisplayString()} t.o.v. ${previousPeriodLabel(previousPeriod, m)}"
         }
         return ChartsUiState(
+            mode = m,
+            incomeTotal = income ?: Money.ZERO,
             categories = cats,
             overviewSpends = nonZero,
             currentTotal = Money(expenseTotal),
@@ -399,8 +432,8 @@ class ChartsViewModel @Inject constructor(
             deltaIsIncrease = isIncrease,
             incomeRatioLabel = incomeRatioLabel,
             savingsTips = tips,
-            referenceLabel = referenceLabelFor(anchor, ChartMode.MONTH_OVER_MONTH),
-            canGoToNextPeriod = anchor.isBefore(YearMonth.now()),
+            referenceLabel = referenceLabelFor(anchor, m),
+            canGoToNextPeriod = if (m == ChartMode.YEAR_OVER_YEAR) anchor.year < YearMonth.now().year else anchor.isBefore(YearMonth.now()),
         )
     }
 
