@@ -330,9 +330,9 @@ private fun UncertainCard(candidate: UncertainSubscription, onConfirm: () -> Uni
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
             .padding(18.dp),
     ) {
         Text("Is ${candidate.counterpartyName} een vaste last?", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)

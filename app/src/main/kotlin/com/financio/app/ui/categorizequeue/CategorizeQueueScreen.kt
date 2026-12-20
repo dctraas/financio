@@ -144,7 +144,7 @@ private fun CategorizeQueueDone(state: CategorizeQueueUiState, padding: PaddingV
         Spacer(Modifier.weight(1f))
 
         Box(
-            Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.primaryContainer),
+            Modifier.size(56.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

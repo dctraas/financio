@@ -577,9 +577,9 @@ private fun AccountSummaryCard(preview: ImportPreview, accountName: String, acco
         Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
             .padding(18.dp),
     ) {
         Text(
@@ -646,9 +646,9 @@ private fun StatusCard(
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(containerColor)
-            .border(1.dp, borderColor, RoundedCornerShape(18.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(24.dp))
             .padding(18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

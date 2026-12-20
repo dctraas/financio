@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.financio.app.ui.common.CategorySquare
 import com.financio.app.ui.common.SegmentedBar
 import com.financio.app.ui.common.categoryColorFor
 import com.financio.app.ui.common.toShortDisplayString
@@ -188,8 +189,8 @@ private fun CategoryHeader(categoryName: String, onBackClick: () -> Unit) {
  * a signed magnitude, in the color the redesign uses for "good"/"bad" everywhere else.
  */
 @Composable
-private fun DeltaRow(label: String, isGood: Boolean, isIncrease: Boolean, modifier: Modifier = Modifier) {
-    val color = if (isGood) MaterialTheme.colorScheme.primary else LocalBudgetStatusColors.current.over
+private fun DeltaRow(label: String, isGood: Boolean, isIncrease: Boolean, modifier: Modifier = Modifier, tint: Color? = null) {
+    val color = tint ?: if (isGood) MaterialTheme.colorScheme.primary else LocalBudgetStatusColors.current.over
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(if (isIncrease) "▲" else "▼", color = color, fontSize = 10.sp)
         Text(
@@ -215,14 +216,28 @@ private fun Chevron() {
 @Composable
 private fun OverviewSection(state: ChartsUiState, onSegmentClick: (Long) -> Unit, onTipClick: (SavingsTip) -> Unit) {
     Column(Modifier.padding(top = 20.dp)) {
-        Text("Uitgegeven deze maand", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            state.currentTotal.toDisplayString(),
-            fontSize = 40.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace,
-            modifier = Modifier.padding(top = 4.dp),
-        )
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(MaterialTheme.colorScheme.primary)
+                .padding(22.dp),
+        ) {
+            Text(
+                "UITGEGEVEN DEZE MAAND",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
+            )
+            Text(
+                state.currentTotal.toDisplayString(),
+                fontSize = 44.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
         state.deltaLabel?.let { label -> DeltaRow(label, state.deltaIsGood, state.deltaIsIncrease, modifier = Modifier.padding(top = 8.dp)) }
         state.incomeRatioLabel?.let { label ->
             Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
@@ -285,16 +300,16 @@ private fun segmentsFor(spends: List<CategorySpend>): List<Pair<Color, Float>> {
 private fun OverviewCategoryRow(entry: CategorySpend, onClick: () -> Unit) {
     val percentDelta = entry.trailingAverage?.takeIf { it.cents > 0 }?.let { avg -> ((entry.spent.cents - avg.cents) * 100 / avg.cents).toInt() }
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f, fill = false),
         ) {
-            Box(Modifier.size(12.dp).clip(CircleShape).background(categoryColorFor(entry.category.name)))
+            CategorySquare(entry.category.name, size = 40.dp)
             Column {
                 Text(entry.category.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 entry.trailingAverage?.let {
@@ -325,28 +340,28 @@ private fun HighlightCard(tip: SavingsTip, categoryName: String?, onClick: () ->
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
-            .padding(18.dp),
+            .clip(RoundedCornerShape(24.dp))
+            .background(Color(0xFFEBE2FF))
+            .padding(20.dp),
     ) {
         Text(
             "OPVALLEND",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.sp,
-            color = LocalFinancioColors.current.inkFaint,
+            color = Color(0xFF2E1065).copy(alpha = 0.7f),
         )
         Text(
             "${tip.title} — ${tip.detail}",
             style = MaterialTheme.typography.bodyLarge,
+            color = Color(0xFF2E1065),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 8.dp),
         )
         Text(
             categoryName?.let { "Bekijk $it" } ?: "Bekijk Vaste lasten",
-            color = MaterialTheme.colorScheme.primary,
+            color = Color(0xFF2E1065),
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(top = 12.dp).clickable(onClick = onClick),
         )
@@ -360,9 +375,9 @@ private fun SpikeInsightCard(insight: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 20.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
             .padding(18.dp),
     ) {
         Text(
@@ -478,9 +493,9 @@ private fun MergeSuggestionCard(suggestion: MerchantGrouper.MerchantGroupCandida
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 20.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.secondaryContainer)
-            .border(1.dp, MaterialTheme.colorScheme.secondary, RoundedCornerShape(18.dp))
+            .border(1.dp, MaterialTheme.colorScheme.secondary, RoundedCornerShape(24.dp))
             .padding(18.dp),
     ) {
         Text(
@@ -590,9 +605,23 @@ private fun ModePill(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun CategoryHero(state: ChartsUiState) {
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
-        Text(state.currentTotal.toDisplayString(), fontSize = 36.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-        state.deltaLabel?.let { label -> DeltaRow(label, state.deltaIsGood, state.deltaIsIncrease, modifier = Modifier.padding(top = 6.dp)) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.primary)
+            .padding(22.dp),
+    ) {
+        Text(
+            state.currentTotal.toDisplayString(),
+            fontSize = 40.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onPrimary,
+        )
+        state.deltaLabel?.let { label ->
+            DeltaRow(label, state.deltaIsGood, state.deltaIsIncrease, modifier = Modifier.padding(top = 6.dp), tint = LocalFinancioColors.current.highlight)
+        }
     }
 }
 
@@ -603,9 +632,9 @@ private fun ChartCard(state: ChartsUiState, onBarClick: (YearMonth) -> Unit, onS
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 20.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
             .padding(18.dp),
     ) {
         BarChart(

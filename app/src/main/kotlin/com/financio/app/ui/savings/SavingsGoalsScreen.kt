@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.financio.app.ui.theme.LocalBudgetStatusColors
+import com.financio.app.ui.theme.LocalFinancioColors
 import com.financio.core.model.Account
 import com.financio.core.model.Category
 import com.financio.core.model.Money
@@ -271,9 +272,9 @@ private fun SavingsGoalCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
             .clickable(onClick = onClick)
             .padding(20.dp),
     ) {
@@ -406,20 +407,20 @@ private fun AchievedGoalCard(row: SavingsGoalRow, onClick: () -> Unit, onArchive
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 8.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer)
+                .clip(RoundedCornerShape(24.dp))
+                .background(LocalFinancioColors.current.highlight)
                 .clickable(onClick = onClick)
                 .padding(20.dp),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                Text(row.goal.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Icon(Icons.Filled.Check, contentDescription = "Gehaald", tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                Text(row.goal.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = LocalFinancioColors.current.onHighlight)
+                Icon(Icons.Filled.Check, contentDescription = "Gehaald", tint = LocalFinancioColors.current.onHighlight)
             }
             Text(
                 "${row.goal.targetAmount.toDisplayString()} gehaald" + (row.earlyByDays?.let { " · ${earlyLateLabel(it)}" } ?: ""),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = LocalFinancioColors.current.onHighlight,
                 modifier = Modifier.padding(top = 10.dp),
             )
             Row(modifier = Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -428,7 +429,7 @@ private fun AchievedGoalCard(row: SavingsGoalRow, onClick: () -> Unit, onArchive
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = LocalFinancioColors.current.onHighlight,
                     modifier = Modifier.clickable(onClick = onArchiveClick),
                 )
                 // Not in the schermontwerp mockup's own screenshot (only "Archiveren" is shown there),
@@ -439,7 +440,7 @@ private fun AchievedGoalCard(row: SavingsGoalRow, onClick: () -> Unit, onArchive
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = LocalFinancioColors.current.onHighlight,
                     modifier = Modifier.clickable(onClick = onRollForwardClick),
                 )
             }

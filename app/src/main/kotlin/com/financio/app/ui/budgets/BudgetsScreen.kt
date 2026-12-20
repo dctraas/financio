@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.financio.app.ui.common.CategorySquare
 import com.financio.app.ui.common.categoryColorFor
 import com.financio.app.ui.theme.BudgetStatusColors
 import com.financio.app.ui.theme.LocalBudgetStatusColors
@@ -200,35 +201,34 @@ private fun MonthSummary(state: BudgetsUiState) {
         Modifier
             .fillMaxWidth()
             .padding(bottom = 20.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
-            .padding(20.dp),
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.primary)
+            .padding(22.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Van je limieten gebruikt", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Van je limieten gebruikt", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f))
             if (state.pace != null) {
                 Text(
                     "dag ${LocalDate.now().dayOfMonth} van ${state.yearMonth.lengthOfMonth()}",
                     fontSize = 12.sp,
                     fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
                 )
             }
         }
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp)) {
-            Text(state.totalSpent.toDisplayString(), fontSize = 32.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+            Text(state.totalSpent.toDisplayString(), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onPrimary)
             Text(
                 " / ${state.totalLimit.magnitudeString()}",
                 fontSize = 18.sp,
                 fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
                 modifier = Modifier.padding(bottom = 3.dp),
             )
         }
         ProgressTrack(
             percentage = BudgetEvaluator.percentage(state.totalSpent, state.totalLimit),
-            color = MaterialTheme.colorScheme.primary,
+            color = LocalFinancioColors.current.highlight,
             pace = state.pace,
             topPadding = 14.dp,
             trackHeight = 12.dp,
@@ -238,7 +238,7 @@ private fun MonthSummary(state: BudgetsUiState) {
             Text(
                 text,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.padding(top = 12.dp),
             )
         }
@@ -277,7 +277,7 @@ private fun BudgetRowCard(row: BudgetRow, pace: Float?, previousMonthShort: Stri
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f, fill = false),
             ) {
-                Box(Modifier.size(12.dp).clip(CircleShape).background(categoryColorFor(row.category?.name)))
+                CategorySquare(row.category?.name, size = 36.dp)
                 Text(row.category?.name ?: "Onbekende categorie", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                 StatusBadge(row.status, rolloverBonus, previousMonthShort)
             }
