@@ -180,25 +180,33 @@ private fun ImportCard(mostRecentDate: LocalDate?, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 20.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.primary)
             .clickable(onClick = onClick)
-            .padding(18.dp),
+            .padding(horizontal = 22.dp, vertical = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
-            Text("Bestand importeren", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.weight(1f)) {
+            Text(
+                "Bestand importeren",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
             Text(
                 freshnessCaption(mostRecentDate),
-                fontFamily = FontFamily.Monospace,
                 fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
-        Text("→", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Box(
+            modifier = Modifier.size(44.dp).clip(CircleShape).background(LocalFinancioColors.current.highlight),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("→", color = LocalFinancioColors.current.onHighlight, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        }
     }
 }
 
@@ -208,9 +216,9 @@ private fun ListGroup(rows: List<@Composable () -> Unit>) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 20.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(18.dp)),
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp)),
     ) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 18.dp))
@@ -226,7 +234,12 @@ private fun InrichtingRow(dotColor: Color, title: String, summary: String, onCli
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(dotColor))
+        Box(
+            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(dotColor.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(14.dp).clip(CircleShape).background(dotColor))
+        }
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             Text(
