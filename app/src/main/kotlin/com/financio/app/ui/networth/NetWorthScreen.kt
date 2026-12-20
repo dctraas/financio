@@ -1,5 +1,9 @@
 package com.financio.app.ui.networth
 
+import com.financio.app.ui.theme.LocalFinancioColors
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,15 +72,34 @@ fun NetWorthScreen(onBackClick: () -> Unit, viewModel: NetWorthViewModel = hiltV
         }
 
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp, vertical = 16.dp)) {
-            Text(state.current.toDisplayString(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            state.deltaLabel?.let { label ->
-                val statusColors = LocalBudgetStatusColors.current
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(22.dp),
+            ) {
                 Text(
-                    (if (state.deltaIsGood) "▲ " else "▼ ") + label,
-                    color = if (state.deltaIsGood) statusColors.ok else statusColors.over,
-                    fontWeight = FontWeight.SemiBold,
+                    "TOTAAL VERMOGEN",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
+                )
+                Text(
+                    state.current.toDisplayString(),
+                    fontSize = 40.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.padding(top = 4.dp),
                 )
+                state.deltaLabel?.let { label ->
+                    Text(
+                        (if (state.deltaIsGood) "▲ " else "▼ ") + label,
+                        color = LocalFinancioColors.current.highlight,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
 
             // Financio has no bank connection - this total can only ever be as complete as the

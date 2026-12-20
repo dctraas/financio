@@ -1,5 +1,6 @@
 package com.financio.app.ui.debts
 
+import com.financio.app.ui.theme.LocalFinancioColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -269,25 +270,25 @@ private fun SettledDebtCard(debt: Debt, onArchiveClick: () -> Unit) {
             .fillMaxWidth()
             .padding(vertical = 8.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .background(LocalFinancioColors.current.highlight)
             .padding(20.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-            Text(debt.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-            Icon(Icons.Filled.Check, contentDescription = progressVerb(debt), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(debt.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = LocalFinancioColors.current.onHighlight)
+            Icon(Icons.Filled.Check, contentDescription = progressVerb(debt), tint = LocalFinancioColors.current.onHighlight)
         }
         Text(
             "${debt.principal.toDisplayString()} volledig ${progressVerb(debt)}",
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = LocalFinancioColors.current.onHighlight,
             modifier = Modifier.padding(top = 10.dp),
         )
         Text(
             "Archiveren",
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = LocalFinancioColors.current.onHighlight,
             modifier = Modifier.padding(top = 14.dp).clickable(onClick = onArchiveClick),
         )
     }

@@ -1,5 +1,7 @@
 package com.financio.app.ui.yearreview
 
+import androidx.compose.ui.unit.sp
+import com.financio.app.ui.theme.LocalFinancioColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,21 +69,35 @@ fun YearReviewScreen(onBackClick: () -> Unit, viewModel: YearReviewViewModel = h
                 return@Scaffold
             }
 
-            Text(
-                "Uitgegeven in ${state.year}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 16.dp),
-            )
-            Text(state.totalSpent.toDisplayString(), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            state.previousYearComparisonLabel?.let { label ->
-                val statusColors = LocalBudgetStatusColors.current
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp)
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(22.dp),
+            ) {
                 Text(
-                    (if (state.previousYearComparisonIsGood) "▼ " else "▲ ") + label,
-                    color = if (state.previousYearComparisonIsGood) statusColors.ok else statusColors.over,
-                    fontWeight = FontWeight.SemiBold,
+                    "UITGEGEVEN IN ${state.year}",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
+                )
+                Text(
+                    state.totalSpent.toDisplayString(),
+                    fontSize = 40.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.padding(top = 4.dp),
                 )
+                state.previousYearComparisonLabel?.let { label ->
+                    Text(
+                        (if (state.previousYearComparisonIsGood) "▼ " else "▲ ") + label,
+                        color = LocalFinancioColors.current.highlight,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
 
             Row(modifier = Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -142,9 +158,9 @@ private fun StatCard(label: String, title: String, value: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 10.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(16.dp),
+            .clip(RoundedCornerShape(24.dp))
+            .background(LocalFinancioColors.current.amberSoft)
+            .padding(18.dp),
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(
