@@ -578,27 +578,27 @@ private fun AccountSummaryCard(preview: ImportPreview, accountName: String, acco
             .fillMaxWidth()
             .padding(top = 16.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
-            .padding(18.dp),
+            .background(MaterialTheme.colorScheme.primary)
+            .padding(22.dp),
     ) {
         Text(
             listOfNotNull(accountIban.takeIf { it.isNotBlank() }, accountName).joinToString(" · "),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
         )
         Text(
             "${preview.total} transacties gelezen",
-            fontSize = 20.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.padding(top = 6.dp),
         )
         val duplicateLabel = if (preview.duplicateCount > 0) "${preview.duplicateCount} dubbele overgeslagen" else null
         Text(
             listOfNotNull(period, duplicateLabel).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
             modifier = Modifier
                 .padding(top = 6.dp)
                 .let { if (duplicateLabel != null) it.clickable(onClick = onDuplicateInfoClick) else it },
@@ -613,10 +613,10 @@ private fun StatusCards(preview: ImportPreview, modifier: Modifier = Modifier) {
             count = preview.ready.size,
             title = "automatisch herkend",
             subtitle = "via je eigen regels",
-            countColor = MaterialTheme.colorScheme.primary,
-            containerColor = MaterialTheme.colorScheme.surface,
-            borderColor = MaterialTheme.colorScheme.outline,
-            subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            countColor = LocalFinancioColors.current.onAccentSoft,
+            containerColor = LocalFinancioColors.current.accentSoft,
+            borderColor = LocalFinancioColors.current.accentSoft,
+            subtitleColor = LocalFinancioColors.current.onAccentSoft,
         )
         if (preview.needsCategoryGrouped.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
@@ -624,10 +624,10 @@ private fun StatusCards(preview: ImportPreview, modifier: Modifier = Modifier) {
                 count = preview.needsCategory.size,
                 title = "hebben een categorie nodig",
                 subtitle = "samengevat in ${preview.needsCategoryGrouped.size} groepen",
-                countColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                borderColor = MaterialTheme.colorScheme.secondary,
-                subtitleColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                countColor = LocalFinancioColors.current.onAmberSoft,
+                containerColor = LocalFinancioColors.current.amberSoft,
+                borderColor = LocalFinancioColors.current.amberSoft,
+                subtitleColor = LocalFinancioColors.current.onAmberSoft,
             )
         }
     }

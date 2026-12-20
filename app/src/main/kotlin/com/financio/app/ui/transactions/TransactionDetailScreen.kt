@@ -241,22 +241,35 @@ private fun LocalDate.fullDisplayString(): String {
 @Composable
 private fun AmountHero(transaction: Transaction, categoryName: String?, isSplit: Boolean, accountName: String?) {
     val isIncome = transaction.amount.cents > 0
-    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp)) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 20.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.primary)
+            .padding(22.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CategorySquare(categoryName, isSplit = isSplit, size = 38.dp)
-            Text(transaction.counterpartyName, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            CategorySquare(categoryName, isSplit = isSplit, size = 42.dp)
+            Text(
+                transaction.counterpartyName,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.weight(1f),
+            )
         }
         Text(
             transaction.amount.toSignedMagnitudeString(),
-            fontSize = 40.sp,
-            fontWeight = FontWeight.Bold,
-            color = if (isIncome) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            fontSize = 44.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = if (isIncome) LocalFinancioColors.current.highlight else MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.padding(top = 14.dp),
         )
         Text(
             "${transaction.date.fullDisplayString()} · ${accountName ?: "onbekende rekening"}",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
             modifier = Modifier.padding(top = 4.dp),
         )
     }
