@@ -73,17 +73,17 @@ object OwnAccountTransfers {
         val creditsByAmount = credits.groupBy { it.amount.cents }
         val debitsByAmount = debits.groupBy { -it.amount.cents }
 
-        fun candidates(debit: Transaction) = creditsByAmount[-debit.amount.cents].orEmpty()
+        fun partnersOfDebit(debit: Transaction) = creditsByAmount[-debit.amount.cents].orEmpty()
             .filter { it.accountId != debit.accountId && abs(dayDistance(it, debit)) <= maxDayGap }
-        fun candidates(credit: Transaction) = debitsByAmount[credit.amount.cents].orEmpty()
+        fun partnersOfCredit(credit: Transaction) = debitsByAmount[credit.amount.cents].orEmpty()
             .filter { it.accountId != credit.accountId && abs(dayDistance(it, credit)) <= maxDayGap }
 
         val result = mutableListOf<TransferPair>()
         for (debit in debits.sortedBy { it.date }) {
-            val options = candidates(debit)
+            val options = partnersOfDebit(debit)
             if (options.size != 1) continue
             val credit = options.single()
-            if (candidates(credit).size != 1) continue
+            if (partnersOfCredit(credit).size != 1) continue
             val named = own[normalize(debit.counterpartyIban)] == credit.accountId || own[normalize(credit.counterpartyIban)] == debit.accountId
             result += TransferPair(debit, credit, if (named) PairConfidence.HIGH else PairConfidence.MEDIUM)
         }

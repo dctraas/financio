@@ -1,5 +1,7 @@
 package com.financio.app.ui.savings
 
+import com.financio.app.ui.common.label
+import com.financio.app.ui.common.pickerOrder
 import androidx.compose.material.icons.filled.TrackChanges
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -683,9 +685,9 @@ private fun GoalDialog(
                         modifier = Modifier.fillMaxWidth().clickable { categoryMenuOpen = true }.padding(vertical = 12.dp),
                     )
                     DropdownMenu(expanded = categoryMenuOpen, onDismissRequest = { categoryMenuOpen = false }) {
-                        categories.forEach { category ->
+                        categories.pickerOrder().forEach { category ->
                             DropdownMenuItem(
-                                text = { Text(category.name) },
+                                text = { Text(category.label(categories)) },
                                 onClick = { categoryId = category.id; categoryMenuOpen = false },
                             )
                         }

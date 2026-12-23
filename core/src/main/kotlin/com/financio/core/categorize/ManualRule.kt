@@ -16,10 +16,18 @@ import com.financio.core.model.MatchType
 object ManualRule {
     const val PRIORITY = 10
 
-    fun from(categoryId: Long, matchType: MatchType, pattern: String) = CategoryRule(
+    fun from(
+        categoryId: Long,
+        matchType: MatchType,
+        pattern: String,
+        minAmountCents: Long? = null,
+        maxAmountCents: Long? = null,
+    ) = CategoryRule(
         categoryId = categoryId,
         matchType = matchType,
         pattern = pattern,
         priority = PRIORITY,
+        minAmountCents = minAmountCents,
+        maxAmountCents = maxAmountCents,
     )
 }

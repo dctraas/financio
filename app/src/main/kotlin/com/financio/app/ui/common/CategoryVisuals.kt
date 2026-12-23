@@ -51,7 +51,10 @@ fun categoryTone(categoryName: String?): CategoryTone {
     )
 }
 
-private fun categoryGlyph(categoryName: String?): ImageVector? = when (categoryName?.lowercase()) {
+private fun categoryGlyph(categoryName: String?): ImageVector? =
+    CategoryIcons.forKey(CategoryStyles.forName(categoryName)?.icon) ?: defaultGlyph(categoryName)
+
+private fun defaultGlyph(categoryName: String?): ImageVector? = when (categoryName?.lowercase()) {
     "boodschappen" -> Icons.Filled.ShoppingCart
     "wonen & vaste lasten" -> Icons.Filled.Home
     "gezondheid & verzekering" -> Icons.Filled.Favorite
@@ -108,7 +111,10 @@ fun CategorySquare(categoryName: String?, isSplit: Boolean = false, size: Dp = 4
 }
 
 /** Category name -> its identity color. Case-insensitive so it survives a user's own casing. */
-fun categoryColorFor(categoryName: String?): Color = when (categoryName?.lowercase()) {
+fun categoryColorFor(categoryName: String?): Color =
+    CategoryStyles.forName(categoryName)?.color ?: defaultCategoryColor(categoryName)
+
+private fun defaultCategoryColor(categoryName: String?): Color = when (categoryName?.lowercase()) {
     "boodschappen" -> CategoryColors.groceries
     "abonnementen" -> CategoryColors.subscriptions
     "uit eten" -> CategoryColors.dining

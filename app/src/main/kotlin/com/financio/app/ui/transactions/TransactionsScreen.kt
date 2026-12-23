@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.financio.app.data.local.TransactionDensity
+import com.financio.app.ui.common.label
+import com.financio.app.ui.common.pickerOrder
 import com.financio.app.ui.common.CategorizationConflictDialog
 import com.financio.app.ui.common.CategorySquare
 import com.financio.app.ui.common.toSignedMagnitudeString
@@ -686,9 +688,9 @@ private fun CategorySheet(state: TransactionsUiState, viewModel: TransactionsVie
             viewModel.setCategoryFilter(CategoryFilter.Uncategorized)
             onDismiss()
         }
-        state.categories.forEach { category ->
+        state.categories.pickerOrder().forEach { category ->
             CategorySheetRow(
-                category.name,
+                category.label(state.categories),
                 selected = state.categoryFilter == CategoryFilter.Specific(category.id),
                 count = state.categoryCounts[category.id] ?: 0,
             ) {
@@ -877,10 +879,10 @@ private fun CategoryPickerDialog(
             // AlertDialog doesn't scroll its content on its own — without this, a category list
             // longer than fits on screen just got cut off with no way to reach the rest.
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                categories.forEach { category ->
+                categories.pickerOrder().forEach { category ->
                     val isCurrent = category.id == currentCategoryId
                     Text(
-                        category.name,
+                        category.label(categories),
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                         color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.fillMaxWidth().clickable { onSelect(category.id) }.padding(vertical = 12.dp),

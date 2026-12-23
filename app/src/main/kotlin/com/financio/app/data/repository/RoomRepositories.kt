@@ -177,8 +177,8 @@ class RoomCategoryRepository @Inject constructor(
         categoryDao.rename(categoryId, name)
     }
 
-    override suspend fun setCategoryColor(categoryId: Long, colorHex: String) {
-        categoryDao.setColor(categoryId, colorHex)
+    override suspend fun setCategoryColor(categoryId: Long, colorHex: String?) {
+        if (colorHex == null) categoryDao.resetColor(categoryId) else categoryDao.setColor(categoryId, colorHex)
     }
 
     override suspend fun setCategoryIcon(categoryId: Long, icon: String?) {
@@ -190,6 +190,7 @@ class RoomCategoryRepository @Inject constructor(
     }
 
     override suspend fun deleteCategory(categoryId: Long) {
+        categoryDao.clearParent(categoryId) // its subcategories become top-level instead of pointing at nothing
         categoryDao.delete(categoryId)
     }
 

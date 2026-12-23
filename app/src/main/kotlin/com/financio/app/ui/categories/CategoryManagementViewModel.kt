@@ -10,6 +10,8 @@ import com.financio.core.model.CategoryRule
 import com.financio.core.model.MatchType
 import com.financio.core.model.Money
 import com.financio.core.model.Transaction
+import com.financio.core.usecase.CategoryTree
+import com.financio.core.usecase.RuleTester
 import com.financio.core.repository.BudgetRepository
 import com.financio.core.repository.CategoryRepository
 import com.financio.core.repository.TransactionRepository
@@ -36,16 +38,8 @@ data class RuleRow(
 /** [otherRulePattern] is the shadowed rule's own pattern text, [overlapCount] how many transactions both rules' patterns actually match. */
 data class RuleConflict(val otherRulePattern: String, val overlapCount: Int)
 
-data class CategoryRow(val category: Category, val ruleCount: Int, val transactionCount: Int)
-
-/** Live preview shown while composing a new rule, before it's saved - see [CategoryManagementViewModel.previewRule]. */
-data class RulePreview(
-    val matchCount: Int,
-    val totalAmount: Money,
-    val topCounterparties: List<Pair<String, Int>>,
-    val currentlyUncategorizedCount: Int,
-    val currentlyOtherCategoryCount: Int,
-)
+/** [depth] is 1 for a subcategory (shown indented under its parent), 0 otherwise. */
+data class CategoryRow(val category: Category, val ruleCount: Int, val transactionCount: Int, val depth: Int = 0)
 
 /** What deleting [category] would actually touch - shown before the user confirms. */
 data class CategoryDeletePreview(val category: Category, val transactionCount: Int, val budgetCount: Int, val ruleCount: Int)
@@ -105,6 +99,9 @@ class CategoryManagementViewModel @Inject constructor(
     private val categoryDeletePreview = MutableStateFlow<CategoryDeletePreview?>(null)
     private val undoableAction = MutableStateFlow<UndoableAction?>(null)
 
+    private val splitTransactionIds: StateFlow<Set<Long>> = transactionRepository.observeSplitTransactionIds()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
     val uiState: StateFlow<CategoryManagementUiState> = combine(
         tab,
         categoryRepository.observeCategories(),
@@ -119,6 +116,16 @@ class CategoryManagementViewModel @Inject constructor(
     /** Hides (or shows again) [categoryId] in every category picker; transactions already in it keep it. */
     fun setCategoryHidden(categoryId: Long, hidden: Boolean) {
         viewModelScope.launch { categoryRepository.setCategoryHidden(categoryId, hidden) }
+    }
+
+    fun setCategoryIcon(categoryId: Long, icon: String?) {
+        viewModelScope.launch { categoryRepository.setCategoryIcon(categoryId, icon) }
+    }
+
+    /** [parentId] null makes it top-level again; a move that would break the two-level rule is ignored. */
+    fun setCategoryParent(categoryId: Long, parentId: Long?) {
+        if (!CategoryTree.canSetParent(categoryId, parentId, uiState.value.categories)) return
+        viewModelScope.launch { categoryRepository.setCategoryParent(categoryId, parentId) }
     }
 
     fun toggleBudgetNotificationMuted(categoryId: Long, muted: Boolean) {
@@ -167,11 +174,12 @@ class CategoryManagementViewModel @Inject constructor(
             )
         }
 
-        val categoryRows = categories.map { category ->
+        val categoryRows = CategoryTree.ordered(categories).map { (category, depth) ->
             CategoryRow(
                 category = category,
                 ruleCount = rules.count { it.categoryId == category.id },
                 transactionCount = transactions.count { it.categoryId == category.id },
+                depth = depth,
             )
         }
 
@@ -208,7 +216,8 @@ class CategoryManagementViewModel @Inject constructor(
         viewModelScope.launch { categoryRepository.renameCategory(categoryId, trimmed) }
     }
 
-    fun setCategoryColor(categoryId: Long, colorHex: String) {
+    /** [colorHex] null = back to the built-in color. */
+    fun setCategoryColor(categoryId: Long, colorHex: String?) {
         viewModelScope.launch { categoryRepository.setCategoryColor(categoryId, colorHex) }
     }
 
@@ -220,11 +229,11 @@ class CategoryManagementViewModel @Inject constructor(
      * higher-priority existing rule should still win where it already does) rather than
      * duplicating that logic for "just this rule".
      */
-    fun addRuleAndApply(categoryId: Long, matchType: MatchType, pattern: String) {
+    fun addRuleAndApply(categoryId: Long, matchType: MatchType, pattern: String, minAmountCents: Long? = null, maxAmountCents: Long? = null) {
         val trimmed = pattern.trim()
         if (trimmed.isBlank()) return
         viewModelScope.launch {
-            categoryRepository.addRule(ManualRule.from(categoryId, matchType, trimmed))
+            categoryRepository.addRule(ManualRule.from(categoryId, matchType, trimmed, minAmountCents, maxAmountCents))
             val changes = pendingRuleChanges()
             changes.forEach { (transactionId, _, newCategoryId) -> transactionRepository.updateCategory(transactionId, newCategoryId) }
             if (changes.isNotEmpty()) {
@@ -243,10 +252,10 @@ class CategoryManagementViewModel @Inject constructor(
     }
 
     /** The "regel bewerken" dialog's save action. */
-    fun updateRule(ruleId: Long, categoryId: Long, matchType: MatchType, pattern: String) {
+    fun updateRule(ruleId: Long, categoryId: Long, matchType: MatchType, pattern: String, minAmountCents: Long? = null, maxAmountCents: Long? = null) {
         val trimmed = pattern.trim()
         if (trimmed.isBlank()) return
-        viewModelScope.launch { categoryRepository.updateRule(ruleId, categoryId, matchType, trimmed) }
+        viewModelScope.launch { categoryRepository.updateRule(ruleId, categoryId, matchType, trimmed, minAmountCents, maxAmountCents) }
     }
 
     /** Moves [ruleId] one spot up (-1) or down (+1) in priority order and persists the whole new order - the up/down alternative to dragging a row. */
@@ -259,24 +268,33 @@ class CategoryManagementViewModel @Inject constructor(
         viewModelScope.launch { categoryRepository.reorderRules(ordered) }
     }
 
-    /** A live "what would this rule do" preview for the new-rule dialog - a pure computation over already-loaded state, called straight from Compose on every keystroke rather than round-tripping through a suspend function. */
-    fun previewRule(matchType: MatchType, pattern: String, categoryId: Long?): RulePreview? {
+    /**
+     * "Regel testen op historie": what this rule would really do to the transactions already here,
+     * priority included - see [RuleTester]. A pure computation over loaded state, called straight from
+     * Compose on every keystroke. [editingRuleId] is the rule being edited (its old version is ignored), null for a new one.
+     */
+    fun testRule(
+        matchType: MatchType,
+        pattern: String,
+        categoryId: Long?,
+        minAmountCents: Long?,
+        maxAmountCents: Long?,
+        editingRuleId: Long? = null,
+    ): RuleTester.Result? {
         val trimmed = pattern.trim()
-        if (trimmed.isBlank()) return null
-        val draft = CategoryRule(id = -1, categoryId = categoryId ?: -1, matchType = matchType, pattern = trimmed, priority = 0)
-        val matches = uiState.value.transactions.filter { matchesRule(draft, it) }
-        if (matches.isEmpty()) return RulePreview(0, Money.ZERO, emptyList(), 0, 0)
-        val topCounterparties = matches.groupingBy { it.counterpartyName }.eachCount().entries
-            .sortedByDescending { it.value }
-            .take(3)
-            .map { it.key to it.value }
-        return RulePreview(
-            matchCount = matches.size,
-            totalAmount = Money(matches.sumOf { kotlin.math.abs(it.amount.cents) }),
-            topCounterparties = topCounterparties,
-            currentlyUncategorizedCount = matches.count { it.categoryId == null },
-            currentlyOtherCategoryCount = matches.count { it.categoryId != null && it.categoryId != categoryId },
+        if (trimmed.isBlank() || categoryId == null) return null
+        val state = uiState.value
+        val editing = editingRuleId?.let { id -> state.rules.firstOrNull { it.id == id } }
+        val draft = CategoryRule(
+            id = editing?.id ?: -1,
+            categoryId = categoryId,
+            matchType = matchType,
+            pattern = trimmed,
+            priority = editing?.priority ?: ManualRule.PRIORITY,
+            minAmountCents = minAmountCents,
+            maxAmountCents = maxAmountCents,
         )
+        return RuleTester.test(draft, state.rules, state.transactions, splitTransactionIds.value)
     }
 
     /** Opens the "regels met terugwerkende kracht toepassen" confirmation, with a real count of what it would change. */
@@ -392,8 +410,5 @@ class CategoryManagementViewModel @Inject constructor(
         }
     }
 
-    private fun matchesRule(rule: CategoryRule, transaction: Transaction): Boolean = when (rule.matchType) {
-        MatchType.COUNTERPARTY_EXACT -> transaction.counterpartyIban?.equals(rule.pattern, ignoreCase = true) == true
-        MatchType.KEYWORD -> "${transaction.counterpartyName} ${transaction.description}".contains(rule.pattern, ignoreCase = true)
-    }
+    private fun matchesRule(rule: CategoryRule, transaction: Transaction): Boolean = RuleMatcher.matches(rule, transaction)
 }

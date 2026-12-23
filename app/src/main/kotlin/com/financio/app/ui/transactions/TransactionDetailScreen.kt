@@ -46,6 +46,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.financio.app.ui.common.label
+import com.financio.app.ui.common.pickerOrder
 import com.financio.app.ui.common.CategorizationConflictDialog
 import com.financio.app.ui.common.CategorySquare
 import com.financio.app.ui.common.categoryColorFor
@@ -328,9 +330,9 @@ private fun CategoryDetailRow(categoryName: String?, categories: List<Category>,
             Chevron()
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            categories.forEach { category ->
+            categories.pickerOrder().forEach { category ->
                 DropdownMenuItem(
-                    text = { Text(category.name) },
+                    text = { Text(category.label(categories)) },
                     onClick = { onSelect(category.id); menuOpen = false },
                 )
             }

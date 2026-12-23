@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,15 +65,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.financio.app.ui.common.CategoryIcons
+import com.financio.app.ui.common.CategorySquare
+import com.financio.app.ui.common.label
+import com.financio.app.ui.common.parseEuroToCents
+import com.financio.app.ui.common.pickerOrder
+import com.financio.app.ui.common.toShortDisplayString
 import com.financio.app.ui.theme.LocalBudgetStatusColors
+import com.financio.core.usecase.RuleTester
 import com.financio.core.model.Category
 import com.financio.core.model.CategoryRule
 import com.financio.core.model.MatchType
 
 /** A small, fixed swatch grid rather than a full color wheel - picking a category color should stay a two-tap action. */
 private val COLOR_SWATCHES = listOf(
-    "#5B7A52", "#4C6E77", "#8A4A3D", "#7A6A45", "#6B6485",
-    "#4A5A8A", "#3D8A6E", "#9C7A3D", "#3D8FA3", "#A35D82",
+    "#16A34A", "#0B8F5A", "#65A30D", "#D97706", "#EA580C", "#DC2626",
+    "#DB2777", "#C026D3", "#7C3AED", "#4F46E5", "#2563EB", "#0891B2",
+    "#0D9488", "#92400E", "#475569", "#64748B", "#5B7A52", "#8A4A3D",
 )
 
 @Composable
@@ -84,6 +98,8 @@ fun CategoryManagementScreen(onBackClick: () -> Unit, viewModel: CategoryManagem
     var editingRuleId by remember { mutableStateOf<Long?>(null) }
     var renamingCategory by remember { mutableStateOf<Category?>(null) }
     var pickingColorFor by remember { mutableStateOf<Category?>(null) }
+    var pickingIconFor by remember { mutableStateOf<Category?>(null) }
+    var pickingParentFor by remember { mutableStateOf<Category?>(null) }
     var categoryActionsFor by remember { mutableStateOf<Category?>(null) }
 
     LaunchedEffect(state.undoableAction) {
@@ -157,12 +173,15 @@ fun CategoryManagementScreen(onBackClick: () -> Unit, viewModel: CategoryManagem
     }
 
     if (showAddRuleDialog) {
-        AddRuleDialog(
+        RuleDialog(
+            title = "Nieuwe regel",
+            confirmLabel = "Regel opslaan en toepassen",
+            editing = null,
             categories = state.categories,
-            previewRule = viewModel::previewRule,
+            testRule = viewModel::testRule,
             onDismiss = { showAddRuleDialog = false },
-            onConfirm = { categoryId, matchType, pattern ->
-                viewModel.addRuleAndApply(categoryId, matchType, pattern)
+            onSave = { categoryId, matchType, pattern, min, max ->
+                viewModel.addRuleAndApply(categoryId, matchType, pattern, min, max)
                 showAddRuleDialog = false
             },
         )
@@ -171,16 +190,19 @@ fun CategoryManagementScreen(onBackClick: () -> Unit, viewModel: CategoryManagem
     editingRuleId?.let { ruleId ->
         val index = state.ruleRows.indexOfFirst { it.rule.id == ruleId }
         if (index >= 0) {
-            EditRuleDialog(
-                rule = state.ruleRows[index].rule,
+            RuleDialog(
+                title = "Regel bewerken",
+                confirmLabel = "Opslaan",
+                editing = state.ruleRows[index].rule,
                 categories = state.categories,
+                testRule = viewModel::testRule,
                 canMoveUp = index > 0,
                 canMoveDown = index < state.ruleRows.size - 1,
                 onMoveUp = { viewModel.moveRule(ruleId, -1) },
                 onMoveDown = { viewModel.moveRule(ruleId, 1) },
                 onDismiss = { editingRuleId = null },
-                onSave = { categoryId, matchType, pattern ->
-                    viewModel.updateRule(ruleId, categoryId, matchType, pattern)
+                onSave = { categoryId, matchType, pattern, min, max ->
+                    viewModel.updateRule(ruleId, categoryId, matchType, pattern, min, max)
                     editingRuleId = null
                 },
             )
@@ -199,6 +221,24 @@ fun CategoryManagementScreen(onBackClick: () -> Unit, viewModel: CategoryManagem
         ColorPickerDialog(
             onDismiss = { pickingColorFor = null },
             onPick = { hex -> viewModel.setCategoryColor(category.id, hex); pickingColorFor = null },
+            onReset = { viewModel.setCategoryColor(category.id, null); pickingColorFor = null },
+        )
+    }
+
+    pickingIconFor?.let { category ->
+        IconPickerDialog(
+            current = category.icon,
+            onDismiss = { pickingIconFor = null },
+            onPick = { key -> viewModel.setCategoryIcon(category.id, key); pickingIconFor = null },
+        )
+    }
+
+    pickingParentFor?.let { category ->
+        ParentPickerDialog(
+            category = category,
+            candidates = com.financio.core.usecase.CategoryTree.parentCandidates(category.id, state.categories),
+            onDismiss = { pickingParentFor = null },
+            onPick = { parentId -> viewModel.setCategoryParent(category.id, parentId); pickingParentFor = null },
         )
     }
 
@@ -207,7 +247,12 @@ fun CategoryManagementScreen(onBackClick: () -> Unit, viewModel: CategoryManagem
             category = category,
             isNotificationMuted = category.id in state.mutedBudgetCategoryIds,
             onDismiss = { categoryActionsFor = null },
+            hasParentOptions = com.financio.core.usecase.CategoryTree.canSetParent(category.id, null, state.categories) &&
+                (category.parentId != null || com.financio.core.usecase.CategoryTree.parentCandidates(category.id, state.categories).isNotEmpty()),
+            parentName = category.parentId?.let { id -> state.categories.firstOrNull { it.id == id }?.name },
             onChangeColor = { categoryActionsFor = null; pickingColorFor = category },
+            onChangeIcon = { categoryActionsFor = null; pickingIconFor = category },
+            onChangeParent = { categoryActionsFor = null; pickingParentFor = category },
             onRename = { categoryActionsFor = null; renamingCategory = category },
             onToggleHidden = { viewModel.setCategoryHidden(category.id, !category.hidden); categoryActionsFor = null },
             onToggleNotificationMuted = { muted -> viewModel.toggleBudgetNotificationMuted(category.id, muted) },
@@ -438,91 +483,6 @@ private fun RuleCard(row: RuleRow, onClick: () -> Unit) {
 }
 
 @Composable
-private fun EditRuleDialog(
-    rule: CategoryRule,
-    categories: List<Category>,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onDismiss: () -> Unit,
-    onSave: (categoryId: Long, matchType: MatchType, pattern: String) -> Unit,
-) {
-    var selectedCategoryId by remember { mutableStateOf<Long?>(rule.categoryId) }
-    var matchType by remember { mutableStateOf(rule.matchType) }
-    var pattern by remember { mutableStateOf(rule.pattern) }
-    var categoryMenuOpen by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Regel bewerken") },
-        text = {
-            Column {
-                Text("Categorie", style = MaterialTheme.typography.labelMedium)
-                Column {
-                    Text(
-                        categories.firstOrNull { it.id == selectedCategoryId }?.name ?: "Kies categorie ▾",
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.fillMaxWidth().clickable { categoryMenuOpen = true }.padding(vertical = 8.dp),
-                    )
-                    DropdownMenu(expanded = categoryMenuOpen, onDismissRequest = { categoryMenuOpen = false }) {
-                        categories.forEach { category ->
-                            DropdownMenuItem(
-                                text = { Text(category.name) },
-                                onClick = { selectedCategoryId = category.id; categoryMenuOpen = false },
-                            )
-                        }
-                    }
-                }
-
-                Text("Type", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)) {
-                    FilterChip(
-                        selected = matchType == MatchType.KEYWORD,
-                        onClick = { matchType = MatchType.KEYWORD },
-                        label = { Text("Trefwoord") },
-                    )
-                    FilterChip(
-                        selected = matchType == MatchType.COUNTERPARTY_EXACT,
-                        onClick = { matchType = MatchType.COUNTERPARTY_EXACT },
-                        label = { Text("Tegenrekening") },
-                    )
-                }
-
-                OutlinedTextField(
-                    value = pattern,
-                    onValueChange = { pattern = it },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                Text("Volgorde", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 12.dp))
-                Text(
-                    "Bepaalt welke regel wint als meerdere regels dezelfde transactie raken.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(modifier = Modifier.padding(top = 4.dp)) {
-                    IconButton(onClick = onMoveUp, enabled = canMoveUp) {
-                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Regel omhoog")
-                    }
-                    IconButton(onClick = onMoveDown, enabled = canMoveDown) {
-                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Regel omlaag")
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = { selectedCategoryId?.let { onSave(it, matchType, pattern) } },
-                enabled = selectedCategoryId != null && pattern.isNotBlank(),
-            ) { Text("Opslaan") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuleren") } },
-    )
-}
-
-@Composable
 private fun CategoriesTab(state: CategoryManagementUiState, onRowClick: (Category) -> Unit) {
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         if (state.categoryRows.isEmpty()) {
@@ -545,18 +505,21 @@ private fun CategoriesTab(state: CategoryManagementUiState, onRowClick: (Categor
 @Composable
 private fun CategoryCard(row: CategoryRow, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = if (row.depth > 0) 28.dp else 0.dp)
+            .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(parseCategoryColor(row.category.colorHex)),
-        )
+        CategorySquare(row.category.name, size = if (row.depth > 0) 30.dp else 36.dp)
         Column(modifier = Modifier.weight(1f)) {
-            Text(row.category.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text(
+                if (row.category.hidden) "${row.category.name} (verborgen)" else row.category.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
             Text(
                 "${row.ruleCount} ${if (row.ruleCount == 1) "regel" else "regels"} · ${row.transactionCount} transacties",
                 fontSize = 13.sp,
@@ -572,8 +535,12 @@ private fun CategoryCard(row: CategoryRow, onClick: () -> Unit) {
 private fun CategoryActionsSheet(
     category: Category,
     isNotificationMuted: Boolean,
+    hasParentOptions: Boolean,
+    parentName: String?,
     onDismiss: () -> Unit,
     onChangeColor: () -> Unit,
+    onChangeIcon: () -> Unit,
+    onChangeParent: () -> Unit,
     onRename: () -> Unit,
     onToggleHidden: () -> Unit,
     onToggleNotificationMuted: (Boolean) -> Unit,
@@ -589,6 +556,10 @@ private fun CategoryActionsSheet(
                 modifier = Modifier.padding(bottom = 8.dp),
             )
             CategoryActionRow("Kleur wijzigen", onChangeColor)
+            CategoryActionRow("Icoon kiezen", onChangeIcon)
+            if (hasParentOptions) {
+                CategoryActionRow(if (parentName != null) "Onderdeel van: $parentName" else "Onderdeel maken van een andere categorie", onChangeParent)
+            }
             CategoryActionRow("Naam wijzigen", onRename)
             CategoryActionRow(if (category.hidden) "Weer tonen in keuzelijsten" else "Verbergen in keuzelijsten", onToggleHidden)
             CategoryActionRow(
@@ -651,24 +622,92 @@ private fun RenameCategoryDialog(currentName: String, onDismiss: () -> Unit, onS
 }
 
 @Composable
-private fun ColorPickerDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
+private fun ColorPickerDialog(onDismiss: () -> Unit, onPick: (String) -> Unit, onReset: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Kies een kleur") },
         text = {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                COLOR_SWATCHES.forEach { hex ->
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(parseCategoryColor(hex))
-                            .clickable { onPick(hex) },
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                COLOR_SWATCHES.chunked(6).forEach { rowColors ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        rowColors.forEach { hex ->
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(parseCategoryColor(hex))
+                                    .clickable { onPick(hex) },
+                            )
+                        }
+                    }
                 }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Sluiten") } },
+        dismissButton = { TextButton(onClick = onReset) { Text("Standaardkleur") } },
+    )
+}
+
+@Composable
+private fun IconPickerDialog(current: String?, onDismiss: () -> Unit, onPick: (String?) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Kies een icoon") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                CategoryIcons.all.chunked(5).forEach { rowIcons ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        rowIcons.forEach { (key, vector) ->
+                            val selected = key == current
+                            Box(
+                                modifier = Modifier
+                                    .size(46.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                                    .clickable { onPick(key) },
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(vector, contentDescription = key, tint = MaterialTheme.colorScheme.onSurface) }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Sluiten") } },
+        dismissButton = { TextButton(onClick = { onPick(null) }) { Text("Standaard") } },
+    )
+}
+
+@Composable
+private fun ParentPickerDialog(category: Category, candidates: List<Category>, onDismiss: () -> Unit, onPick: (Long?) -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("'${category.name}' hoort bij") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    "Een subcategorie staat in lijsten onder zijn hoofdcategorie, bijvoorbeeld Boodschappen › Drogisterij. " +
+                        "Het totaal van een hoofdcategorie telt de subcategorieën mee.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                ParentOption("Geen, losse hoofdcategorie", selected = category.parentId == null) { onPick(null) }
+                candidates.forEach { candidate ->
+                    ParentOption(candidate.name, selected = category.parentId == candidate.id) { onPick(candidate.id) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Annuleren") } },
+    )
+}
+
+@Composable
+private fun ParentOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
     )
 }
 
@@ -724,38 +763,60 @@ private fun DeleteCategoryDialog(
     )
 }
 
+private fun centsToInput(cents: Long): String {
+    val whole = cents / 100
+    val rest = cents % 100
+    return if (rest == 0L) whole.toString() else "$whole,${rest.toString().padStart(2, '0')}"
+}
+
+/** One dialog for a new and an existing rule: category, type, pattern, optional amount window - and a live test against the whole history. */
 @Composable
-private fun AddRuleDialog(
+private fun RuleDialog(
+    title: String,
+    confirmLabel: String,
+    editing: CategoryRule?,
     categories: List<Category>,
-    previewRule: (MatchType, String, Long?) -> RulePreview?,
+    testRule: (MatchType, String, Long?, Long?, Long?, Long?) -> RuleTester.Result?,
     onDismiss: () -> Unit,
-    onConfirm: (categoryId: Long, matchType: MatchType, pattern: String) -> Unit,
+    onSave: (categoryId: Long, matchType: MatchType, pattern: String, minAmountCents: Long?, maxAmountCents: Long?) -> Unit,
+    canMoveUp: Boolean = false,
+    canMoveDown: Boolean = false,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
 ) {
-    var selectedCategoryId by remember { mutableStateOf(categories.firstOrNull()?.id) }
-    var matchType by remember { mutableStateOf(MatchType.KEYWORD) }
-    var pattern by remember { mutableStateOf("") }
+    var selectedCategoryId by remember { mutableStateOf(editing?.categoryId ?: categories.firstOrNull { !it.hidden }?.id) }
+    var matchType by remember { mutableStateOf(editing?.matchType ?: MatchType.KEYWORD) }
+    var pattern by remember { mutableStateOf(editing?.pattern ?: "") }
+    var minText by remember { mutableStateOf(editing?.minAmountCents?.let(::centsToInput) ?: "") }
+    var maxText by remember { mutableStateOf(editing?.maxAmountCents?.let(::centsToInput) ?: "") }
     var categoryMenuOpen by remember { mutableStateOf(false) }
 
+    val minCents = parseEuroToCents(minText)
+    val maxCents = parseEuroToCents(maxText)
+    val amountInvalid = (minText.isNotBlank() && minCents == null) ||
+        (maxText.isNotBlank() && maxCents == null) ||
+        (minCents != null && maxCents != null && minCents > maxCents)
+
     // Called straight from the composable body on every keystroke, deliberately not routed
-    // through a suspend/Flow round-trip - see CategoryManagementViewModel.previewRule.
-    val preview = previewRule(matchType, pattern, selectedCategoryId)
+    // through a suspend/Flow round-trip - see CategoryManagementViewModel.testRule.
+    val result = if (amountInvalid) null else testRule(matchType, pattern, selectedCategoryId, minCents, maxCents, editing?.id)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nieuwe regel") },
+        title = { Text(title) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("Categorie", style = MaterialTheme.typography.labelMedium)
                 Column {
                     Text(
-                        categories.firstOrNull { it.id == selectedCategoryId }?.name ?: "Kies categorie ▾",
+                        categories.firstOrNull { it.id == selectedCategoryId }?.label(categories) ?: "Kies categorie ▾",
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.fillMaxWidth().clickable { categoryMenuOpen = true }.padding(vertical = 8.dp),
                     )
                     DropdownMenu(expanded = categoryMenuOpen, onDismissRequest = { categoryMenuOpen = false }) {
-                        categories.forEach { category ->
+                        categories.pickerOrder().forEach { category ->
                             DropdownMenuItem(
-                                text = { Text(category.name) },
+                                text = { Text(category.label(categories)) },
                                 onClick = { selectedCategoryId = category.id; categoryMenuOpen = false },
                             )
                         }
@@ -764,64 +825,127 @@ private fun AddRuleDialog(
 
                 Text("Type", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)) {
-                    FilterChip(
-                        selected = matchType == MatchType.KEYWORD,
-                        onClick = { matchType = MatchType.KEYWORD },
-                        label = { Text("Trefwoord") },
-                    )
-                    FilterChip(
-                        selected = matchType == MatchType.COUNTERPARTY_EXACT,
-                        onClick = { matchType = MatchType.COUNTERPARTY_EXACT },
-                        label = { Text("Tegenrekening") },
-                    )
+                    FilterChip(selected = matchType == MatchType.KEYWORD, onClick = { matchType = MatchType.KEYWORD }, label = { Text("Trefwoord") })
+                    FilterChip(selected = matchType == MatchType.COUNTERPARTY_EXACT, onClick = { matchType = MatchType.COUNTERPARTY_EXACT }, label = { Text("Tegenrekening") })
                 }
 
                 OutlinedTextField(
                     value = pattern,
                     onValueChange = { pattern = it },
-                    placeholder = {
-                        Text(if (matchType == MatchType.KEYWORD) "bijv. Albert Heijn" else "bijv. NL12INGB0001234567")
-                    },
+                    placeholder = { Text(if (matchType == MatchType.KEYWORD) "bijv. Albert Heijn" else "bijv. NL12INGB0001234567") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                preview?.let {
+                Text("Alleen bij dit bedrag (optioneel)", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    OutlinedTextField(
+                        value = minText,
+                        onValueChange = { minText = it },
+                        label = { Text("Van €") },
+                        singleLine = true,
+                        isError = amountInvalid,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    OutlinedTextField(
+                        value = maxText,
+                        onValueChange = { maxText = it },
+                        label = { Text("Tot €") },
+                        singleLine = true,
+                        isError = amountInvalid,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Text(
+                    if (amountInvalid) "Controleer de bedragen: 'van' moet kleiner zijn dan 'tot'."
+                    else "Telt het bedrag zonder plus of min, bijvoorbeeld Albert Heijn tussen € 40 en € 60.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (amountInvalid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+
+                if (result != null) RuleTestPanel(result, categories, categories.firstOrNull { it.id == selectedCategoryId }?.name.orEmpty())
+
+                if (onMoveUp != null && onMoveDown != null) {
+                    Text("Volgorde", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 12.dp))
                     Text(
-                        formatRulePreview(it),
+                        "Bepaalt welke regel wint als meerdere regels dezelfde transactie raken.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 10.dp),
                     )
+                    Row(modifier = Modifier.padding(top = 4.dp)) {
+                        IconButton(onClick = onMoveUp, enabled = canMoveUp) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Regel omhoog") }
+                        IconButton(onClick = onMoveDown, enabled = canMoveDown) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Regel omlaag") }
+                    }
                 }
             }
         },
         confirmButton = {
             TextButton(
-                onClick = { selectedCategoryId?.let { onConfirm(it, matchType, pattern) } },
-                enabled = selectedCategoryId != null && pattern.isNotBlank(),
-            ) { Text("Regel opslaan en toepassen") }
+                onClick = { selectedCategoryId?.let { onSave(it, matchType, pattern, minCents, maxCents) } },
+                enabled = selectedCategoryId != null && pattern.isNotBlank() && !amountInvalid,
+            ) { Text(confirmLabel) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuleren") } },
     )
 }
 
-private fun formatRulePreview(preview: RulePreview): String {
-    if (preview.matchCount == 0) return "Raakt nu geen enkele transactie."
-    return buildString {
-        append("Raakt nu ${preview.matchCount} ${if (preview.matchCount == 1) "transactie" else "transacties"}")
-        if (preview.topCounterparties.isNotEmpty()) {
-            append(": ")
-            append(preview.topCounterparties.joinToString(", ") { (name, count) -> "$name ($count×)" })
+/** "Test op je historie": what this rule would do to what is already in the app, before it is saved. */
+@Composable
+private fun RuleTestPanel(result: RuleTester.Result, categories: List<Category>, targetName: String) {
+    val nameOf = { id: Long? -> id?.let { categories.firstOrNull { c -> c.id == id }?.name } ?: "zonder categorie" }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(12.dp),
+    ) {
+        Text("Test op je historie", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        if (result.matched.isEmpty()) {
+            Text("Past nu op geen enkele transactie.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+            return@Column
         }
-        append(" — samen ${preview.totalAmount.toDisplayString()}.")
-        val nowParts = mutableListOf<String>()
-        if (preview.currentlyUncategorizedCount > 0) nowParts += "${preview.currentlyUncategorizedCount}× niet gecategoriseerd"
-        if (preview.currentlyOtherCategoryCount > 0) nowParts += "${preview.currentlyOtherCategoryCount}× in een andere categorie"
-        if (nowParts.isNotEmpty()) {
-            append(" Nu: ")
-            append(nowParts.joinToString(", "))
-            append(".")
+        Text(
+            "Past op ${result.matched.size} ${if (result.matched.size == 1) "transactie" else "transacties"}, samen ${result.totalAmount.toDisplayString()}.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        if (result.changes.isNotEmpty()) {
+            val from = buildList {
+                if (result.fromUncategorized > 0) add("${result.fromUncategorized}× zonder categorie")
+                if (result.fromOtherCategory > 0) add("${result.fromOtherCategory}× uit een andere categorie")
+            }.joinToString(", ")
+            Text("→ ${result.changes.size} wijzigen ($from)", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+        } else {
+            Text("→ er verandert niets aan bestaande transacties.", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+        }
+        if (result.alreadyCorrect > 0) {
+            Text("${result.alreadyCorrect}× staat al goed", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (result.shadowed > 0) {
+            Text(
+                "${result.shadowed}× wordt al door een regel met hogere prioriteit geraakt",
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalBudgetStatusColors.current.warning,
+            )
+        }
+        if (result.skippedSplit > 0) {
+            Text("${result.skippedSplit}× gesplitst, wordt overgeslagen", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        result.changes.take(5).forEach { change ->
+            val t = change.transaction
+            Column(Modifier.padding(top = 8.dp)) {
+                Text("${t.counterpartyName} · ${t.amount.toDisplayString()} · ${t.date.toShortDisplayString()}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                Text("${nameOf(change.fromCategoryId)} → $targetName", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (result.changes.size > 5) {
+            Text("en ${result.changes.size - 5} andere…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         }
     }
 }

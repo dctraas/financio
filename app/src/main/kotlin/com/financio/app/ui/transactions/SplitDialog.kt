@@ -1,5 +1,7 @@
 package com.financio.app.ui.transactions
 
+import com.financio.app.ui.common.label
+import com.financio.app.ui.common.pickerOrder
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -157,9 +159,9 @@ private fun SplitRowEditor(
                 modifier = Modifier.fillMaxWidth().clickable { categoryMenuOpen = true }.padding(vertical = 12.dp),
             )
             DropdownMenu(expanded = categoryMenuOpen, onDismissRequest = { categoryMenuOpen = false }) {
-                categories.forEach { category ->
+                categories.pickerOrder().forEach { category ->
                     DropdownMenuItem(
-                        text = { Text(category.name) },
+                        text = { Text(category.label(categories)) },
                         onClick = {
                             onChange(row.copy(categoryId = category.id))
                             categoryMenuOpen = false

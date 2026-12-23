@@ -65,6 +65,12 @@ interface CategoryDao {
     @Query("UPDATE categories SET colorHex = :colorHex, colorCustom = 1 WHERE id = :categoryId")
     suspend fun setColor(categoryId: Long, colorHex: String)
 
+    @Query("UPDATE categories SET colorCustom = 0 WHERE id = :categoryId")
+    suspend fun resetColor(categoryId: Long)
+
+    @Query("UPDATE categories SET parentId = NULL WHERE parentId = :parentId")
+    suspend fun clearParent(parentId: Long)
+
     @Query("UPDATE categories SET icon = :icon WHERE id = :categoryId")
     suspend fun setIcon(categoryId: Long, icon: String?)
 

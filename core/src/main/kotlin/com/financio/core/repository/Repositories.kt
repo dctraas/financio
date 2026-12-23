@@ -105,8 +105,8 @@ interface CategoryRepository {
 
     suspend fun renameCategory(categoryId: Long, name: String)
     suspend fun setCategoryHidden(categoryId: Long, hidden: Boolean)
-    /** Picking a color by hand also marks it as the user's own choice (see [Category.colorCustom]). */
-    suspend fun setCategoryColor(categoryId: Long, colorHex: String)
+    /** Picking a color by hand also marks it as the user's own choice (see [Category.colorCustom]); null goes back to the built-in color. */
+    suspend fun setCategoryColor(categoryId: Long, colorHex: String?)
 
     /** [icon] is a key from the app's category icon set, or null for the default glyph. */
     suspend fun setCategoryIcon(categoryId: Long, icon: String?)
