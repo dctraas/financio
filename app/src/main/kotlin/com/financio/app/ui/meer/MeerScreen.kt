@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -168,7 +170,7 @@ private fun freshnessCaption(mostRecentDate: LocalDate?): String =
 
 private fun subscriptionsSummary(state: MeerUiState): String =
     if (state.subscriptionCount > 0) {
-        "${state.subscriptionCount} · ${state.subscriptionMonthlyTotal.toDisplayString()} per maand"
+        "${state.subscriptionCount} · ${state.subscriptionMonthlyTotal.toDisplayString()} p/m"
     } else {
         "Nog niets herkend"
     }
@@ -244,11 +246,14 @@ private fun ImportCard(mostRecentDate: LocalDate?, onClick: () -> Unit) {
 /** Gekleurde vierkante tegel (Inrichting) - achtergrond is een lichte tint van [base], de samenvatting staat in een donkere tint. */
 @Composable
 private fun BeheerTile(title: String, summary: String, icon: ImageVector, base: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val dark = androidx.compose.ui.graphics.lerp(base, Color.Black, 0.35f)
+    // In dark mode the 16% tint sits on a dark surface: title and summary must turn light there,
+    // otherwise the fixed dark ink disappears into it.
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val dark = if (isDark) androidx.compose.ui.graphics.lerp(base, Color.White, 0.5f) else androidx.compose.ui.graphics.lerp(base, Color.Black, 0.35f)
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
-            .background(base.copy(alpha = 0.16f))
+            .background(base.copy(alpha = if (isDark) 0.26f else 0.16f))
             .clickable(onClick = onClick)
             .padding(18.dp),
     ) {
@@ -257,12 +262,12 @@ private fun BeheerTile(title: String, summary: String, icon: ImageVector, base: 
             title,
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.ExtraBold,
-            color = Color(0xFF14201B),
+            color = if (isDark) Color(0xFFF2F4F1) else Color(0xFF14201B),
             minLines = 2,
             maxLines = 2,
             modifier = Modifier.padding(top = 26.dp),
         )
-        Text(summary, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = dark, modifier = Modifier.padding(top = 2.dp))
+        Text(summary, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = dark, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
     }
 }
 

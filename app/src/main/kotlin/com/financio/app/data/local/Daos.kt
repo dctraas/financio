@@ -45,6 +45,9 @@ interface CategoryDao {
     @Query("SELECT COUNT(*) FROM categories")
     suspend fun count(): Int
 
+    @Query("SELECT id FROM categories WHERE name = :name COLLATE NOCASE LIMIT 1")
+    suspend fun idByName(name: String): Long?
+
     /** Cascades to category_rules (ON DELETE CASCADE) and sets transactions.categoryId to null (ON DELETE SET NULL). */
     @Query("DELETE FROM categories WHERE id = :categoryId")
     suspend fun delete(categoryId: Long)

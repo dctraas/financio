@@ -24,7 +24,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -45,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.financio.app.ui.common.CategorizeCard
+import com.financio.app.ui.common.showBrief
 import com.financio.app.ui.common.CategorizeGameHeader
 import com.financio.app.ui.common.CategorizeProgressBar
 import kotlinx.coroutines.launch
@@ -86,6 +86,18 @@ private fun CategorizeQueueBody(
     // CategorizeScreen.CategorizeContent for why this doesn't need to be persisted.
     var streak by remember { mutableStateOf(0) }
 
+    fun categoryName(categoryId: Long): String =
+        viewModel.uiState.value.categories.firstOrNull { it.id == categoryId }?.name ?: "nieuwe categorie"
+
+    // Short confirmation; "Ongedaan maken" reverses only the last choice and the same counterparty
+    // comes back as the next card - the player stays in the game.
+    fun notify(message: String) {
+        scope.launch {
+            val result = snackbarHostState.showBrief(message, actionLabel = "Ongedaan maken")
+            if (result == SnackbarResult.ActionPerformed) viewModel.undoLast()
+        }
+    }
+
     Box(Modifier.fillMaxSize().padding(padding)) {
         Column(Modifier.fillMaxSize()) {
             CategorizeGameHeader(index = state.doneCount + 1, total = state.totalGroups, onExit = onExit)
@@ -94,6 +106,8 @@ private fun CategorizeQueueBody(
             AnimatedContent(
                 targetState = current,
                 modifier = Modifier.weight(1f),
+                // Same counterparty with one transaction less (assigned on its own) is no new card.
+                contentKey = { it.counterpartyName },
                 transitionSpec = {
                     (slideInHorizontally(animationSpec = tween(220)) { it } + fadeIn(tween(220))) togetherWith
                         (slideOutHorizontally(animationSpec = tween(220)) { -it / 3 } + fadeOut(tween(220)))
@@ -108,29 +122,19 @@ private fun CategorizeQueueBody(
                     onAssign = { categoryId, learnRule ->
                         streak = if (categoryId == suggestions.firstOrNull()?.categoryId) streak + 1 else 0
                         viewModel.assign(group, categoryId, learnRule)
-                        scope.launch {
-                            // Dismiss whatever's still showing first - showSnackbar() queues
-                            // behind it otherwise, and playing through several groups quickly
-                            // (the whole point of this screen) would pile up a backlog of stale
-                            // toasts that then plays out for several more seconds after the
-                            // player's already moved on, reading as "the popup never goes away".
-                            snackbarHostState.currentSnackbarData?.dismiss()
-                            val result = snackbarHostState.showSnackbar(
-                                message = "Categorie gekozen voor ${group.counterpartyName}",
-                                actionLabel = "Ongedaan maken",
-                                duration = SnackbarDuration.Short,
-                            )
-                            // Undo here would mean un-persisting an already-saved category change,
-                            // not just popping a staged choice like the import flow's own undo -
-                            // simplest and safest is to send the player back to Transacties, where
-                            // that specific transaction can be corrected the normal way.
-                            if (result == SnackbarResult.ActionPerformed) onExit()
-                        }
+                        notify("${group.counterpartyName} → ${categoryName(categoryId)}")
                     },
                     onSkip = {
                         streak = 0
                         viewModel.skip(group)
+                        notify("${group.counterpartyName} overgeslagen")
                     },
+                    onAssignTransaction = { transaction, categoryId ->
+                        streak = 0
+                        viewModel.assignTransaction(transaction, categoryId)
+                        notify("1 transactie → ${categoryName(categoryId)}")
+                    },
+                    onCreateCategory = viewModel::createCategory,
                 )
             }
         }

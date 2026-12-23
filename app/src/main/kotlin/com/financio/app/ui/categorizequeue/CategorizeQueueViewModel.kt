@@ -21,26 +21,44 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** The last choice, so "Ongedaan maken" can reverse exactly that one and nothing else. */
+sealed interface QueueAction {
+    /** [ruleId] is the learned rule this choice added, if any - removed again on undo. */
+    data class Assigned(val transactionIds: List<Long>, val categoryId: Long, val ruleId: Long?) : QueueAction
+    data class Skipped(val counterpartyName: String) : QueueAction
+}
+
 /**
  * [allGroups]/[categorizedTransactionsSnapshot] are frozen once at [CategorizeQueueViewModel]
  * construction, same as [com.financio.app.ui.importing.ImportUiState.Ready] freezes its own
  * `preview` for the duration of one categorize session - a queue that kept reshuffling live as
  * transactions changed underneath the player would undermine the whole "groep X van Y, net zolang
  * tot je klaar bent" framing this screen exists for.
+ *
+ * A group can be resolved in several steps (some transactions to Kind, the rest to Overig), so
+ * progress is tracked per transaction ([assignedIds]) and per skipped counterparty.
  */
 data class CategorizeQueueUiState(
     val loaded: Boolean = false,
     val allGroups: List<UncategorizedGroup> = emptyList(),
     val categorizedTransactionsSnapshot: List<Transaction> = emptyList(),
     val categories: List<Category> = emptyList(),
-    /** Groups this session has already assigned or skipped - diffed against [allGroups] for [remainingGroups], same shape as the import flow's own skippedGroups/manualCategoryChoices diff. */
-    val resolvedNames: Set<String> = emptySet(),
-    val categorizedCount: Int = 0,
-    val skippedCount: Int = 0,
+    val assignedIds: Set<Long> = emptySet(),
+    val skippedNames: Set<String> = emptySet(),
+    val lastAction: QueueAction? = null,
 ) {
     val totalGroups: Int get() = allGroups.size
-    val doneCount: Int get() = resolvedNames.size
-    val remainingGroups: List<UncategorizedGroup> get() = allGroups.filterNot { it.counterpartyName in resolvedNames }
+
+    /** Groups still to do, each cut down to its transactions that have no category yet this session. */
+    val remainingGroups: List<UncategorizedGroup>
+        get() = allGroups.mapNotNull { group ->
+            if (group.counterpartyName in skippedNames) return@mapNotNull null
+            val pending = group.transactions.filter { it.id !in assignedIds }
+            if (pending.isEmpty()) null else UncategorizedGroup(group.counterpartyName, pending)
+        }
+    val doneCount: Int get() = totalGroups - remainingGroups.size
+    val skippedCount: Int get() = skippedNames.size
+    val categorizedCount: Int get() = (doneCount - skippedCount).coerceAtLeast(0)
 }
 
 /**
@@ -93,25 +111,78 @@ class CategorizeQueueViewModel @Inject constructor(
             val conflict = CounterpartyConflict.existingDifferentCategory(allTransactions, group.counterpartyName, categoryId)
             val previousSpent = budgetThresholdNotifier.currentSpent(categoryId)
             group.transactions.forEach { transaction -> transactionRepository.updateCategory(transaction.id, categoryId) }
+            var ruleId: Long? = null
             if (learnRule && conflict == null) {
-                categoryRepository.addRule(LearnedRule.from(categoryId, group.counterpartyName))
+                val rule = LearnedRule.from(categoryId, group.counterpartyName)
+                val before = categoryRepository.observeRules().first().map { it.id }.toSet()
+                categoryRepository.addRule(rule)
+                ruleId = categoryRepository.observeRules().first().firstOrNull { it.id !in before }?.id
             }
             budgetThresholdNotifier.checkAndNotify(categoryId, previousSpent)
-            markResolved(group.counterpartyName, categorized = true)
+            val current = _uiState.value
+            _uiState.value = current.copy(
+                assignedIds = current.assignedIds + group.transactions.map { it.id },
+                lastAction = QueueAction.Assigned(group.transactions.map { it.id }, categoryId, ruleId),
+            )
+        }
+    }
+
+    /** One single transaction gets its own category - never a counterparty rule, since the same counterparty goes elsewhere too. */
+    fun assignTransaction(transaction: Transaction, categoryId: Long) {
+        viewModelScope.launch {
+            val previousSpent = budgetThresholdNotifier.currentSpent(categoryId)
+            transactionRepository.updateCategory(transaction.id, categoryId)
+            budgetThresholdNotifier.checkAndNotify(categoryId, previousSpent)
+            val current = _uiState.value
+            _uiState.value = current.copy(
+                assignedIds = current.assignedIds + transaction.id,
+                lastAction = QueueAction.Assigned(listOf(transaction.id), categoryId, null),
+            )
+        }
+    }
+
+    /** Creates (or reuses, on a case-insensitive name match) a category mid-game and hands back its id. */
+    fun createCategory(name: String, colorHex: String, onCreated: (Long) -> Unit) {
+        val trimmed = name.trim()
+        if (trimmed.isBlank()) return
+        viewModelScope.launch {
+            val existing = _uiState.value.categories.firstOrNull { it.name.equals(trimmed, ignoreCase = true) }
+            if (existing != null) {
+                onCreated(existing.id)
+                return@launch
+            }
+            val id = categoryRepository.addCategory(trimmed, colorHex)
+            val created = categoryRepository.observeCategories().first().firstOrNull { it.id == id }
+            if (created != null) _uiState.value = _uiState.value.copy(categories = _uiState.value.categories + created)
+            onCreated(id)
         }
     }
 
     /** Moves the queue past this group without categorizing it - it stays uncategorized and will show up again next time the queue is opened, same as the import flow's own skip. */
     fun skip(group: UncategorizedGroup) {
-        markResolved(group.counterpartyName, categorized = false)
-    }
-
-    private fun markResolved(counterpartyName: String, categorized: Boolean) {
         val current = _uiState.value
         _uiState.value = current.copy(
-            resolvedNames = current.resolvedNames + counterpartyName,
-            categorizedCount = current.categorizedCount + if (categorized) 1 else 0,
-            skippedCount = current.skippedCount + if (categorized) 0 else 1,
+            skippedNames = current.skippedNames + group.counterpartyName,
+            lastAction = QueueAction.Skipped(group.counterpartyName),
         )
+    }
+
+    /** Reverses just the last choice; the counterparty it was about comes back as the next card. */
+    fun undoLast() {
+        val action = _uiState.value.lastAction ?: return
+        viewModelScope.launch {
+            when (action) {
+                is QueueAction.Assigned -> {
+                    action.transactionIds.forEach { transactionRepository.clearCategory(it) }
+                    action.ruleId?.let { categoryRepository.deleteRule(it) }
+                    val current = _uiState.value
+                    _uiState.value = current.copy(assignedIds = current.assignedIds - action.transactionIds.toSet(), lastAction = null)
+                }
+                is QueueAction.Skipped -> {
+                    val current = _uiState.value
+                    _uiState.value = current.copy(skippedNames = current.skippedNames - action.counterpartyName, lastAction = null)
+                }
+            }
+        }
     }
 }

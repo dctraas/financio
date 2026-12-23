@@ -107,5 +107,12 @@ object CategoryColors {
     val gifts = Color(0xFFC026D3)
     val savings = Color(0xFF4F46E5)
     val income = Color(0xFF0B8F5A)
+    val child = Color(0xFFF59E0B)
+    val dog = Color(0xFF92400E)
+    val supplements = Color(0xFF65A30D)
+    val taxes = Color(0xFF475569)
+    val homeGarden = Color(0xFF0E7490)
+    val electronics = Color(0xFF6366F1)
+    val education = Color(0xFFBE185D)
     val fallback = Color(0xFF64748B)
 }

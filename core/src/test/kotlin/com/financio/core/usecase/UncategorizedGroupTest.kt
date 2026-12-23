@@ -64,7 +64,7 @@ class UncategorizedGroupTest {
     }
 
     @Test
-    fun `many small transactions from the same merchant still outrank one bigger one-off if the total is higher`() {
+    fun `many small transactions from the same merchant still outrank one bigger one-off`() {
         val transactions = listOf(
             txn("Koffietentje", -300, LocalDate.of(2026, 9, 1)),
             txn("Koffietentje", -300, LocalDate.of(2026, 9, 2)),
@@ -76,5 +76,21 @@ class UncategorizedGroupTest {
         val names = transactions.groupForReview().map { it.counterpartyName }
 
         assertEquals(listOf("Koffietentje", "Eenmalige Aankoop"), names)
+    }
+
+    @Test
+    fun `most transactions first even when a smaller group has a bigger total`() {
+        val transactions = listOf(
+            txn("Groot Bedrag", -90000, LocalDate.of(2026, 9, 1)),
+            txn("Veel Kleine", -100, LocalDate.of(2026, 9, 1)),
+            txn("Veel Kleine", -100, LocalDate.of(2026, 9, 2)),
+            txn("Veel Kleine", -100, LocalDate.of(2026, 9, 3)),
+            txn("Twee Keer", -5000, LocalDate.of(2026, 9, 4)),
+            txn("Twee Keer", -5000, LocalDate.of(2026, 9, 5)),
+        )
+
+        val names = transactions.groupForReview().map { it.counterpartyName }
+
+        assertEquals(listOf("Veel Kleine", "Twee Keer", "Groot Bedrag"), names)
     }
 }

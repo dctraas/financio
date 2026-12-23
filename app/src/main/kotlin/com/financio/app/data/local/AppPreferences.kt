@@ -37,6 +37,11 @@ class AppPreferences(context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /** Set once the categories added after the first release (Kind, Hond, Supplementen, ...) have been offered to this install - so one the user deletes later doesn't come back. */
+    var addedDefaultCategoriesSeeded: Boolean
+        get() = prefs.getBoolean(KEY_ADDED_DEFAULT_CATEGORIES, false)
+        set(value) { prefs.edit().putBoolean(KEY_ADDED_DEFAULT_CATEGORIES, value).apply() }
+
     private val _biometricLockEnabled = MutableStateFlow(prefs.getBoolean(KEY_BIOMETRIC_LOCK, DEFAULT_BIOMETRIC_LOCK))
     val biometricLockEnabled: StateFlow<Boolean> = _biometricLockEnabled.asStateFlow()
 
@@ -346,6 +351,7 @@ class AppPreferences(context: Context) {
 
     companion object {
         private const val PREFS_NAME = "financio_settings"
+        private const val KEY_ADDED_DEFAULT_CATEGORIES = "added_default_categories_seeded"
         private const val KEY_BIOMETRIC_LOCK = "biometric_lock_enabled"
         /** Legacy combined flag, kept only as a one-time upgrade fallback - see [budgetThresholdNotificationsEnabled]/[weeklyDigestEnabled]. */
         private const val KEY_NOTIFICATIONS = "notifications_enabled"

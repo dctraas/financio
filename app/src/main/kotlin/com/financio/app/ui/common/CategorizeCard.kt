@@ -27,13 +27,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.financio.app.ui.theme.LocalFinancioColors
 import com.financio.core.categorize.CategorySuggestion
 import com.financio.core.model.Category
+import com.financio.core.model.Transaction
 import com.financio.core.usecase.UncategorizedGroup
 
 /**
@@ -149,7 +150,15 @@ internal fun CategorizeCard(
     onAssign: (categoryId: Long, learnRule: Boolean) -> Unit,
     onSkip: () -> Unit,
     onSplitByKeyword: ((keyword: String, categoryId: Long) -> Unit)? = null,
+    /** One single transaction of the group gets its own category (the rest stays on the card). Null hides that option. */
+    onAssignTransaction: ((transaction: Transaction, categoryId: Long) -> Unit)? = null,
+    /** Creates a category (name, colorHex) and hands back its id once it exists. Null hides "Nieuwe categorie". */
+    onCreateCategory: ((name: String, colorHex: String, onCreated: (Long) -> Unit) -> Unit)? = null,
 ) {
+    var infoTransaction by remember(group.counterpartyName) { mutableStateOf<Transaction?>(null) }
+    // What a freshly created category should be applied to: the whole group, or one transaction.
+    var newCategoryFor by remember(group.counterpartyName) { mutableStateOf<Transaction?>(null) }
+    var newCategoryOpen by remember(group.counterpartyName) { mutableStateOf(false) }
     var expanded by remember(group.counterpartyName) { mutableStateOf(false) }
     var showAllCategories by remember(group.counterpartyName) { mutableStateOf(false) }
     var splitting by remember(group.counterpartyName, group.count) { mutableStateOf(false) }
@@ -214,8 +223,9 @@ internal fun CategorizeCard(
                 shown.forEachIndexed { index, transaction ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
-                        Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        Modifier.fillMaxWidth().clickable { infoTransaction = transaction }.padding(vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             "${transaction.date.toShortDisplayString()} · ${transaction.description}",
@@ -225,6 +235,12 @@ internal fun CategorizeCard(
                             modifier = Modifier.weight(1f).padding(end = 8.dp),
                         )
                         Text(transaction.amount.toDisplayString(), style = MaterialTheme.typography.bodySmall)
+                        Icon(
+                            Icons.Filled.ChevronRight,
+                            contentDescription = "Details",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp).size(16.dp),
+                        )
                     }
                 }
                 if (!expanded && group.count > 3) {
@@ -268,6 +284,14 @@ internal fun CategorizeCard(
                     // Only worth offering once there's more than one transaction to actually split -
                     // splitting a single-transaction group would just be a roundabout way to
                     // categorize it, not a real "meerdere soorten transacties" situation.
+                    if (onCreateCategory != null) {
+                        Text(
+                            "+ Nieuwe categorie",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clickable { newCategoryFor = null; newCategoryOpen = true }.padding(end = 20.dp),
+                        )
+                    }
                     if (onSplitByKeyword != null && group.count > 1) {
                         Text(
                             "Splitsen op trefwoord",
@@ -300,7 +324,7 @@ internal fun CategorizeCard(
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.weight(1f).padding(end = 8.dp),
                         )
-                        Switch(checked = rememberRule, onCheckedChange = { rememberRule = it })
+                        FinancioSwitch(checked = rememberRule, onCheckedChange = { rememberRule = it })
                     }
                     Button(
                         onClick = { onAssign(suggestedCategory.id, rememberRule) },
@@ -342,6 +366,34 @@ internal fun CategorizeCard(
                 )
             }
         }
+    }
+
+    infoTransaction?.let { transaction ->
+        TransactionInfoSheet(
+            transaction = transaction,
+            categories = categories,
+            onDismiss = { infoTransaction = null },
+            onAssign = onAssignTransaction?.let { assign ->
+                { categoryId -> infoTransaction = null; assign(transaction, categoryId) }
+            },
+            onNewCategory = if (onAssignTransaction != null && onCreateCategory != null) {
+                { newCategoryFor = transaction; newCategoryOpen = true }
+            } else null,
+        )
+    }
+
+    if (newCategoryOpen && onCreateCategory != null) {
+        NewCategoryDialog(
+            onDismiss = { newCategoryOpen = false },
+            onCreate = { name, colorHex ->
+                val target = newCategoryFor
+                newCategoryOpen = false
+                infoTransaction = null
+                onCreateCategory(name, colorHex) { id ->
+                    if (target != null && onAssignTransaction != null) onAssignTransaction(target, id) else onAssign(id, rememberRule)
+                }
+            },
+        )
     }
 }
 

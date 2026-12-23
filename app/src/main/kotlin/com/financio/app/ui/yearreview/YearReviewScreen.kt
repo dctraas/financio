@@ -90,6 +90,14 @@ fun YearReviewScreen(onBackClick: () -> Unit, viewModel: YearReviewViewModel = h
                     color = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.padding(top = 4.dp),
                 )
+                if (state.uncategorizedSpent.cents > 0) {
+                    Text(
+                        "Waarvan ${state.uncategorizedSpent.toDisplayString()} nog zonder categorie (telt in Inzicht niet mee)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f),
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 state.previousYearComparisonLabel?.let { label ->
                     Text(
                         (if (state.previousYearComparisonIsGood) "▼ " else "▲ ") + label,

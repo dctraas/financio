@@ -47,9 +47,12 @@ data class ManualCategoryChoice(
     val keyword: String? = null,
     /** The categorize flow's "Onthoud X → Y" switch - off means this decision applies only to this group's own transactions, with no [com.financio.core.categorize.LearnedRule] learned from it (see [ImportViewModel.confirm]). */
     val learnRule: Boolean = true,
+    /** Set when the choice is for one single transaction ([Transaction.dedupHash]) instead of the whole group - the same counterparty can then go to different categories. */
+    val transactionKey: String? = null,
 ) {
     /** Mirrors [com.financio.core.model.MatchType.KEYWORD]'s own matching exactly, so a transaction resolved here behaves identically to how the rule [ImportViewModel.confirm] learns from it will match in the future. */
     fun matches(transaction: Transaction): Boolean =
+        if (transactionKey != null) transaction.dedupHash == transactionKey else
         transaction.counterpartyName == counterpartyName &&
             (keyword == null || "${transaction.counterpartyName} ${transaction.description}".contains(keyword, ignoreCase = true))
 }
@@ -302,6 +305,27 @@ class ImportViewModel @Inject constructor(
             manualCategoryChoices = current.manualCategoryChoices + choice,
             actionHistory = current.actionHistory + CategorizeAction.Assigned(choice),
         )
+    }
+
+    /** One transaction of a group gets its own category; the rest of the group stays on the card. Never learns a counterparty rule - that would pull this counterparty's other transactions along. */
+    fun assignCategoryToTransaction(transaction: Transaction, categoryId: Long) {
+        val current = _uiState.value
+        if (current !is ImportUiState.Ready) return
+        val choice = ManualCategoryChoice(transaction.counterpartyName, categoryId, learnRule = false, transactionKey = transaction.dedupHash)
+        _uiState.value = current.copy(
+            manualCategoryChoices = current.manualCategoryChoices + choice,
+            actionHistory = current.actionHistory + CategorizeAction.Assigned(choice),
+        )
+    }
+
+    /** Creates (or reuses, on a case-insensitive name match) a category during categorizing, then hands back its id. */
+    fun createCategory(name: String, colorHex: String, onCreated: (Long) -> Unit) {
+        val trimmed = name.trim()
+        if (trimmed.isBlank()) return
+        viewModelScope.launch {
+            val existing = categories.value.firstOrNull { it.name.equals(trimmed, ignoreCase = true) }
+            onCreated(existing?.id ?: categoryRepository.addCategory(trimmed, colorHex))
+        }
     }
 
     /** Moves the card stack past this group without assigning it a category - it still gets imported uncategorized, same as if the user never saw this screen at all. */

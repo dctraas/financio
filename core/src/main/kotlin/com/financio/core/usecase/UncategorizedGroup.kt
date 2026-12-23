@@ -31,11 +31,14 @@ data class UncategorizedGroup(
 }
 
 /**
- * Groups by counterparty name and sorts by financial impact (total absolute amount) descending —
- * the merchant that moves the month's numbers most is worth the user's attention first, the same
- * priority order budgeting apps like YNAB use for their own transaction review queues.
+ * Groups by counterparty name and sorts by number of transactions, most first: one decision on the
+ * busiest counterparty clears the most lines of the backlog. Equal counts fall back to financial
+ * impact (total absolute amount) descending.
  */
 fun List<Transaction>.groupForReview(): List<UncategorizedGroup> =
     groupBy { it.counterpartyName }
         .map { (name, transactions) -> UncategorizedGroup(name, transactions) }
-        .sortedByDescending { kotlin.math.abs(it.totalAmount.cents) }
+        .sortedWith(
+            compareByDescending<UncategorizedGroup> { it.count }
+                .thenByDescending { kotlin.math.abs(it.totalAmount.cents) },
+        )

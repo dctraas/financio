@@ -40,6 +40,13 @@ object DefaultCategorization {
         DefaultCategory("Cadeaus & giften", "#A35D82"),
         DefaultCategory("Sparen & beleggen", "#4A8A5D"),
         DefaultCategory("Inkomsten", "#2E7D6B"),
+        DefaultCategory("Kind", "#F59E0B"),
+        DefaultCategory("Hond", "#92400E"),
+        DefaultCategory("Supplementen", "#65A30D"),
+        DefaultCategory("Belastingen", "#475569"),
+        DefaultCategory("Huis & tuin", "#0E7490"),
+        DefaultCategory("Elektronica", "#6366F1"),
+        DefaultCategory("Onderwijs & cursussen", "#BE185D"),
         // Deliberately no rules point here: "Overig" is the manual catch-all, not a match target.
         DefaultCategory("Overig", "#8B9992"),
     )
@@ -84,5 +91,22 @@ object DefaultCategorization {
     ).map { DefaultKeywordRule("Sparen & beleggen", it) } + listOf(
         // Inkomsten — generic Dutch salary-payment wording, not tied to one employer.
         "Salaris", "Loonstrook",
-    ).map { DefaultKeywordRule("Inkomsten", it) }
+    ).map { DefaultKeywordRule("Inkomsten", it) } + listOf(
+        "Kinderopvang", "Kinderdagverblijf", "Prénatal", "Intertoys", "Kidsdomain",
+    ).map { DefaultKeywordRule("Kind", it) } + listOf(
+        "Dierenarts", "Zooplus", "Pets Place", "Maxi Zoo", "Dierenspeciaalzaak",
+    ).map { DefaultKeywordRule("Hond", it) } + listOf(
+        "Bodylab", "Body & Fit", "Holland & Barrett", "Vitaminstore", "Supplementen",
+    ).map { DefaultKeywordRule("Supplementen", it) } + listOf(
+        "Gemeentelijke Belastingen", "Waterschap", "Gemeente Belasting", "BsGW", "SVHW",
+    ).map { DefaultKeywordRule("Belastingen", it) } + listOf(
+        "Gamma", "Praxis", "Karwei", "Hornbach", "IKEA", "Intratuin", "Hubo", "Leen Bakker", "Kwantum",
+    ).map { DefaultKeywordRule("Huis & tuin", it) } + listOf(
+        "Coolblue", "MediaMarkt", "Apple Store", "Alternate", "Megekko",
+    ).map { DefaultKeywordRule("Elektronica", it) } + listOf(
+        "Udemy", "Coursera", "Studiekosten",
+    ).map { DefaultKeywordRule("Onderwijs & cursussen", it) }
+
+    /** Categories added after the first release - [DatabaseSeeder] adds just these to an install that already has categories. */
+    val ADDED_LATER_NAMES = listOf("Kind", "Hond", "Supplementen", "Belastingen", "Huis & tuin", "Elektronica", "Onderwijs & cursussen")
 }

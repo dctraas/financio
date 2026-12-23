@@ -29,7 +29,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.financio.app.ui.common.FinancioSwitch
 import com.financio.app.ui.common.CategorySquare
 import com.financio.app.ui.common.categoryColorFor
 import com.financio.app.ui.theme.BudgetStatusColors
@@ -460,7 +460,7 @@ private fun BudgetLimitDialog(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f),
                     )
-                    Switch(checked = rollover, onCheckedChange = { rollover = it })
+                    FinancioSwitch(checked = rollover, onCheckedChange = { rollover = it })
                 }
             }
         },

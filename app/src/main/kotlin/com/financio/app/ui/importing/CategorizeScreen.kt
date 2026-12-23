@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -55,6 +54,8 @@ import com.financio.app.ui.common.SegmentedBar
 import com.financio.app.ui.common.categoryColorFor
 import com.financio.core.model.Category
 import com.financio.core.model.Money
+import com.financio.core.model.Transaction
+import com.financio.app.ui.common.showBrief
 import kotlinx.coroutines.launch
 
 /**
@@ -103,35 +104,33 @@ fun CategorizeContent(
     // ImportScreen), which is exactly "per play session", not "per app install".
     var streak by remember { mutableStateOf(0) }
 
-    fun assignAndNotify(categoryId: Long, learnRule: Boolean) {
-        viewModel.assignCategory(current.counterpartyName, categoryId, learnRule)
+    fun categoryName(categoryId: Long): String =
+        (categories + viewModel.categories.value).firstOrNull { it.id == categoryId }?.name ?: "nieuwe categorie"
+
+    // The toast is only a quick confirmation on the way to the next card, so it's short in both
+    // words and time. "Ongedaan maken" reverses just the last choice (the group comes back as the
+    // next card); it never leaves the categorize flow.
+    fun notify(message: String) {
         scope.launch {
-            // Dismiss whatever's still showing first - showSnackbar() queues behind it otherwise,
-            // and a quick run through several groups (the whole point of this "spelletje") would
-            // pile up a backlog of stale toasts that then plays out one by one for several more
-            // seconds after the player's already moved on, reading as "the popup never goes away".
-            snackbarHostState.currentSnackbarData?.dismiss()
-            val result = snackbarHostState.showSnackbar(
-                message = "Categorie gekozen voor ${current.counterpartyName}",
-                actionLabel = "Ongedaan maken",
-                duration = SnackbarDuration.Short,
-            )
+            val result = snackbarHostState.showBrief(message, actionLabel = "Ongedaan maken")
             if (result == SnackbarResult.ActionPerformed) viewModel.undoLast()
         }
+    }
+
+    fun assignAndNotify(categoryId: Long, learnRule: Boolean) {
+        viewModel.assignCategory(current.counterpartyName, categoryId, learnRule)
+        notify("${current.counterpartyName} → ${categoryName(categoryId)}")
+    }
+
+    fun assignTransactionAndNotify(transaction: Transaction, categoryId: Long) {
+        viewModel.assignCategoryToTransaction(transaction, categoryId)
+        notify("1 transactie → ${categoryName(categoryId)}")
     }
 
     fun skipAndNotify() {
         streak = 0
         viewModel.skip(current.counterpartyName)
-        scope.launch {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            val result = snackbarHostState.showSnackbar(
-                message = "${current.counterpartyName} overgeslagen",
-                actionLabel = "Ongedaan maken",
-                duration = SnackbarDuration.Short,
-            )
-            if (result == SnackbarResult.ActionPerformed) viewModel.undoLast()
-        }
+        notify("${current.counterpartyName} overgeslagen")
     }
 
     Box(Modifier.fillMaxSize().padding(padding)) {
@@ -142,6 +141,8 @@ fun CategorizeContent(
             AnimatedContent(
                 targetState = current,
                 modifier = Modifier.weight(1f),
+                // Same counterparty with one transaction less (assigned on its own) is no new card.
+                contentKey = { it.counterpartyName },
                 transitionSpec = {
                     (slideInHorizontally(animationSpec = tween(220)) { it } + fadeIn(tween(220))) togetherWith
                         (slideOutHorizontally(animationSpec = tween(220)) { -it / 3 } + fadeOut(tween(220)))
@@ -159,6 +160,8 @@ fun CategorizeContent(
                     },
                     onSkip = ::skipAndNotify,
                     onSplitByKeyword = { keyword, categoryId -> viewModel.assignCategoryToKeyword(group.counterpartyName, keyword, categoryId) },
+                    onAssignTransaction = ::assignTransactionAndNotify,
+                    onCreateCategory = viewModel::createCategory,
                 )
             }
         }

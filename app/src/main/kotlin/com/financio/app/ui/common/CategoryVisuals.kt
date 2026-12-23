@@ -121,6 +121,13 @@ fun categoryColorFor(categoryName: String?): Color = when (categoryName?.lowerca
     "cadeaus & giften" -> CategoryColors.gifts
     "sparen & beleggen" -> CategoryColors.savings
     "inkomsten" -> CategoryColors.income
+    "kind" -> CategoryColors.child
+    "hond" -> CategoryColors.dog
+    "supplementen" -> CategoryColors.supplements
+    "belastingen" -> CategoryColors.taxes
+    "huis & tuin" -> CategoryColors.homeGarden
+    "elektronica" -> CategoryColors.electronics
+    "onderwijs & cursussen" -> CategoryColors.education
     // "Overig" and anything user-created falls through to the neutral swatch on purpose.
     else -> CategoryColors.fallback
 }

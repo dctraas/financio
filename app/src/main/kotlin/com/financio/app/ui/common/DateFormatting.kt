@@ -13,3 +13,8 @@ fun LocalDate.toShortDisplayString(): String =
         val parts = formatted.split(" ")
         if (parts.size == 2) "${parts[0]} ${parts[1].lowercase()}" else formatted
     }
+
+private val longDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.forLanguageTag("nl"))
+
+/** "donderdag 4 september 2026" - the transaction info sheet. */
+fun LocalDate.toLongDisplayString(): String = format(longDateFormatter)

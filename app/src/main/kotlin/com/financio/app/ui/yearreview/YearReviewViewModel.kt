@@ -32,6 +32,8 @@ data class YearReviewUiState(
     val hasData: Boolean = false,
     val canGoToNextYear: Boolean = false,
     val totalSpent: Money = Money.ZERO,
+    /** Part of [totalSpent] that still has no category - Inzicht only counts categorized spending, so this is most of any difference between the two screens. */
+    val uncategorizedSpent: Money = Money.ZERO,
     val totalIncome: Money = Money.ZERO,
     /** Income minus spent - can be negative, unlike a savings goal's progress. */
     val netSaved: Money = Money.ZERO,
@@ -92,6 +94,9 @@ class YearReviewViewModel @Inject constructor(
         }
 
         val totalSpentCents = thisYear.filter { it.amount.cents < 0 }.sumOf { -it.amount.cents }
+        val uncategorizedSpentCents = thisYear
+            .filter { it.amount.cents < 0 && it.categoryId == null && splitsByTransaction[it.id].isNullOrEmpty() }
+            .sumOf { -it.amount.cents }
         val totalIncomeCents = thisYear.filter { it.amount.cents > 0 }.sumOf { it.amount.cents }
 
         val categoriesById = categories.associateBy { it.id }
@@ -120,6 +125,7 @@ class YearReviewViewModel @Inject constructor(
             hasData = true,
             canGoToNextYear = canGoToNextYear,
             totalSpent = Money(totalSpentCents),
+            uncategorizedSpent = Money(uncategorizedSpentCents),
             totalIncome = Money(totalIncomeCents),
             netSaved = Money(totalIncomeCents - totalSpentCents),
             transactionCount = thisYear.size,
