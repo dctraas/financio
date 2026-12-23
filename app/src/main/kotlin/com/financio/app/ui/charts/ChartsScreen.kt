@@ -349,7 +349,8 @@ private fun OverviewCategoryRow(entry: CategorySpend, percentOfTotal: Int, trans
         Column(Modifier.weight(1f)) {
             Text(entry.category.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold)
             Text(
-                "$percentOfTotal% · $transactionCount transacties",
+                "$percentOfTotal% · $transactionCount transacties" +
+                    if (entry.childCount > 0) " · incl. ${entry.childCount} ${if (entry.childCount == 1) "subcategorie" else "subcategorieën"}" else "",
                 fontSize = 12.sp,
                 color = colors.inkSoft,
             )

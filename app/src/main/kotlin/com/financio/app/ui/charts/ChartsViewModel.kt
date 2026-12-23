@@ -45,6 +45,8 @@ data class CategorySpend(
     val spent: Money,
     val trailingAverage: Money? = null,
     val isAnomaly: Boolean = false,
+    /** How many subcategories were folded into this (parent) row - 0 for an ordinary category. */
+    val childCount: Int = 0,
 )
 
 /**
@@ -274,7 +276,17 @@ class ChartsViewModel @Inject constructor(
                 categoryTransactionCounts = transactions
                     .filter { t -> t.categoryId != null && matchesPeriod(t.date, anchor, m) }
                     .groupingBy { it.categoryId!! }
-                    .eachCount(),
+                    .eachCount()
+                    .let { counts ->
+                        // A parent row's count includes its subcategories', like its amount.
+                        val rolled = counts.toMutableMap()
+                        state.categories.forEach { c ->
+                            val parentId = c.parentId
+                            val own = counts[c.id]
+                            if (parentId != null && own != null) rolled[parentId] = (rolled[parentId] ?: 0) + own
+                        }
+                        rolled
+                    },
             )
         }
     }
@@ -405,9 +417,29 @@ class ChartsViewModel @Inject constructor(
         previousExpenseTotal: Money,
         m: ChartMode,
     ): ChartsUiState {
-        val nonZero = spends.filter { it.spent.cents > 0 }.sortedByDescending { it.spent.cents }
-        val income = spends.firstOrNull { it.category.name.equals("Inkomsten", ignoreCase = true) }?.spent
-        val expenseTotal = nonZero
+        // A parent category's row also counts its subcategories (Boodschappen > Drogisterij); the grand total
+        // below still sums the flat per-category figures, so nothing is counted twice.
+        val spendIds = spends.map { it.category.id }.toSet()
+        val childrenByParent = spends.filter { it.category.parentId != null && it.category.parentId in spendIds }.groupBy { it.category.parentId!! }
+        val display = spends
+            .filter { it.category.parentId == null || it.category.parentId !in spendIds }
+            .map { parent ->
+                val kids = childrenByParent[parent.category.id].orEmpty()
+                if (kids.isEmpty()) parent else {
+                    val group = listOf(parent) + kids
+                    val spent = Money(group.sumOf { it.spent.cents })
+                    val trailingParts = group.mapNotNull { it.trailingAverage }
+                    val trailing = if (trailingParts.isEmpty()) null else Money(trailingParts.sumOf { it.cents })
+                    val anomaly = m == ChartMode.MONTH_OVER_MONTH && trailing != null && trailing.cents > 0 &&
+                        spent.cents > trailing.cents * SPIKE_RATIO_NUM / SPIKE_RATIO_DEN &&
+                        spent.cents - trailing.cents >= SPIKE_MIN_EXTRA_CENTS
+                    parent.copy(spent = spent, trailingAverage = trailing, isAnomaly = anomaly, childCount = kids.size)
+                }
+            }
+        val nonZero = display.filter { it.spent.cents > 0 }.sortedByDescending { it.spent.cents }
+        val income = display.firstOrNull { it.category.name.equals("Inkomsten", ignoreCase = true) }?.spent
+        val expenseTotal = spends
+            .filter { it.spent.cents > 0 }
             .filterNot { it.category.name.equals("Inkomsten", ignoreCase = true) }
             .sumOf { it.spent.cents }
         val incomeRatioLabel = income?.cents?.takeIf { it > 0 }?.let { incomeCents ->
