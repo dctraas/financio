@@ -173,7 +173,7 @@ class VandaagViewModel @Inject constructor(
             thisWeekTransactions = thisWeek,
             categoriesById = categories.associateBy { it.id },
             mostRecentTransactionDate = mostRecentDate,
-            dataIsStale = mostRecentDate != null && mostRecentDate.isBefore(today.minusDays(appPreferences.importReminderDays.value.takeIf { it > 0 } ?: 7).toLong()),
+            dataIsStale = mostRecentDate != null && mostRecentDate.isBefore(today.minusDays((appPreferences.importReminderDays.value.takeIf { it > 0 } ?: 7).toLong())),
             showCentsEnabled = showCentsEnabled,
             balance = if (accountCount > 1) null else allTransactions.firstNotNullOfOrNull { it.balanceAfter },
             weekDailySpend = (0..6).map { offset ->
