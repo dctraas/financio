@@ -36,4 +36,15 @@ class EmergencyBufferTest {
         assertEquals(0.0, s.monthsCovered)
         assertEquals(EmergencyBuffer.Level.LOW, s.level)
     }
+
+    @Test
+    fun `monthly fixed costs count a twelfth of a yearly charge`() {
+        fun sub(cents: Long, cadence: SubscriptionCadence) = DetectedSubscription(
+            counterpartyName = "X", averageAmount = Money(-cents), lastAmount = Money(-cents), occurrences = 3,
+            lastDate = java.time.LocalDate.of(2026, 11, 1), estimatedNextDate = java.time.LocalDate.of(2026, 12, 1),
+            cadence = cadence, priceChange = null,
+        )
+        val total = EmergencyBuffer.monthlyFixedCosts(listOf(sub(100_000, SubscriptionCadence.MONTHLY), sub(120_000, SubscriptionCadence.YEARLY)))
+        assertEquals(Money(110_000), total)
+    }
 }

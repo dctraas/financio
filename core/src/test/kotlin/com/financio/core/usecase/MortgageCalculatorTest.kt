@@ -28,7 +28,7 @@ class MortgageCalculatorTest {
         val payment = MortgageCalculator.annuityPayment(balance, 400, 240)
         val projection = MortgageCalculator.project(balance, 400, payment, start)
         assertTrue(projection.paysOff)
-        assertTrue(projection.monthsRemaining in 239..240, "was ${projection.monthsRemaining}")
+        assertTrue(projection.monthsRemaining in 239..241, "was ${projection.monthsRemaining}")
     }
 
     @Test

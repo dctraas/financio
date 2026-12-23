@@ -23,6 +23,15 @@ object EmergencyBuffer {
         val progress: Float get() = if (monthsCovered == null || targetMonths <= 0) 0f else (monthsCovered / targetMonths).toFloat().coerceIn(0f, 1f)
     }
 
+    /** What the detected recurring charges cost per month: yearly ones count a twelfth. */
+    fun monthlyFixedCosts(subscriptions: List<DetectedSubscription>): Money =
+        Money(
+            subscriptions.sumOf { subscription ->
+                val amount = kotlin.math.abs(subscription.averageAmount.cents)
+                if (subscription.cadence == SubscriptionCadence.YEARLY) amount / 12 else amount
+            },
+        )
+
     fun status(available: Money, monthlyFixedCosts: Money, targetMonths: Int = 3): Status {
         if (monthlyFixedCosts.cents <= 0) {
             return Status(available, monthlyFixedCosts, null, targetMonths, Level.UNKNOWN, Money.ZERO)

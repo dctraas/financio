@@ -94,6 +94,9 @@ fun VandaagScreen(
         if (state.pinnedFilters.isNotEmpty()) {
             item { PinnedFiltersRow(state.pinnedFilters, onOpenSavedFilter) }
         }
+        state.emergencyBuffer?.let { buffer ->
+            item { BufferCard(buffer, state.showCentsEnabled, onTargetChange = viewModel::setBufferTargetMonths) }
+        }
         if (state.categorySpikes.isNotEmpty()) {
             item { SectionTitle("Opvallend hoog", null, {}) }
             items(state.categorySpikes) { spike -> SpikeCard(spike, state.showCentsEnabled) { onCategoryClick(spike.categoryId) } }
@@ -678,6 +681,65 @@ private fun SpikeCard(spike: com.financio.core.usecase.CategorySpike, showCents:
             modifier = Modifier.padding(top = 10.dp),
         )
         Text("Bekijk in Inzicht →", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.onAmberSoft, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+private val BUFFER_TARGETS = listOf(1, 2, 3, 4, 6, 12)
+
+/** "Noodbuffer": how many months of vaste lasten the money on your accounts covers, against a target you can change with a tap. */
+@Composable
+private fun BufferCard(buffer: com.financio.core.usecase.EmergencyBuffer.Status, showCents: Boolean, onTargetChange: (Int) -> Unit) {
+    val colors = LocalFinancioColors.current
+    val barColor = when (buffer.level) {
+        com.financio.core.usecase.EmergencyBuffer.Level.GOOD -> MaterialTheme.colorScheme.primary
+        com.financio.core.usecase.EmergencyBuffer.Level.BUILDING -> colors.onAmberSoft
+        else -> MaterialTheme.colorScheme.error
+    }
+    fun euro(money: Money) = money.toDisplayString(showCents)
+    val months = buffer.monthsCovered ?: 0.0
+    val monthsText = if (months == months.toLong().toDouble()) months.toLong().toString() else months.toString().replace('.', ',')
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .padding(18.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Noodbuffer", fontWeight = FontWeight.ExtraBold)
+            Text(
+                "Doel ${buffer.targetMonths} ${if (buffer.targetMonths == 1) "maand" else "maanden"} ▾",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable {
+                    val next = BUFFER_TARGETS.firstOrNull { it > buffer.targetMonths } ?: BUFFER_TARGETS.first()
+                    onTargetChange(next)
+                },
+            )
+        }
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 8.dp)) {
+            Text(monthsText, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold)
+            Text(" maanden vaste lasten gedekt", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 6.dp))
+        }
+        Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(10.dp).clip(RoundedCornerShape(999.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            if (buffer.progress > 0f) {
+                Box(Modifier.fillMaxWidth(buffer.progress).height(10.dp).clip(RoundedCornerShape(999.dp)).background(barColor))
+            }
+        }
+        Text(
+            "${euro(buffer.available)} beschikbaar · ${euro(buffer.monthlyFixedCosts)} vaste lasten per maand",
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        if (buffer.shortfall.cents > 0) {
+            Text("Nog ${euro(buffer.shortfall)} tot je doel.", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp))
+        } else {
+            Text("Doel gehaald.", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 2.dp))
+        }
     }
 }
 

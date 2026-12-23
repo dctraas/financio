@@ -72,6 +72,10 @@ data class VandaagUiState(
     /** Recent debits far above what that counterparty normally charges - shown at the very top until dismissed with "Klopt". */
     val unusualTransactions: List<UnusualItem> = emptyList(),
     val categorySpikes: List<com.financio.core.usecase.CategorySpike> = emptyList(),
+    /** Money on the user's own accounts that could cover vaste lasten (privé/gezamenlijk, counted in Samen); null when no balance is known. */
+    val bufferAvailable: Money? = null,
+    val fixedCostsPerMonth: Money = Money.ZERO,
+    val emergencyBuffer: com.financio.core.usecase.EmergencyBuffer.Status? = null,
 )
 
 /**
@@ -116,7 +120,13 @@ class VandaagViewModel @Inject constructor(
         categoryRepository.observeCategories(),
         combine(appPreferences.weekStartDay, appPreferences.showCentsEnabled) { weekStartDay, showCents -> weekStartDay to showCents },
     ) { transactions, accounts, splitIds, categories, (weekStartDay, showCentsEnabled) ->
-        buildState(transactions, accounts.size, splitIds, categories, weekStartDay, showCentsEnabled)
+        buildState(transactions, accounts.size, splitIds, categories, weekStartDay, showCentsEnabled, accounts)
+    }.combine(appPreferences.bufferTargetMonths) { state, targetMonths ->
+        val available = state.bufferAvailable
+        state.copy(
+            emergencyBuffer = if (available == null || state.fixedCostsPerMonth.cents <= 0) null
+            else com.financio.core.usecase.EmergencyBuffer.status(available, state.fixedCostsPerMonth, targetMonths),
+        )
     }.combine(appPreferences.savedTransactionFilters) { state, filters ->
         state.copy(pinnedFilters = filters.filter { it.pinnedOnVandaag })
     }.combine(appPreferences.dismissedUnusualIds) { state, dismissed ->
@@ -132,6 +142,7 @@ class VandaagViewModel @Inject constructor(
         categories: List<Category>,
         weekStartDay: WeekStartDay,
         showCentsEnabled: Boolean,
+        accounts: List<com.financio.core.model.Account>,
     ): VandaagUiState {
         val today = LocalDate.now()
         // Transfers between own accounts are neither spending nor income; only the balance looks at all rows.
@@ -161,8 +172,15 @@ class VandaagViewModel @Inject constructor(
         val endOfMonth = today.withDayOfMonth(today.lengthOfMonth())
         val dueThisMonth = subscriptions.filter { it.estimatedNextDate >= today && !it.estimatedNextDate.isAfter(endOfMonth) }
 
+        // Noodbuffer: what is on the accounts that count (not hidden, not left out of Samen, not zakelijk) against what vaste lasten cost per month.
+        val bufferAccounts = accounts.filter { !it.hidden && !it.excludedFromTotal && it.group != com.financio.core.model.AccountGroup.ZAKELIJK }
+        val bufferBalances = bufferAccounts.mapNotNull { (com.financio.core.usecase.AccountBalanceResolver.resolve(it, allTransactions) as? com.financio.core.usecase.AccountBalance.Known)?.amount }
+        val bufferAvailable = if (bufferBalances.isEmpty()) null else Money(bufferBalances.sumOf { it.cents })
+
         return VandaagUiState(
             loaded = true,
+            bufferAvailable = bufferAvailable,
+            fixedCostsPerMonth = com.financio.core.usecase.EmergencyBuffer.monthlyFixedCosts(subscriptions),
             safeToSpend = safeToSpendFor(allTransactions, accountCount, singleAccountSelected = false),
             forecast = forecastFor(allTransactions, transactions, accountCount, today, subscriptions),
             uncategorizedCount = uncategorizedCount,
@@ -204,6 +222,8 @@ class VandaagViewModel @Inject constructor(
             UnusualItem(t, average.toLong(), if (average > 0) kotlin.math.abs(t.amount.cents) / average else 0.0)
         }
     }
+
+    fun setBufferTargetMonths(months: Int) = appPreferences.setBufferTargetMonths(months)
 
     fun dismissUnusual(transactionId: Long) = appPreferences.dismissUnusual(transactionId)
 
