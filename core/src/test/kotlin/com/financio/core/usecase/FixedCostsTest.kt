@@ -53,6 +53,6 @@ class FixedCostsTest {
 
     @Test
     fun `garbage entries are ignored`() {
-        assertEquals(emptyMap(), FixedCosts.decodeOverrides(setOf("abc", ":x", "12")))
+        assertEquals(emptyMap<String, Long>(), FixedCosts.decodeOverrides(setOf("abc", ":x", "12")))
     }
 }
