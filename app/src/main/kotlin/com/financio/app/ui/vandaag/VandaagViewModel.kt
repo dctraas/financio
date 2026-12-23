@@ -99,7 +99,7 @@ data class TransferSuggestionSummary(
  */
 @HiltViewModel
 class VandaagViewModel @Inject constructor(
-    transactionRepository: TransactionRepository,
+    private val transactionRepository: TransactionRepository,
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     budgetRepository: BudgetRepository,
