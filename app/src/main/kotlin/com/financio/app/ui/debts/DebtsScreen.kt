@@ -59,7 +59,7 @@ private sealed interface DebtDialogMode {
 }
 
 @Composable
-fun DebtsScreen(onBackClick: () -> Unit, viewModel: DebtsViewModel = hiltViewModel()) {
+fun DebtsScreen(onBackClick: () -> Unit, onMortgageClick: (Long) -> Unit = {}, viewModel: DebtsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
     var dialogMode by remember { mutableStateOf<DebtDialogMode?>(null) }
     var payingOff by remember { mutableStateOf<Debt?>(null) }
@@ -105,6 +105,7 @@ fun DebtsScreen(onBackClick: () -> Unit, viewModel: DebtsViewModel = hiltViewMod
                             debt = debt,
                             onClick = { dialogMode = DebtDialogMode.Edit(debt) },
                             onRecordPaymentClick = { payingOff = debt },
+                            onMortgageClick = { onMortgageClick(debt.id) },
                         )
                     }
                     if (state.settledDebts.isNotEmpty()) {
@@ -137,10 +138,10 @@ fun DebtsScreen(onBackClick: () -> Unit, viewModel: DebtsViewModel = hiltViewMod
         DebtDialog(
             mode = mode,
             onDismiss = { dialogMode = null },
-            onSave = { name, direction, counterpartyName, principal, interestRateBasisPoints, targetPayoffDate, notes ->
+            onSave = { name, direction, counterpartyName, principal, interestRateBasisPoints, targetPayoffDate, notes, isMortgage, monthlyPayment ->
                 when (mode) {
-                    is DebtDialogMode.Edit -> viewModel.editDebt(mode.debt.id, name, counterpartyName, principal, interestRateBasisPoints, targetPayoffDate, notes)
-                    DebtDialogMode.Add -> viewModel.addDebt(name, direction, counterpartyName, principal, interestRateBasisPoints, targetPayoffDate, notes)
+                    is DebtDialogMode.Edit -> viewModel.editDebt(mode.debt.id, name, counterpartyName, principal, interestRateBasisPoints, targetPayoffDate, notes, isMortgage, monthlyPayment)
+                    DebtDialogMode.Add -> viewModel.addDebt(name, direction, counterpartyName, principal, interestRateBasisPoints, targetPayoffDate, notes, isMortgage, monthlyPayment)
                 }
                 dialogMode = null
             },
@@ -191,7 +192,7 @@ private fun progressVerb(debt: Debt): String = when (debt.direction) {
 }
 
 @Composable
-private fun DebtCard(debt: Debt, onClick: () -> Unit, onRecordPaymentClick: () -> Unit) {
+private fun DebtCard(debt: Debt, onClick: () -> Unit, onRecordPaymentClick: () -> Unit, onMortgageClick: () -> Unit) {
     val barColor = LocalBudgetStatusColors.current.ok
     Column(
         modifier = Modifier
@@ -232,6 +233,15 @@ private fun DebtCard(debt: Debt, onClick: () -> Unit, onRecordPaymentClick: () -
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clickable(onClick = onRecordPaymentClick),
+            )
+        }
+        if (debt.isMortgage) {
+            Text(
+                "Hypotheek-overzicht ›",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 12.dp).clickable(onClick = onMortgageClick),
             )
         }
     }
@@ -330,6 +340,8 @@ private fun DebtDialog(
         interestRateBasisPoints: Int?,
         targetPayoffDate: LocalDate?,
         notes: String?,
+        isMortgage: Boolean,
+        monthlyPayment: Money?,
     ) -> Unit,
     onRecordPaymentClick: (() -> Unit)?,
     onDeleteClick: (() -> Unit)?,
@@ -343,13 +355,17 @@ private fun DebtDialog(
     }
     var targetDateText by remember { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.targetPayoffDate?.toString() ?: "" else "") }
     var notes by remember { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.notes ?: "" else "") }
+    var isMortgage by remember { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.isMortgage else false) }
+    var monthlyText by remember { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.monthlyPayment?.let { formatEuroInput(it) } ?: "" else "") }
 
     val principal = parseEuroInput(principalText)
     val interestBasisPoints = parseBasisPointsInput(interestText)
     val interestValid = interestText.isBlank() || interestBasisPoints != null
     val targetDate = if (targetDateText.isBlank()) null else runCatching { LocalDate.parse(targetDateText) }.getOrNull()
     val targetDateValid = targetDateText.isBlank() || targetDate != null
-    val isValid = name.isNotBlank() && counterpartyName.isNotBlank() && principal != null && principal.cents > 0 && interestValid && targetDateValid
+    val monthlyPayment = parseEuroInput(monthlyText)
+    val monthlyValid = monthlyText.isBlank() || (monthlyPayment != null && monthlyPayment.cents > 0)
+    val isValid = name.isNotBlank() && counterpartyName.isNotBlank() && principal != null && principal.cents > 0 && interestValid && targetDateValid && monthlyValid
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -407,6 +423,35 @@ private fun DebtDialog(
                     isError = !targetDateValid,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
+                if (direction == DebtDirection.I_OWE) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text("Dit is een hypotheek", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Geeft een overzicht met rente en aflossing, looptijd en wat extra aflossen oplevert.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        com.financio.app.ui.common.FinancioSwitch(checked = isMortgage, onCheckedChange = { isMortgage = it })
+                    }
+                    if (isMortgage) {
+                        OutlinedTextField(
+                            value = monthlyText,
+                            onValueChange = { monthlyText = it },
+                            label = { Text("Maandbedrag (rente + aflossing)") },
+                            prefix = { Text("€") },
+                            singleLine = true,
+                            isError = !monthlyValid,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        )
+                    }
+                }
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
@@ -414,9 +459,8 @@ private fun DebtDialog(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 Text(
-                    "Alleen rente-percentage en streefdatum zijn puur informatief - er wordt geen " +
-                        "aflossingsschema berekend. Het openstaande bedrag pas je zelf aan via " +
-                        "\"Betaling registreren\".",
+                    "Voor een gewone schuld zijn rente en streefdatum puur informatief. Het openstaande " +
+                        "bedrag pas je zelf aan via \"Betaling registreren\". Alleen een hypotheek krijgt een aflossingsoverzicht.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),
@@ -445,7 +489,10 @@ private fun DebtDialog(
             TextButton(
                 enabled = isValid,
                 onClick = {
-                    onSave(name.trim(), direction, counterpartyName.trim(), principal!!, interestBasisPoints, targetDate, notes.trim().ifBlank { null })
+                    onSave(
+                        name.trim(), direction, counterpartyName.trim(), principal!!, interestBasisPoints, targetDate, notes.trim().ifBlank { null },
+                        isMortgage && direction == DebtDirection.I_OWE, monthlyPayment.takeIf { isMortgage },
+                    )
                 },
             ) { Text(if (mode is DebtDialogMode.Edit) "Opslaan" else "Toevoegen") }
         },

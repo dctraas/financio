@@ -89,6 +89,8 @@ private sealed class Destination(val route: String, val label: String) {
     data object BackupExport : Destination("settings/backup-export", "Back-up & export")
     data object CleanupWizard : Destination("cleanup-wizard", "Opschoon-wizard")
     data object ImportHistory : Destination("import-history", "Importgeschiedenis")
+    data object Transfers : Destination("transfers", "Overboekingen")
+    data object Mortgage : Destination("mortgage/{debtId}", "Hypotheek")
 }
 
 // Order per the schermontwerp redesign: Inzicht now comes before Doelen (was the reverse).
@@ -276,11 +278,27 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG, openImportRequest: Bo
                 )
             }
             composable(Destination.ImportHistory.route) { com.financio.app.ui.importhistory.ImportHistoryScreen(onBackClick = { navController.popBackStack() }) }
-            composable(Destination.Debts.route) { DebtsScreen(onBackClick = { navController.popBackStack() }) }
+            composable(Destination.Debts.route) {
+                DebtsScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onMortgageClick = { debtId -> navController.navigate("mortgage/$debtId") },
+                )
+            }
+            composable(
+                Destination.Mortgage.route,
+                arguments = listOf(navArgument("debtId") { type = NavType.LongType }),
+            ) { com.financio.app.ui.mortgage.MortgageScreen(onBackClick = { navController.popBackStack() }) }
+            composable(Destination.Transfers.route) {
+                com.financio.app.ui.transfers.TransfersScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onOpenTransaction = { transactionId -> navController.navigate("transaction/$transactionId") },
+                )
+            }
             composable(Destination.Accounts.route) {
                 AccountsScreen(
                     onBackClick = { navController.popBackStack() },
                     onImportClick = { navController.navigate(Destination.Import.route) },
+                    onTransfersClick = { navController.navigate(Destination.Transfers.route) },
                 )
             }
             composable(Destination.Settings.route) {
@@ -320,5 +338,7 @@ private fun NavIcon(destination: Destination) {
         Destination.BackupExport -> Unit
         Destination.CleanupWizard -> Unit
         Destination.ImportHistory -> Unit
+        Destination.Transfers -> Unit
+        Destination.Mortgage -> Unit
     }
 }

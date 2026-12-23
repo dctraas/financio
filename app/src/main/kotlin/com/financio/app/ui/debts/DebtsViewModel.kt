@@ -55,9 +55,11 @@ class DebtsViewModel @Inject constructor(
         interestRateBasisPoints: Int?,
         targetPayoffDate: LocalDate?,
         notes: String?,
+        isMortgage: Boolean = false,
+        monthlyPayment: Money? = null,
     ) {
         viewModelScope.launch {
-            debtRepository.addDebt(
+            val id = debtRepository.addDebt(
                 name = name,
                 direction = direction,
                 counterpartyName = counterpartyName,
@@ -67,6 +69,7 @@ class DebtsViewModel @Inject constructor(
                 targetPayoffDate = targetPayoffDate,
                 notes = notes,
             )
+            if (isMortgage || monthlyPayment != null) debtRepository.setMortgage(id, isMortgage, monthlyPayment)
         }
     }
 
@@ -79,9 +82,12 @@ class DebtsViewModel @Inject constructor(
         interestRateBasisPoints: Int?,
         targetPayoffDate: LocalDate?,
         notes: String?,
+        isMortgage: Boolean = false,
+        monthlyPayment: Money? = null,
     ) {
         viewModelScope.launch {
             debtRepository.updateDebt(debtId, name, counterpartyName, principal, interestRateBasisPoints, targetPayoffDate, notes)
+            debtRepository.setMortgage(debtId, isMortgage, monthlyPayment)
         }
     }
 
