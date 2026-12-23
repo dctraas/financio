@@ -25,11 +25,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** The other half of a transfer between own accounts ("af" here, "bij" there) - see [com.financio.core.usecase.OwnAccountTransfers.pairMarked]. */
+data class TransferPartner(val transactionId: Long, val accountName: String, val date: java.time.LocalDate, val amount: com.financio.core.model.Money)
+
 data class TransactionDetailUiState(
     val loaded: Boolean = false,
     /** Null only while [loaded] is still false, or if the transaction was deleted from under this screen. */
     val transaction: Transaction? = null,
     val accountName: String? = null,
+    val transferPartner: TransferPartner? = null,
     val categoryName: String? = null,
     val categories: List<Category> = emptyList(),
     val splits: List<Pair<Category?, Money>> = emptyList(),
@@ -93,10 +97,18 @@ class TransactionDetailViewModel @Inject constructor(
             val matcher = RuleMatcher(rules)
             transactions.count { matcher.matchingRule(it)?.id == rule.id }
         } ?: 0
+        val transferPartner = if (transaction?.isTransfer == true) {
+            val (pairs, _) = com.financio.core.usecase.OwnAccountTransfers.pairMarked(transactions.filter { it.isTransfer })
+            pairs.firstOrNull { it.outgoing.id == transaction.id || it.incoming.id == transaction.id }?.let { pair ->
+                val other = if (pair.outgoing.id == transaction.id) pair.incoming else pair.outgoing
+                TransferPartner(other.id, accounts.firstOrNull { it.id == other.accountId }?.name ?: "andere rekening", other.date, other.amount)
+            }
+        } else null
         TransactionDetailUiState(
             loaded = true,
             transaction = transaction,
             accountName = transaction?.let { t -> accounts.firstOrNull { it.id == t.accountId }?.name },
+            transferPartner = transferPartner,
             categoryName = transaction?.categoryId?.let { categoriesById[it]?.name },
             categories = categories,
             splits = splits.map { split -> categoriesById[split.categoryId] to split.amount },

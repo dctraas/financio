@@ -1,5 +1,6 @@
 package com.financio.app.ui.transactions
 
+import com.financio.app.ui.common.toShortDisplayString
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -106,6 +107,8 @@ fun TransactionDetailScreen(
                 item {
                     TransferCard(
                         isTransfer = transaction.isTransfer,
+                        partner = state.transferPartner,
+                        onOpenPartner = { partnerId -> onOpenTransaction(partnerId) },
                         counterpartyName = transaction.counterpartyName,
                         onToggle = { viewModel.setTransfer(!transaction.isTransfer) },
                         onToggleAll = { viewModel.setTransferForCounterparty(!transaction.isTransfer) },
@@ -477,7 +480,7 @@ private fun FromBankCard(description: String) {
 /** Secondary, thumb-zone button — walks the ledger via [TransactionDetailUiState.nextTransactionId], so serial cleanup doesn't mean backing out to the list after every single transaction. */
 /** "Dit is een overboeking" - for money moving between the user's own accounts, which is neither spending nor income. */
 @Composable
-private fun TransferCard(isTransfer: Boolean, counterpartyName: String, onToggle: () -> Unit, onToggleAll: () -> Unit) {
+private fun TransferCard(isTransfer: Boolean, partner: TransferPartner?, onOpenPartner: (Long) -> Unit, counterpartyName: String, onToggle: () -> Unit, onToggleAll: () -> Unit) {
     val shape = RoundedCornerShape(24.dp)
     Column(
         Modifier
@@ -501,6 +504,24 @@ private fun TransferCard(isTransfer: Boolean, counterpartyName: String, onToggle
             color = if (isTransfer) LocalFinancioColors.current.onAmberSoft else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
         )
+        if (isTransfer) {
+            if (partner != null) {
+                Text(
+                    "Gekoppeld aan ${partner.amount.toDisplayString()} op ${partner.accountName} (${partner.date.toShortDisplayString()}) ›",
+                    color = LocalFinancioColors.current.onAmberSoft,
+                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.clickable { onOpenPartner(partner.transactionId) }.padding(bottom = 8.dp),
+                )
+            } else {
+                Text(
+                    "Nog geen tegenboeking gevonden op een andere rekening.",
+                    color = LocalFinancioColors.current.onAmberSoft,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+        }
         Text(
             if (isTransfer) "Toch een gewone transactie" else "Dit is een overboeking",
             color = MaterialTheme.colorScheme.primary,

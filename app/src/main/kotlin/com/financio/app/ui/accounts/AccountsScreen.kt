@@ -57,7 +57,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun AccountsScreen(onBackClick: () -> Unit, onImportClick: () -> Unit, viewModel: AccountsViewModel = hiltViewModel()) {
+fun AccountsScreen(onBackClick: () -> Unit, onImportClick: () -> Unit, onTransfersClick: () -> Unit = {}, viewModel: AccountsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
     var adding by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Account?>(null) }
@@ -101,11 +101,21 @@ fun AccountsScreen(onBackClick: () -> Unit, onImportClick: () -> Unit, viewModel
                     }
                 }
 
-                val includedRows = state.visibleAccounts.filter { !it.account.excludedFromTotal }
                 val excludedRows = state.visibleAccounts.filter { it.account.excludedFromTotal }
 
-                items(includedRows, key = { it.account.id }) { row ->
-                    AccountCard(row = row, onManageClick = { managingAccount = row }, onImportClick = onImportClick)
+                // Group headings only show once more than the default "Privé" is in use - a single-group install keeps its plain list.
+                val showGroupHeadings = state.sections.any { it.group != com.financio.core.model.AccountGroup.PRIVE }
+                state.sections.forEach { section ->
+                    if (showGroupHeadings) {
+                        item(key = "group-${section.group.name}") { SectionLabel("${section.group.label.uppercase()} · ${section.total.toDisplayString()}") }
+                    }
+                    items(section.rows, key = { it.account.id }) { row ->
+                        AccountCard(row = row, onManageClick = { managingAccount = row }, onImportClick = onImportClick)
+                    }
+                }
+
+                if (!state.transfers.isEmpty || state.visibleAccounts.size > 1) {
+                    item(key = "transfers") { TransfersEntry(state.transfers, onClick = onTransfersClick) }
                 }
 
                 if (excludedRows.isNotEmpty()) {
@@ -148,6 +158,7 @@ fun AccountsScreen(onBackClick: () -> Unit, onImportClick: () -> Unit, viewModel
             onToggleHidden = { managingAccount = null; viewModel.setHidden(row.account.id, !row.account.hidden) },
             onToggleExcluded = { managingAccount = null; viewModel.setExcludedFromTotal(row.account.id, !row.account.excludedFromTotal) },
             onFillBalance = { managingAccount = null; settingBalance = row.account },
+            onSetGroup = { group -> viewModel.setGroup(row.account.id, group) },
         )
     }
 
@@ -299,6 +310,33 @@ private fun AccountCard(row: AccountRow, onManageClick: () -> Unit, onImportClic
     }
 }
 
+/** The one-line way into Overboekingen: what is paired, what is waiting for a decision. */
+@Composable
+private fun TransfersEntry(overview: TransferOverview, onClick: () -> Unit) {
+    val summary = buildList {
+        if (overview.paired > 0) add("${overview.paired} gekoppeld")
+        if (overview.unpaired > 0) add("${overview.unpaired} zonder tegenboeking")
+        if (overview.byIban + overview.suggestions > 0) add("${overview.byIban + overview.suggestions} te bevestigen")
+    }.ifEmpty { listOf("Nog geen overboekingen") }.joinToString(" · ")
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(if (overview.needsAttention) LocalFinancioColors.current.amberSoft else MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Overboekingen", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text(summary, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+        }
+        Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 /** "als compacte regels" - no card, no dekking, just naam/kenmerk + saldo + how it got excluded, since these deliberately don't count toward "Samen". */
 @Composable
 private fun ExcludedAccountRow(row: AccountRow, onClick: () -> Unit) {
@@ -353,12 +391,24 @@ private fun AccountActionsSheet(
     onToggleHidden: () -> Unit,
     onToggleExcluded: () -> Unit,
     onFillBalance: () -> Unit,
+    onSetGroup: (com.financio.core.model.AccountGroup) -> Unit,
 ) {
     val account = row.account
     val sheetState = rememberModalBottomSheetState()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             Text(account.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+            Text("Groep", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp, bottom = 10.dp)) {
+                com.financio.core.model.AccountGroup.entries.forEach { group ->
+                    androidx.compose.material3.FilterChip(
+                        selected = account.group == group,
+                        onClick = { onSetGroup(group) },
+                        label = { Text(group.label) },
+                    )
+                }
+            }
+            HorizontalDivider()
             AccountActionRow("Naam wijzigen", onRename)
             if (row.balance is AccountBalance.Unknown) AccountActionRow("Saldo invullen", onFillBalance)
             AccountActionRow(if (account.hidden) "Tonen" else "Verbergen", onToggleHidden)

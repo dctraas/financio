@@ -3,6 +3,8 @@ package com.financio.app.ui.accounts
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.financio.core.model.Account
+import com.financio.core.model.AccountGroup
+import com.financio.core.usecase.OwnAccountTransfers
 import com.financio.core.model.Money
 import com.financio.core.model.SavingsGoal
 import com.financio.core.model.Transaction
@@ -34,6 +36,15 @@ data class AccountRow(
     val followedByGoalName: String?,
 )
 
+/** One heading in Rekeningen ("Privé", "Gezamenlijk", "Zakelijk") with the accounts that count toward Samen and their subtotal. */
+data class AccountSection(val group: AccountGroup, val rows: List<AccountRow>, val total: Money)
+
+/** What Overboekingen holds, for the one-line summary on Rekeningen. */
+data class TransferOverview(val paired: Int, val unpaired: Int, val suggestions: Int, val byIban: Int) {
+    val needsAttention: Boolean get() = suggestions > 0 || byIban > 0
+    val isEmpty: Boolean get() = paired == 0 && unpaired == 0 && suggestions == 0 && byIban == 0
+}
+
 data class AccountsUiState(
     val loaded: Boolean = false,
     val visibleAccounts: List<AccountRow> = emptyList(),
@@ -43,6 +54,9 @@ data class AccountsUiState(
     val total: Money = Money.ZERO,
     val includedCount: Int = 0,
     val excludedCount: Int = 0,
+    /** The accounts that count toward [total], under their group heading; only groups that have an account. */
+    val sections: List<AccountSection> = emptyList(),
+    val transfers: TransferOverview = TransferOverview(0, 0, 0, 0),
 )
 
 /**
@@ -88,6 +102,20 @@ class AccountsViewModel @Inject constructor(
         val (hidden, visible) = accounts.partition { it.hidden }
         val visibleRows = visible.map(::rowFor)
 
+        val includedRows = visibleRows.filter { !it.account.excludedFromTotal }
+        val sections = AccountGroup.entries.mapNotNull { group ->
+            val rows = includedRows.filter { it.account.group == group }
+            if (rows.isEmpty()) null
+            else AccountSection(group, rows, Money(rows.sumOf { ((it.balance as? AccountBalance.Known)?.amount ?: Money.ZERO).cents }))
+        }
+        val (paired, unpaired) = OwnAccountTransfers.pairMarked(transactions.filter { it.isTransfer })
+        val transferOverview = TransferOverview(
+            paired = paired.size,
+            unpaired = unpaired.size,
+            suggestions = OwnAccountTransfers.suggestPairs(transactions, accounts).size,
+            byIban = OwnAccountTransfers.findByIban(transactions, accounts).size,
+        )
+
         val includedKnown = visibleRows.filter { !it.account.excludedFromTotal }.mapNotNull { (it.balance as? AccountBalance.Known)?.amount }
         return AccountsUiState(
             loaded = true,
@@ -96,6 +124,8 @@ class AccountsViewModel @Inject constructor(
             total = Money(includedKnown.sumOf { it.cents }),
             includedCount = includedKnown.size,
             excludedCount = visibleRows.count { it.account.excludedFromTotal },
+            sections = sections,
+            transfers = transferOverview,
         )
     }
 
@@ -115,6 +145,10 @@ class AccountsViewModel @Inject constructor(
 
     fun setExcludedFromTotal(accountId: Long, excluded: Boolean) {
         viewModelScope.launch { accountRepository.setAccountExcludedFromTotal(accountId, excluded) }
+    }
+
+    fun setGroup(accountId: Long, group: AccountGroup) {
+        viewModelScope.launch { accountRepository.setAccountGroup(accountId, group) }
     }
 
     fun setManualBalance(accountId: Long, balance: Money?) {

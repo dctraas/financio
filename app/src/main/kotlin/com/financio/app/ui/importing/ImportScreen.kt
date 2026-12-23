@@ -76,6 +76,7 @@ fun ImportScreen(
     val accounts by viewModel.accounts.collectAsState()
     val selectedAccountId by viewModel.selectedAccountId.collectAsState()
     val hasAnyTransactions by viewModel.hasAnyTransactions.collectAsState()
+    val pendingImpact by viewModel.pendingImpact.collectAsState()
     val context = LocalContext.current
     // Screen 03 "Categoriseren" (see CategorizeScreen.kt) takes over full-screen from Ready's
     // summary, with its own header instead of the standard "Importeren" app bar. Keyed on the
@@ -160,8 +161,8 @@ fun ImportScreen(
                     padding = padding,
                     viewModel = viewModel,
                     onExit = { categorizing = false },
-                    onConfirmGoToInsights = { goToInsightsAfterImport = true; viewModel.confirm() },
-                    onConfirmGoToday = { viewModel.confirm() },
+                    onConfirmGoToInsights = { goToInsightsAfterImport = true; viewModel.requestConfirm() },
+                    onConfirmGoToday = { viewModel.requestConfirm() },
                 )
             } else {
                 ReadyContent(current, padding, viewModel, onStartCategorizing = { categorizing = true })
@@ -171,6 +172,16 @@ fun ImportScreen(
                 Text("Geïmporteerd.")
             }
         }
+    }
+
+    pendingImpact?.let { impact ->
+        ImportImpactSheet(
+            impact = impact,
+            categories = categories,
+            accountName = (state as? ImportUiState.Ready)?.accountName.orEmpty(),
+            onConfirm = viewModel::confirm,
+            onCancel = viewModel::cancelConfirm,
+        )
     }
 }
 
@@ -509,7 +520,7 @@ private fun ReadyContent(
         }
 
         if (remainingGroups.isEmpty()) {
-            StickyImportBar(total = preview.total, onImport = viewModel::confirm)
+            StickyImportBar(total = preview.total, onImport = viewModel::requestConfirm)
         } else {
             // The screen 03 "Categoriseren" flow (see CategorizeScreen.kt) takes over full-screen
             // from here - the summary above already spelled out that 24 transactions are really
@@ -525,7 +536,7 @@ private fun ReadyContent(
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
-                TextButton(onClick = viewModel::confirm, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = viewModel::requestConfirm, modifier = Modifier.fillMaxWidth()) {
                     Text("Later, zet ze in de lijst")
                 }
             }

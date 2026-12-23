@@ -19,6 +19,9 @@ import com.financio.core.repository.AccountRepository
 import com.financio.core.repository.CategoryRepository
 import com.financio.core.repository.TransactionRepository
 import com.financio.core.usecase.AccountDetectionResult
+import com.financio.core.usecase.ImportImpact
+import com.financio.core.usecase.ImportImpactCalculator
+import com.financio.core.usecase.OwnAccountTransfers
 import com.financio.core.usecase.ImportPreview
 import com.financio.core.usecase.ImportStatementUseCase
 import com.financio.core.usecase.UnusualTransactionDetector
@@ -148,6 +151,10 @@ class ImportViewModel @Inject constructor(
         .map { it.isNotEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
+    /** Non-null while the "wat verandert er" preview is showing - set by [requestConfirm], cleared by [confirm] or [cancelConfirm]. */
+    private val _pendingImpact = MutableStateFlow<ImportImpact?>(null)
+    val pendingImpact: StateFlow<ImportImpact?> = _pendingImpact.asStateFlow()
+
     /** Which account the next import goes into — only ever surfaced in the UI once a second account exists. */
     private val _selectedAccountId = MutableStateFlow(DefaultAccount.ID)
     val selectedAccountId: StateFlow<Long> = _selectedAccountId.asStateFlow()
@@ -271,12 +278,16 @@ class ImportViewModel @Inject constructor(
         }
     }
 
-    /** Counterparties the user marked "dit is een overboeking" before: new transactions from them are imported as transfers and never ask for a category. */
+    /**
+     * New transactions are imported as transfers (never asking for a category) when the user marked that counterparty
+     * "dit is een overboeking" before, or when the bank itself names one of the user's own other accounts.
+     */
     private fun markKnownTransfers(preview: ImportPreview): ImportPreview {
         val names = appPreferences.transferCounterparties
-        if (names.isEmpty()) return preview
+        val ownAccounts = OwnAccountTransfers.ownIdentifiers(accounts.value)
+        if (names.isEmpty() && ownAccounts.isEmpty()) return preview
         fun Transaction.asTransferIfKnown() =
-            if (counterpartyName.trim().lowercase() in names) copy(isTransfer = true, categoryId = null) else this
+            if (counterpartyName.trim().lowercase() in names || OwnAccountTransfers.isTransferToOwnAccount(this, ownAccounts)) copy(isTransfer = true, categoryId = null) else this
         val (transfers, rest) = preview.needsCategory.map { it.asTransferIfKnown() }.partition { it.isTransfer }
         return preview.copy(ready = preview.ready.map { it.asTransferIfKnown() } + transfers, needsCategory = rest)
     }
@@ -388,16 +399,38 @@ class ImportViewModel @Inject constructor(
      * of `needsCategory` too, uncategorized, so nothing an import found silently disappears; they
      * show up as "Te categoriseren" in the transaction list and can be fixed there instead.
      */
+    /** Exactly what [confirm] will insert (before it is stamped with its import batch): rule-categorized rows plus the ones categorized by hand. */
+    private fun transactionsToImport(current: ImportUiState.Ready): List<Transaction> {
+        val manuallyCategorized = current.preview.needsCategory.map { transaction ->
+            current.manualCategoryChoices.firstOrNull { it.matches(transaction) }
+                ?.let { choice -> transaction.copy(categoryId = choice.categoryId) }
+                ?: transaction
+        }
+        return current.preview.ready + manuallyCategorized
+    }
+
+    /** "Importeren" first shows what changes ([ImportImpact]); only [confirm] writes anything. */
+    fun requestConfirm() {
+        val current = _uiState.value
+        if (current !is ImportUiState.Ready) return
+        _pendingImpact.value = ImportImpactCalculator.compute(
+            transactions = transactionsToImport(current),
+            autoCategorizedHashes = current.preview.ready.map { it.dedupHash }.toSet(),
+            duplicateCount = current.preview.duplicateCount,
+            newRules = current.manualCategoryChoices.filter { it.learnRule }.map { (it.keyword ?: it.counterpartyName).lowercase() }.distinct().size,
+        )
+    }
+
+    fun cancelConfirm() {
+        _pendingImpact.value = null
+    }
+
     fun confirm() {
         val current = _uiState.value
         if (current !is ImportUiState.Ready) return
+        _pendingImpact.value = null
         viewModelScope.launch {
-            val manuallyCategorized = current.preview.needsCategory.map { transaction ->
-                current.manualCategoryChoices.firstOrNull { it.matches(transaction) }
-                    ?.let { choice -> transaction.copy(categoryId = choice.categoryId) }
-                    ?: transaction
-            }
-            val unbatched = current.preview.ready + manuallyCategorized
+            val unbatched = transactionsToImport(current)
             // Every import is recorded as a batch, so "Importgeschiedenis" can undo it as a whole.
             val dates = unbatched.map { it.date }
             val batchId = transactionRepository.createImportBatch(

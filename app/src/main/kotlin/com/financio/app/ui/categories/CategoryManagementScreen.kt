@@ -458,7 +458,7 @@ private fun RuleCard(row: RuleRow, onClick: () -> Unit) {
     ) {
         Text(row.rule.pattern, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         Text(
-            "${matchTypeLabel(row.rule.matchType)} → ${row.categoryName ?: "onbekende categorie"}",
+            "${matchTypeLabel(row.rule.matchType)}${amountWindowLabel(row.rule)} → ${row.categoryName ?: "onbekende categorie"}",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 2.dp),
@@ -947,6 +947,16 @@ private fun RuleTestPanel(result: RuleTester.Result, categories: List<Category>,
         if (result.changes.size > 5) {
             Text("en ${result.changes.size - 5} andere…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         }
+    }
+}
+
+private fun amountWindowLabel(rule: CategoryRule): String {
+    fun euros(cents: Long) = com.financio.core.model.Money(cents).toDisplayString(showCents = cents % 100 != 0L)
+    return when {
+        rule.minAmountCents != null && rule.maxAmountCents != null -> " · ${euros(rule.minAmountCents!!)} – ${euros(rule.maxAmountCents!!)}"
+        rule.minAmountCents != null -> " · vanaf ${euros(rule.minAmountCents!!)}"
+        rule.maxAmountCents != null -> " · tot ${euros(rule.maxAmountCents!!)}"
+        else -> ""
     }
 }
 
