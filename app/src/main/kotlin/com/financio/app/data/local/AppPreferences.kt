@@ -277,6 +277,31 @@ class AppPreferences(context: Context) {
     private val _dismissedSubscriptionNames = MutableStateFlow(prefs.getStringSet(KEY_DISMISSED_SUBSCRIPTIONS, emptySet()).orEmpty())
     val dismissedSubscriptionNames: StateFlow<Set<String>> = _dismissedSubscriptionNames.asStateFlow()
 
+    /** Corrected per-billing amounts for vaste lasten, as "cents:name" entries (see FixedCosts.encodeOverride). */
+    private val _fixedCostOverrides = MutableStateFlow(
+        com.financio.core.usecase.FixedCosts.decodeOverrides(prefs.getStringSet(KEY_FIXED_COST_OVERRIDES, emptySet()).orEmpty()),
+    )
+    val fixedCostOverrides: StateFlow<Map<String, Long>> = _fixedCostOverrides.asStateFlow()
+
+    /** [cents] null goes back to the automatically detected amount. */
+    fun setFixedCostOverride(counterpartyName: String, cents: Long?) {
+        val updated = if (cents == null) _fixedCostOverrides.value - counterpartyName else _fixedCostOverrides.value + (counterpartyName to cents)
+        prefs.edit().putStringSet(KEY_FIXED_COST_OVERRIDES, updated.map { (name, value) -> com.financio.core.usecase.FixedCosts.encodeOverride(name, value) }.toSet()).apply()
+        _fixedCostOverrides.value = updated
+    }
+
+    /** Transfer suggestions the user waved away on Vandaag (both transaction ids of a pair, or one for an own-IBAN hit). */
+    private val _dismissedTransferSuggestionIds = MutableStateFlow(
+        prefs.getStringSet(KEY_DISMISSED_TRANSFER_SUGGESTIONS, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
+    )
+    val dismissedTransferSuggestionIds: StateFlow<Set<Long>> = _dismissedTransferSuggestionIds.asStateFlow()
+
+    fun dismissTransferSuggestions(transactionIds: Collection<Long>) {
+        val updated = _dismissedTransferSuggestionIds.value + transactionIds
+        prefs.edit().putStringSet(KEY_DISMISSED_TRANSFER_SUGGESTIONS, updated.map { it.toString() }.toSet()).apply()
+        _dismissedTransferSuggestionIds.value = updated
+    }
+
     /** "Ja, dit is een vast lastje" — moves [counterpartyName] out of "twijfelgeval" for good. */
     fun confirmSubscription(counterpartyName: String) {
         val updated = _confirmedSubscriptionNames.value + counterpartyName
@@ -425,6 +450,8 @@ class AppPreferences(context: Context) {
         private const val KEY_GOAL_FOLLOWUP_HANDLED_IDS = "goal_followup_handled_ids"
         private const val KEY_CONFIRMED_SUBSCRIPTIONS = "confirmed_subscription_names"
         private const val KEY_DISMISSED_SUBSCRIPTIONS = "dismissed_subscription_names"
+        private const val KEY_FIXED_COST_OVERRIDES = "fixed_cost_overrides"
+        private const val KEY_DISMISSED_TRANSFER_SUGGESTIONS = "dismissed_transfer_suggestion_ids"
         private const val KEY_CONFIRMED_MERCHANT_ALIASES = "confirmed_merchant_aliases"
         private const val KEY_DISMISSED_MERCHANT_GROUPS = "dismissed_merchant_groups"
         private const val KEY_SAVED_TRANSACTION_FILTERS = "saved_transaction_filters"

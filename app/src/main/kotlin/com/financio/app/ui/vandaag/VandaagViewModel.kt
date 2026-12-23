@@ -17,6 +17,9 @@ import com.financio.core.usecase.BalanceForecastCalculator
 import com.financio.core.usecase.DetectedSubscription
 import com.financio.core.usecase.RecurringIncomeDetector
 import com.financio.core.usecase.SafeToSpendCalculator
+import com.financio.core.usecase.FixedCosts
+import com.financio.core.usecase.OwnAccountTransfers
+import com.financio.core.usecase.PairConfidence
 import com.financio.core.usecase.SubscriptionDetector
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +30,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
@@ -76,6 +80,16 @@ data class VandaagUiState(
     val bufferAvailable: Money? = null,
     val fixedCostsPerMonth: Money = Money.ZERO,
     val emergencyBuffer: com.financio.core.usecase.EmergencyBuffer.Status? = null,
+    /** After an import: transfers between your own accounts waiting for a tap - null when there are none. */
+    val transferSuggestions: TransferSuggestionSummary? = null,
+)
+
+/** [sureCount] = the bank names your own account or both halves match on IBAN; [unsureCount] = a plausible but unconfirmed pair, for the Overboekingen screen. */
+data class TransferSuggestionSummary(
+    val sureCount: Int,
+    val unsureCount: Int,
+    val sureTransactionIds: List<Long>,
+    val allTransactionIds: List<Long>,
 )
 
 /**
@@ -113,14 +127,34 @@ class VandaagViewModel @Inject constructor(
         }
     }
 
+    /** Everything from preferences that buildState needs, so a change there (a removed vaste last, a new amount) recomputes Vandaag too. */
+    private data class VandaagPrefs(
+        val weekStartDay: WeekStartDay,
+        val showCents: Boolean,
+        val confirmedSubscriptions: Set<String>,
+        val dismissedSubscriptions: Set<String>,
+        val fixedCostOverrides: Map<String, Long>,
+        val dismissedTransferSuggestions: Set<Long>,
+    )
+
+    private val vandaagPrefs: Flow<VandaagPrefs> = combine(
+        appPreferences.weekStartDay,
+        appPreferences.showCentsEnabled,
+        appPreferences.confirmedSubscriptionNames,
+        appPreferences.dismissedSubscriptionNames,
+        combine(appPreferences.fixedCostOverrides, appPreferences.dismissedTransferSuggestionIds) { overrides, dismissed -> overrides to dismissed },
+    ) { weekStartDay, showCents, confirmed, dismissed, (overrides, dismissedTransfers) ->
+        VandaagPrefs(weekStartDay, showCents, confirmed, dismissed, overrides, dismissedTransfers)
+    }
+
     val uiState: StateFlow<VandaagUiState> = combine(
         transactionRepository.observeAllTransactions(),
         accountRepository.observeAccounts(),
         transactionRepository.observeSplitTransactionIds(),
         categoryRepository.observeCategories(),
-        combine(appPreferences.weekStartDay, appPreferences.showCentsEnabled) { weekStartDay, showCents -> weekStartDay to showCents },
-    ) { transactions, accounts, splitIds, categories, (weekStartDay, showCentsEnabled) ->
-        buildState(transactions, accounts.size, splitIds, categories, weekStartDay, showCentsEnabled, accounts)
+        vandaagPrefs,
+    ) { transactions, accounts, splitIds, categories, prefs ->
+        buildState(transactions, accounts.size, splitIds, categories, prefs.weekStartDay, prefs.showCents, accounts, prefs)
     }.combine(appPreferences.bufferTargetMonths) { state, targetMonths ->
         val available = state.bufferAvailable
         state.copy(
@@ -143,11 +177,35 @@ class VandaagViewModel @Inject constructor(
         weekStartDay: WeekStartDay,
         showCentsEnabled: Boolean,
         accounts: List<com.financio.core.model.Account>,
+        prefs: VandaagPrefs,
     ): VandaagUiState {
         val today = LocalDate.now()
         // Transfers between own accounts are neither spending nor income; only the balance looks at all rows.
         val transactions = allTransactions.filter { !it.isTransfer }
-        val subscriptions = SubscriptionDetector.detect(transactions)
+        // The same view of vaste lasten as the Vaste lasten screen: removed ones gone, corrected amounts applied, hand-added ones included.
+        val uncertainByName = SubscriptionDetector.detectUncertain(transactions).associateBy { it.counterpartyName }
+        val manualFixed = FixedCosts.applyManualOverrides(
+            prefs.confirmedSubscriptions
+                .filter { it !in prefs.dismissedSubscriptions }
+                .mapNotNull { name -> uncertainByName[name] ?: SubscriptionDetector.manualSummary(name, transactions) },
+            prefs.fixedCostOverrides,
+        )
+        val subscriptions = FixedCosts.visible(
+            FixedCosts.applyOverrides(SubscriptionDetector.detect(transactions), prefs.fixedCostOverrides),
+            prefs.dismissedSubscriptions,
+        )
+        val ownAccountHits = OwnAccountTransfers.findByIban(allTransactions, accounts)
+        val ownAccountHitIds = ownAccountHits.map { it.id }.toSet()
+        val pairSuggestions = OwnAccountTransfers.suggestPairs(allTransactions, accounts)
+            .filter { it.outgoing.id !in ownAccountHitIds && it.incoming.id !in ownAccountHitIds }
+        val openPairs = pairSuggestions.filter { it.outgoing.id !in prefs.dismissedTransferSuggestions && it.incoming.id !in prefs.dismissedTransferSuggestions }
+        val openHits = ownAccountHits.filter { it.id !in prefs.dismissedTransferSuggestions }
+        val transferSuggestions = TransferSuggestionSummary(
+            sureCount = openHits.size + openPairs.count { it.confidence == PairConfidence.HIGH },
+            unsureCount = openPairs.count { it.confidence != PairConfidence.HIGH },
+            sureTransactionIds = (openHits.map { it.id } + openPairs.filter { it.confidence == PairConfidence.HIGH }.flatMap { listOf(it.outgoing.id, it.incoming.id) }).distinct(),
+            allTransactionIds = (openHits.map { it.id } + openPairs.flatMap { listOf(it.outgoing.id, it.incoming.id) }).distinct(),
+        ).takeIf { it.sureCount + it.unsureCount > 0 }
 
         // Uncategorized excludes split transactions - a split transaction's own categoryId is
         // null by design (see TransactionDao.setSplits), but it's not "needs a category", it
@@ -180,7 +238,8 @@ class VandaagViewModel @Inject constructor(
         return VandaagUiState(
             loaded = true,
             bufferAvailable = bufferAvailable,
-            fixedCostsPerMonth = com.financio.core.usecase.EmergencyBuffer.monthlyFixedCosts(subscriptions),
+            fixedCostsPerMonth = FixedCosts.monthlyTotal(subscriptions, manualFixed),
+            transferSuggestions = transferSuggestions,
             safeToSpend = safeToSpendFor(allTransactions, accountCount, singleAccountSelected = false),
             forecast = forecastFor(allTransactions, transactions, accountCount, today, subscriptions),
             uncategorizedCount = uncategorizedCount,
@@ -221,6 +280,18 @@ class VandaagViewModel @Inject constructor(
             val average = sameCounterparty.map { kotlin.math.abs(it.amount.cents) }.average().takeIf { !it.isNaN() } ?: 0.0
             UnusualItem(t, average.toLong(), if (average > 0) kotlin.math.abs(t.amount.cents) / average else 0.0)
         }
+    }
+
+    /** One tap: marks everything the bank itself identifies as an own-account transfer. */
+    fun confirmSureTransfers() {
+        val ids = uiState.value.transferSuggestions?.sureTransactionIds.orEmpty()
+        viewModelScope.launch { ids.forEach { transactionRepository.setTransfer(it, true) } }
+    }
+
+    /** "Niet nu" - hides what is currently suggested; new suggestions after a later import still show. */
+    fun dismissTransferSuggestions() {
+        val ids = uiState.value.transferSuggestions?.allTransactionIds.orEmpty()
+        appPreferences.dismissTransferSuggestions(ids)
     }
 
     fun setBufferTargetMonths(months: Int) = appPreferences.setBufferTargetMonths(months)

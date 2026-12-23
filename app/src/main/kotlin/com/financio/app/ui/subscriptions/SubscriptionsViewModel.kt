@@ -6,6 +6,7 @@ import com.financio.app.data.local.AppPreferences
 import com.financio.core.model.Money
 import com.financio.core.repository.TransactionRepository
 import com.financio.core.usecase.DetectedSubscription
+import com.financio.core.usecase.FixedCosts
 import com.financio.core.usecase.SubscriptionDetector
 import com.financio.core.usecase.UncertainSubscription
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,6 +34,10 @@ data class SubscriptionsUiState(
     val manuallyConfirmed: List<UncertainSubscription> = emptyList(),
     /** Every debit counterparty not already shown above (confirmed, twijfelgeval, or manually added) or dismissed - the "vaste last toevoegen" picker's candidate list. */
     val addableNames: List<String> = emptyList(),
+    /** Names whose amount the user corrected by hand - the edit dialog offers "terug naar automatisch" for these. */
+    val overriddenNames: Set<String> = emptySet(),
+    /** What all vaste lasten together cost per month - the figure the noodbuffer uses. */
+    val monthlyTotal: Money = Money.ZERO,
 )
 
 /**
@@ -53,7 +58,8 @@ class SubscriptionsViewModel @Inject constructor(
         transactionRepository.observeSpendingTransactions(),
         appPreferences.confirmedSubscriptionNames,
         appPreferences.dismissedSubscriptionNames,
-    ) { transactions, confirmedNames, dismissedNames ->
+        appPreferences.fixedCostOverrides,
+    ) { transactions, confirmedNames, dismissedNames, overrides ->
         val today = LocalDate.now()
         val endOfMonth = today.withDayOfMonth(today.lengthOfMonth())
 
@@ -61,7 +67,7 @@ class SubscriptionsViewModel @Inject constructor(
         // it on every recompute - dismissedSubscriptionNames used to only ever get checked against
         // the uncertain (twijfelgeval) list, never the auto-detected one, so "verwijderen" on an
         // already-confirmed subscription had no effect at all.
-        val confirmed = SubscriptionDetector.detect(transactions)
+        val confirmed = FixedCosts.applyOverrides(SubscriptionDetector.detect(transactions), overrides)
             .filter { it.counterpartyName !in dismissedNames }
             .sortedBy { it.estimatedNextDate }
         val (due, later) = confirmed.partition { !it.estimatedNextDate.isAfter(endOfMonth) }
@@ -72,7 +78,10 @@ class SubscriptionsViewModel @Inject constructor(
         // uncertainByName[name] is null for a name confirmed straight from addableNames rather
         // than from a twijfelgeval suggestion - manualSummary() covers that case from the raw
         // transactions instead, so a fully manual addition doesn't just silently vanish.
-        val manuallyConfirmed = confirmedNames.mapNotNull { name -> uncertainByName[name] ?: SubscriptionDetector.manualSummary(name, transactions) }
+        val manuallyConfirmed = FixedCosts.applyManualOverrides(
+            confirmedNames.mapNotNull { name -> uncertainByName[name] ?: SubscriptionDetector.manualSummary(name, transactions) },
+            overrides,
+        )
 
         val shownNames = (confirmed.map { it.counterpartyName } + uncertain.map { it.counterpartyName } + manuallyConfirmed.map { it.counterpartyName }).toSet()
         val addableNames = transactions.filter { it.amount.cents < 0 }.map { it.counterpartyName }.distinct().filter { it !in shownNames }.sorted()
@@ -86,11 +95,18 @@ class SubscriptionsViewModel @Inject constructor(
             uncertain = uncertain,
             manuallyConfirmed = manuallyConfirmed,
             addableNames = addableNames,
+            overriddenNames = overrides.keys,
+            monthlyTotal = FixedCosts.monthlyTotal(confirmed, manuallyConfirmed),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SubscriptionsUiState())
 
     fun confirm(counterpartyName: String) {
         appPreferences.confirmSubscription(counterpartyName)
+    }
+
+    /** Corrects what [counterpartyName] costs per billing; null goes back to the detected amount. */
+    fun setAmount(counterpartyName: String, cents: Long?) {
+        appPreferences.setFixedCostOverride(counterpartyName, cents)
     }
 
     fun dismiss(counterpartyName: String) {

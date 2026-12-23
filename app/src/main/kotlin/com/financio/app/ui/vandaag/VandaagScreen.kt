@@ -66,6 +66,7 @@ fun VandaagScreen(
     onCategorizeClick: () -> Unit,
     onImportClick: () -> Unit,
     onOpenDetail: (Long) -> Unit,
+    onTransfersClick: () -> Unit,
     onOpenSavedFilter: (Long) -> Unit,
     onCategoryClick: (Long) -> Unit,
     viewModel: VandaagViewModel = hiltViewModel(),
@@ -75,6 +76,16 @@ fun VandaagScreen(
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         item { Header(state.mostRecentTransactionDate, state.dataIsStale, onImportClick) }
+        state.transferSuggestions?.let { suggestions ->
+            item {
+                TransferSuggestionCard(
+                    suggestions,
+                    onConfirm = viewModel::confirmSureTransfers,
+                    onReview = onTransfersClick,
+                    onDismiss = viewModel::dismissTransferSuggestions,
+                )
+            }
+        }
         items(state.unusualTransactions) { item ->
             UnusualCard(item, state.showCentsEnabled, onOpen = { onOpenDetail(item.transaction.id) }, onDismiss = { viewModel.dismissUnusual(item.transaction.id) })
         }
@@ -681,6 +692,46 @@ private fun SpikeCard(spike: com.financio.core.usecase.CategorySpike, showCents:
             modifier = Modifier.padding(top = 10.dp),
         )
         Text("Bekijk in Inzicht →", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.onAmberSoft, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** After an import: transfers between your own accounts - confirm the certain ones with one tap, or look at the rest. */
+@Composable
+private fun TransferSuggestionCard(suggestions: TransferSuggestionSummary, onConfirm: () -> Unit, onReview: () -> Unit, onDismiss: () -> Unit) {
+    val colors = LocalFinancioColors.current
+    val total = suggestions.sureCount + suggestions.unsureCount
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(colors.amberSoft)
+            .padding(16.dp),
+    ) {
+        Text("OVERBOEKINGEN", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = colors.onAmberSoft)
+        Text(
+            if (total == 1) "1 mogelijke overboeking tussen je eigen rekeningen" else "$total mogelijke overboekingen tussen je eigen rekeningen",
+            fontWeight = FontWeight.ExtraBold,
+            color = colors.onAmberSoft,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        Text(
+            when {
+                suggestions.sureCount > 0 && suggestions.unsureCount > 0 -> "${suggestions.sureCount} zeker (de bank noemt je eigen rekening), ${suggestions.unsureCount} om even na te kijken. Overboekingen tellen niet mee als uitgave."
+                suggestions.sureCount > 0 -> "De bank noemt je eigen rekening. Overboekingen tellen niet mee als uitgave."
+                else -> "Een bedrag gaat van de ene rekening af en komt op de andere binnen. Kijk even of het klopt."
+            },
+            fontSize = 13.sp,
+            color = colors.onAmberSoft,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            if (suggestions.sureCount > 0) {
+                Text("Bevestig ${suggestions.sureCount} zekere", fontWeight = FontWeight.Bold, color = colors.onAmberSoft, modifier = Modifier.clickable(onClick = onConfirm))
+            }
+            Text("Bekijk", fontWeight = FontWeight.Bold, color = colors.onAmberSoft, modifier = Modifier.clickable(onClick = onReview))
+            Text("Niet nu", fontWeight = FontWeight.Bold, color = colors.onAmberSoft, modifier = Modifier.clickable(onClick = onDismiss))
+        }
     }
 }
 

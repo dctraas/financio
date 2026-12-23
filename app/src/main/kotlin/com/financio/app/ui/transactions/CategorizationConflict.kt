@@ -27,4 +27,9 @@ data class CategorizationConflict(
  * blindly bulk-applying to every same-counterparty transaction would defeat the whole point of
  * scoping the new rule down in the first place.
  */
-data class AppliedCategorization(val transaction: Transaction, val categoryId: Long)
+data class AppliedCategorization(
+    val transaction: Transaction,
+    val categoryId: Long,
+    /** What the rule that was just learned would do to the rest of the history (see RuleTester); null where the screen does not offer that preview. */
+    val preview: com.financio.core.usecase.RuleTester.Result? = null,
+)

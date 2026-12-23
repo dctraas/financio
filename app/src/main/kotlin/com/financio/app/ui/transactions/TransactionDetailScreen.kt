@@ -129,8 +129,30 @@ fun TransactionDetailScreen(
     // whole point of scoping the new rule down in the first place (see AppliedCategorization).
     LaunchedEffect(state.appliedCategorization) {
         val applied = state.appliedCategorization ?: return@LaunchedEffect
-        if (state.otherTransactionsWithSameCounterparty > 0) {
-            bulkApplyPrompt = DetailBulkApplyPrompt(applied.transaction.counterpartyName, applied.categoryId, state.otherTransactionsWithSameCounterparty)
+        val preview = applied.preview
+        if (preview != null && preview.changes.isNotEmpty()) {
+            bulkApplyPrompt = DetailBulkApplyPrompt(
+                counterpartyName = applied.transaction.counterpartyName,
+                categoryId = applied.categoryId,
+                categoryName = state.categories.firstOrNull { it.id == applied.categoryId }?.name.orEmpty(),
+                changeIds = preview.changes.map { it.transaction.id },
+                fromUncategorized = preview.fromUncategorized,
+                fromOtherCategory = preview.fromOtherCategory,
+                alreadyCorrect = preview.alreadyCorrect,
+                shadowed = preview.shadowed,
+            )
+        } else if (preview == null && state.otherTransactionsWithSameCounterparty > 0) {
+            bulkApplyPrompt = DetailBulkApplyPrompt(
+                counterpartyName = applied.transaction.counterpartyName,
+                categoryId = applied.categoryId,
+                categoryName = "",
+                changeIds = emptyList(),
+                fromUncategorized = 0,
+                fromOtherCategory = 0,
+                alreadyCorrect = 0,
+                shadowed = 0,
+                fallbackCount = state.otherTransactionsWithSameCounterparty,
+            )
         }
         viewModel.consumeAppliedCategorization()
     }
@@ -150,7 +172,8 @@ fun TransactionDetailScreen(
         DetailBulkApplyDialog(
             prompt = prompt,
             onConfirm = {
-                viewModel.applyCategoryToCounterparty(prompt.categoryId)
+                if (prompt.changeIds.isNotEmpty()) viewModel.applyRuleChanges(prompt.changeIds, prompt.categoryId)
+                else viewModel.applyCategoryToCounterparty(prompt.categoryId)
                 bulkApplyPrompt = null
             },
             onDismiss = { bulkApplyPrompt = null },
@@ -202,7 +225,19 @@ fun TransactionDetailScreen(
 // private BulkApplyPrompt/BulkApplyDialog: a top-level `private` class is only source-scoped to
 // its file, not a separate JVM namespace, so two same-named top-level classes in the same package
 // are a hard "Redeclaration" compile error, not two coexisting privates.
-private data class DetailBulkApplyPrompt(val counterpartyName: String, val categoryId: Long, val otherCount: Int)
+private data class DetailBulkApplyPrompt(
+    val counterpartyName: String,
+    val categoryId: Long,
+    val categoryName: String,
+    /** The transactions the rule would move - exactly what "Toepassen" changes. */
+    val changeIds: List<Long>,
+    val fromUncategorized: Int,
+    val fromOtherCategory: Int,
+    val alreadyCorrect: Int,
+    val shadowed: Int,
+    /** Only for the old same-counterparty count, when no rule preview was available. */
+    val fallbackCount: Int = 0,
+)
 
 @Composable
 private fun DetailBulkApplyDialog(prompt: DetailBulkApplyPrompt, onConfirm: () -> Unit, onDismiss: () -> Unit) {
@@ -210,12 +245,28 @@ private fun DetailBulkApplyDialog(prompt: DetailBulkApplyPrompt, onConfirm: () -
         onDismissRequest = onDismiss,
         title = { Text("Ook toepassen op de rest?") },
         text = {
-            Text(
-                "${prompt.otherCount} andere transacties van '${prompt.counterpartyName}' krijgen dan " +
-                    "dezelfde categorie.",
-            )
+            if (prompt.changeIds.isEmpty()) {
+                Text("${prompt.fallbackCount} andere transacties van '${prompt.counterpartyName}' krijgen dan dezelfde categorie.")
+            } else {
+                Column {
+                    Text("Ik heb een regel gemaakt: '${prompt.counterpartyName}' → ${prompt.categoryName}. Zo werkt die op je historie:")
+                    Text(
+                        buildString {
+                            append("• ${prompt.changeIds.size} transacties veranderen")
+                            val parts = buildList {
+                                if (prompt.fromUncategorized > 0) add("${prompt.fromUncategorized} zonder categorie")
+                                if (prompt.fromOtherCategory > 0) add("${prompt.fromOtherCategory} uit een andere categorie")
+                            }
+                            if (parts.isNotEmpty()) append(" (${parts.joinToString(", ")})")
+                            if (prompt.alreadyCorrect > 0) append("\n• ${prompt.alreadyCorrect} staan al goed")
+                            if (prompt.shadowed > 0) append("\n• ${prompt.shadowed} blijven staan door een andere regel met voorrang")
+                        },
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Toepassen") } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(if (prompt.changeIds.isEmpty()) "Toepassen" else "Pas ${prompt.changeIds.size} toe") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Nee, alleen deze") } },
     )
 }

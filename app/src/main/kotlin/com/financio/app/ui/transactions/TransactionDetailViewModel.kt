@@ -15,6 +15,7 @@ import com.financio.core.model.TransactionSplit
 import com.financio.core.repository.AccountRepository
 import com.financio.core.repository.CategoryRepository
 import com.financio.core.repository.TransactionRepository
+import com.financio.core.usecase.RuleTester
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -146,9 +147,26 @@ class TransactionDetailViewModel @Inject constructor(
     private suspend fun applySetCategory(transaction: Transaction, categoryId: Long) {
         val previousSpent = budgetThresholdNotifier.currentSpent(categoryId)
         transactionRepository.updateCategory(transactionId, categoryId)
-        categoryRepository.addRule(LearnedRule.from(categoryId, transaction.counterpartyName))
+        val learned = LearnedRule.from(categoryId, transaction.counterpartyName)
+        categoryRepository.addRule(learned)
         budgetThresholdNotifier.checkAndNotify(categoryId, previousSpent)
-        appliedCategorization.value = AppliedCategorization(transaction, categoryId)
+        // "Regel testen op historie" for the rule just learned: which other transactions it would really move.
+        val preview = RuleTester.test(
+            draft = learned,
+            existingRules = categoryRepository.observeRules().first(),
+            transactions = transactionRepository.observeAllTransactions().first().filter { it.id != transaction.id && !it.isTransfer },
+            splitTransactionIds = transactionRepository.observeSplitTransactionIds().first(),
+        )
+        appliedCategorization.value = AppliedCategorization(transaction, categoryId, preview)
+    }
+
+    /** Applies the learned rule to exactly the transactions the preview listed - and nothing else. */
+    fun applyRuleChanges(transactionIds: List<Long>, categoryId: Long) {
+        viewModelScope.launch {
+            val previousSpent = budgetThresholdNotifier.currentSpent(categoryId)
+            transactionIds.forEach { transactionRepository.updateCategory(it, categoryId) }
+            budgetThresholdNotifier.checkAndNotify(categoryId, previousSpent)
+        }
     }
 
     fun resolveConflictForAll() {

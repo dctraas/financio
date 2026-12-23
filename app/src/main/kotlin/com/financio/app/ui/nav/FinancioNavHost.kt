@@ -185,6 +185,7 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG, openImportRequest: Bo
                     onCategoryClick = { categoryId -> navController.navigate("charts?categoryId=$categoryId") { launchSingleTop = true } },
                     onImportClick = { navController.navigate(Destination.Import.route) },
                     onOpenDetail = { transactionId -> navController.navigate("transaction/$transactionId") },
+                    onTransfersClick = { navController.navigate(Destination.Transfers.route) },
                     // Deliberately not popUpTo/saveState/restoreState like the bottom-tab switch
                     // above: restoring a previously saved Transacties back stack entry would keep
                     // its old filter and silently ignore the new filterId this chip is meant to

@@ -70,6 +70,7 @@ fun SubscriptionsScreen(onBackClick: () -> Unit, viewModel: SubscriptionsViewMod
     val state by viewModel.uiState.collectAsState()
     var showCalendar by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<AmountEdit?>(null) }
 
     Scaffold { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -111,21 +112,27 @@ fun SubscriptionsScreen(onBackClick: () -> Unit, viewModel: SubscriptionsViewMod
                     item { SectionLabel("KOMT NOG") }
                     itemsIndexed(state.dueThisMonth) { index, subscription ->
                         if (index > 0) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        TimelineRow(subscription, onDismiss = { viewModel.dismiss(subscription.counterpartyName) })
+                        Box(Modifier.clickable { editing = AmountEdit(subscription.counterpartyName, kotlin.math.abs(subscription.averageAmount.cents)) }) {
+                            TimelineRow(subscription, onDismiss = { viewModel.dismiss(subscription.counterpartyName) })
+                        }
                     }
                 }
 
                 if (state.upcomingLater.isNotEmpty()) {
                     item { SectionLabel("LATER DIT JAAR", topPadding = 24.dp) }
                     items(state.upcomingLater, key = { "later-${it.counterpartyName}" }) { subscription ->
-                        LaterRow(subscription, onDismiss = { viewModel.dismiss(subscription.counterpartyName) })
+                        Box(Modifier.clickable { editing = AmountEdit(subscription.counterpartyName, kotlin.math.abs(subscription.averageAmount.cents)) }) {
+                            LaterRow(subscription, onDismiss = { viewModel.dismiss(subscription.counterpartyName) })
+                        }
                     }
                 }
 
                 if (state.manuallyConfirmed.isNotEmpty()) {
                     item { SectionLabel("HANDMATIG BEVESTIGD", topPadding = 24.dp) }
                     items(state.manuallyConfirmed, key = { "manual-${it.counterpartyName}" }) { candidate ->
-                        ManuallyConfirmedRow(candidate, onDismiss = { viewModel.dismiss(candidate.counterpartyName) })
+                        Box(Modifier.clickable { editing = AmountEdit(candidate.counterpartyName, kotlin.math.abs(candidate.lastAmount.cents)) }) {
+                            ManuallyConfirmedRow(candidate, onDismiss = { viewModel.dismiss(candidate.counterpartyName) })
+                        }
                     }
                 }
 
@@ -147,6 +154,16 @@ fun SubscriptionsScreen(onBackClick: () -> Unit, viewModel: SubscriptionsViewMod
         }
     }
 
+    editing?.let { edit ->
+        EditAmountDialog(
+            edit = edit,
+            isOverridden = edit.name in state.overriddenNames,
+            onSave = { cents -> viewModel.setAmount(edit.name, cents); editing = null },
+            onReset = { viewModel.setAmount(edit.name, null); editing = null },
+            onDismiss = { editing = null },
+        )
+    }
+
     if (showAddDialog) {
         AddSubscriptionDialog(
             candidates = state.addableNames,
@@ -154,6 +171,42 @@ fun SubscriptionsScreen(onBackClick: () -> Unit, viewModel: SubscriptionsViewMod
             onPick = { name -> viewModel.confirm(name); showAddDialog = false },
         )
     }
+}
+
+private data class AmountEdit(val name: String, val currentCents: Long)
+
+/** Corrects what one vaste last costs per billing - for a yearly cost that is the whole year's charge. */
+@Composable
+private fun EditAmountDialog(edit: AmountEdit, isOverridden: Boolean, onSave: (Long) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit) {
+    var text by remember(edit) { mutableStateOf(String.format(Locale("nl"), "%.2f", edit.currentCents / 100.0)) }
+    val cents = com.financio.app.ui.common.parseEuroToCents(text)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(edit.name) },
+        text = {
+            Column {
+                Text("Bedrag per afschrijving", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    singleLine = true,
+                    prefix = { Text("€ ") },
+                    isError = cents == null || cents <= 0,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                if (isOverridden) {
+                    Text(
+                        "Terug naar automatisch",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 12.dp).clickable(onClick = onReset),
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(enabled = cents != null && cents > 0, onClick = { onSave(cents!!) }) { Text("Opslaan") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuleren") } },
+    )
 }
 
 /** "← Vaste lasten" — the redesign's plain header convention (see ImportTopBar/CategorizeGameHeader). */
@@ -204,6 +257,14 @@ private fun VasteLastenHero(state: SubscriptionsUiState, showCalendar: Boolean, 
         if (totalThisMonth > 0) {
             Text(
                 "${state.alreadyBilledThisMonthCount} van $totalThisMonth afschrijvingen zijn al geweest",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        if (state.monthlyTotal.cents > 0) {
+            Text(
+                "Samen ${state.monthlyTotal.toDisplayString()} per maand · tik op een rij om het bedrag aan te passen",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
