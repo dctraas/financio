@@ -24,7 +24,15 @@ data class Account(
      * backfilling a pre-existing account's first import after upgrading.
      */
     val importIdentifier: String? = null,
+    /** "Privé", "Gezamenlijk" or "Zakelijk" - Rekeningen lists accounts under these headings, each with its own subtotal. Added in schema v10. */
+    val group: AccountGroup = AccountGroup.PRIVE,
 )
+
+enum class AccountGroup(val label: String) {
+    PRIVE("Privé"),
+    GEZAMENLIJK("Gezamenlijk"),
+    ZAKELIJK("Zakelijk"),
+}
 
 data class Category(
     val id: Long = 0,
@@ -33,6 +41,10 @@ data class Category(
     val parentId: Long? = null,
     /** Hidden from every category picker (categorizing, filters to pick from) without deleting it - transactions already in it keep it. */
     val hidden: Boolean = false,
+    /** Key of one of the icons the category picker offers (see the app's CategoryIcons), or null for the default glyph. Added in schema v10. */
+    val icon: String? = null,
+    /** True once the user picked [colorHex] themselves - until then the category keeps its built-in identity color. Added in schema v10. */
+    val colorCustom: Boolean = false,
 )
 
 enum class MatchType { COUNTERPARTY_EXACT, KEYWORD }
@@ -44,4 +56,10 @@ data class CategoryRule(
     val matchType: MatchType,
     val pattern: String,
     val priority: Int,
-)
+    /** Optional amount window on the transaction's absolute amount (cents): the rule only fires when the amount is at least this. Added in schema v10. */
+    val minAmountCents: Long? = null,
+    /** ...and at most this. Both null = any amount, like every rule before v10. */
+    val maxAmountCents: Long? = null,
+) {
+    val hasAmountWindow: Boolean get() = minAmountCents != null || maxAmountCents != null
+}

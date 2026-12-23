@@ -24,7 +24,7 @@ object RuleImport {
     )
 
     fun plan(rules: List<RuleExport>, categoryIdsByName: Map<String, Long>, existing: List<CategoryRule>): Plan {
-        val existingKeys = existing.map { RuleKey(it.categoryId, it.matchType, it.pattern) }.toSet()
+        val existingKeys = existing.map { RuleKey(it.categoryId, it.matchType, it.pattern, it.minAmountCents, it.maxAmountCents) }.toSet()
         var unresolved = 0
         var duplicate = 0
         val toCreate = mutableListOf<CategoryRule>()
@@ -36,16 +36,19 @@ object RuleImport {
                 unresolved++
                 continue
             }
-            val key = RuleKey(categoryId, matchType, rule.pattern)
+            val key = RuleKey(categoryId, matchType, rule.pattern, rule.minAmountCents, rule.maxAmountCents)
             if (key in existingKeys) {
                 duplicate++
                 continue
             }
-            toCreate += CategoryRule(categoryId = categoryId, matchType = matchType, pattern = rule.pattern, priority = rule.priority)
+            toCreate += CategoryRule(
+                categoryId = categoryId, matchType = matchType, pattern = rule.pattern, priority = rule.priority,
+                minAmountCents = rule.minAmountCents, maxAmountCents = rule.maxAmountCents,
+            )
         }
 
         return Plan(toCreate = toCreate, skippedUnresolvedCategory = unresolved, skippedDuplicate = duplicate)
     }
 
-    private data class RuleKey(val categoryId: Long, val matchType: MatchType, val pattern: String)
+    private data class RuleKey(val categoryId: Long, val matchType: MatchType, val pattern: String, val min: Long?, val max: Long?)
 }

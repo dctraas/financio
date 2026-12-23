@@ -24,7 +24,7 @@ object BackupSerializer {
     }
 
     fun exportCategories(categories: List<Category>): String =
-        encode(BackupBundle(categories = categories.map { it.toExport() }))
+        encode(BackupBundle(categories = categories.toCategoryExports()))
 
     fun exportRules(rules: List<CategoryRule>, categoriesById: Map<Long, Category>): String =
         encode(BackupBundle(rules = rules.toRuleExports(categoriesById)))
@@ -49,7 +49,7 @@ object BackupSerializer {
         val ibanByAccountId = accounts.associate { it.id to it.ibanMasked }
         return encode(
             BackupBundle(
-                categories = categories.map { it.toExport() },
+                categories = categories.toCategoryExports(),
                 rules = rules.toRuleExports(categoriesById),
                 accounts = accounts.map { it.toExport() },
                 transactions = transactions.toTransactionExports(ibanByAccountId, categoriesById, splitsByTransactionId),
@@ -65,7 +65,18 @@ object BackupSerializer {
 
     private fun encode(bundle: BackupBundle): String = json.encodeToString(BackupBundle.serializer(), bundle)
 
-    private fun Category.toExport() = CategoryExport(name = name, colorHex = colorHex)
+    private fun List<Category>.toCategoryExports(): List<CategoryExport> {
+        val byId = associateBy { it.id }
+        return map { it.toExport(parentName = it.parentId?.let { id -> byId[id]?.name }) }
+    }
+
+    private fun Category.toExport(parentName: String? = null) = CategoryExport(
+        name = name,
+        colorHex = colorHex,
+        parentName = parentName,
+        icon = icon,
+        colorCustom = colorCustom,
+    )
 
     private fun Debt.toExport() = DebtExport(
         name = name,
@@ -78,6 +89,8 @@ object BackupSerializer {
         targetPayoffDate = targetPayoffDate?.toString(),
         notes = notes,
         archived = archived,
+        monthlyPaymentCents = monthlyPayment?.cents,
+        isMortgage = isMortgage,
     )
 
     private fun Account.toExport() = AccountExport(
@@ -87,13 +100,21 @@ object BackupSerializer {
         hidden = hidden,
         excludedFromTotal = excludedFromTotal,
         manualBalanceCents = manualBalance?.cents,
+        group = group.name,
     )
 
     /** Rules whose category was deleted between loading and exporting (id no longer in [categoriesById]) are silently dropped: they're orphaned either way. */
     private fun List<CategoryRule>.toRuleExports(categoriesById: Map<Long, Category>): List<RuleExport> =
         mapNotNull { rule ->
             categoriesById[rule.categoryId]?.let { category ->
-                RuleExport(categoryName = category.name, matchType = rule.matchType.name, pattern = rule.pattern, priority = rule.priority)
+                RuleExport(
+                    categoryName = category.name,
+                    matchType = rule.matchType.name,
+                    pattern = rule.pattern,
+                    priority = rule.priority,
+                    minAmountCents = rule.minAmountCents,
+                    maxAmountCents = rule.maxAmountCents,
+                )
             }
         }
 

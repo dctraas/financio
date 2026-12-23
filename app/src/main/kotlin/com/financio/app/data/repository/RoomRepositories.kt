@@ -153,7 +153,8 @@ class RoomCategoryRepository @Inject constructor(
      */
     override suspend fun addRule(rule: CategoryRule) {
         val normalizedPattern = rule.pattern.trim().lowercase()
-        if (ruleDao.findEquivalent(normalizedPattern, rule.matchType.name, rule.categoryId) != null) return
+        // A rule with an amount window is its own rule ("Albert Heijn tussen € 40 en € 60"), never a duplicate of the plain one.
+        if (!rule.hasAmountWindow && ruleDao.findEquivalent(normalizedPattern, rule.matchType.name, rule.categoryId) != null) return
         ruleDao.insert(rule.toRuleEntity())
     }
 
@@ -161,8 +162,8 @@ class RoomCategoryRepository @Inject constructor(
         ruleDao.insertAll(rules.map { it.toRuleEntity() })
     }
 
-    override suspend fun updateRule(ruleId: Long, categoryId: Long, matchType: MatchType, pattern: String) {
-        ruleDao.update(ruleId, categoryId, matchType.name, pattern)
+    override suspend fun updateRule(ruleId: Long, categoryId: Long, matchType: MatchType, pattern: String, minAmountCents: Long?, maxAmountCents: Long?) {
+        ruleDao.update(ruleId, categoryId, matchType.name, pattern, minAmountCents, maxAmountCents)
     }
 
     override suspend fun addCategory(name: String, colorHex: String): Long =
@@ -178,6 +179,14 @@ class RoomCategoryRepository @Inject constructor(
 
     override suspend fun setCategoryColor(categoryId: Long, colorHex: String) {
         categoryDao.setColor(categoryId, colorHex)
+    }
+
+    override suspend fun setCategoryIcon(categoryId: Long, icon: String?) {
+        categoryDao.setIcon(categoryId, icon)
+    }
+
+    override suspend fun setCategoryParent(categoryId: Long, parentId: Long?) {
+        categoryDao.setParent(categoryId, parentId)
     }
 
     override suspend fun deleteCategory(categoryId: Long) {
@@ -198,6 +207,8 @@ class RoomCategoryRepository @Inject constructor(
         matchType = matchType.name,
         pattern = pattern,
         priority = priority,
+        minAmountCents = minAmountCents,
+        maxAmountCents = maxAmountCents,
     )
 }
 
@@ -269,6 +280,10 @@ class RoomAccountRepository @Inject constructor(
 
     override suspend fun setManualBalance(accountId: Long, balance: Money?) {
         dao.setManualBalance(accountId, balance?.cents)
+    }
+
+    override suspend fun setAccountGroup(accountId: Long, group: com.financio.core.model.AccountGroup) {
+        dao.setGroup(accountId, group.ordinal)
     }
 }
 
@@ -359,5 +374,13 @@ class RoomDebtRepository @Inject constructor(
 
     override suspend fun deleteDebt(debtId: Long) {
         dao.delete(debtId)
+    }
+
+    override suspend fun setMortgage(debtId: Long, isMortgage: Boolean, monthlyPayment: Money?) {
+        dao.setMortgage(debtId, isMortgage, monthlyPayment?.cents)
+    }
+
+    override suspend fun setCurrentBalance(debtId: Long, balance: Money) {
+        dao.setCurrentBalance(debtId, balance.cents)
     }
 }

@@ -17,7 +17,7 @@ class RuleMatcher(private val rules: List<CategoryRule>) {
     fun categorize(transaction: ParsedTransaction): Long? = matchingRule(transaction)?.categoryId
 
     fun matchingRule(transaction: ParsedTransaction): CategoryRule? =
-        sortedRules.firstOrNull { rule -> matches(rule, transaction.counterpartyIban, transaction.counterpartyName, transaction.description) }
+        sortedRules.firstOrNull { rule -> matches(rule, transaction.counterpartyIban, transaction.counterpartyName, transaction.description, transaction.amount.cents) }
 
     /**
      * Same lookup, for an already-persisted transaction — the transaction detail screen shows
@@ -25,10 +25,23 @@ class RuleMatcher(private val rules: List<CategoryRule>) {
      * rather than only being explainable at import time.
      */
     fun matchingRule(transaction: Transaction): CategoryRule? =
-        sortedRules.firstOrNull { rule -> matches(rule, transaction.counterpartyIban, transaction.counterpartyName, transaction.description) }
+        sortedRules.firstOrNull { rule -> matches(rule, transaction.counterpartyIban, transaction.counterpartyName, transaction.description, transaction.amount.cents) }
 
-    private fun matches(rule: CategoryRule, counterpartyIban: String?, counterpartyName: String, description: String): Boolean = when (rule.matchType) {
-        MatchType.COUNTERPARTY_EXACT -> counterpartyIban?.equals(rule.pattern, ignoreCase = true) == true
-        MatchType.KEYWORD -> "$counterpartyName $description".contains(rule.pattern, ignoreCase = true)
+    companion object {
+        /** The one definition of "does this rule fire on this transaction": pattern first, then the optional amount window on the absolute amount. */
+        fun matches(rule: CategoryRule, counterpartyIban: String?, counterpartyName: String, description: String, amountCents: Long): Boolean {
+            val patternMatches = when (rule.matchType) {
+                MatchType.COUNTERPARTY_EXACT -> counterpartyIban?.equals(rule.pattern, ignoreCase = true) == true
+                MatchType.KEYWORD -> "$counterpartyName $description".contains(rule.pattern, ignoreCase = true)
+            }
+            if (!patternMatches) return false
+            val absolute = kotlin.math.abs(amountCents)
+            if (rule.minAmountCents != null && absolute < rule.minAmountCents) return false
+            if (rule.maxAmountCents != null && absolute > rule.maxAmountCents) return false
+            return true
+        }
+
+        fun matches(rule: CategoryRule, transaction: Transaction): Boolean =
+            matches(rule, transaction.counterpartyIban, transaction.counterpartyName, transaction.description, transaction.amount.cents)
     }
 }

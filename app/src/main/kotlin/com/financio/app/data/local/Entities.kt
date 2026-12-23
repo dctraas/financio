@@ -19,6 +19,8 @@ data class AccountEntity(
     @ColumnInfo(defaultValue = "NULL") val manualBalanceCents: Long? = null,
     /** See [com.financio.core.model.Account.importIdentifier]. Added in schema v6. */
     @ColumnInfo(defaultValue = "NULL") val importIdentifier: String? = null,
+    /** [com.financio.core.model.AccountGroup] ordinal (0 privé, 1 gezamenlijk, 2 zakelijk). Added in schema v10. */
+    @ColumnInfo(defaultValue = "0") val groupCode: Int = 0,
 )
 
 @Entity(tableName = "categories")
@@ -29,6 +31,10 @@ data class CategoryEntity(
     val parentId: Long? = null,
     /** Added in schema v9. */
     @ColumnInfo(defaultValue = "0") val hidden: Boolean = false,
+    /** Added in schema v10. */
+    @ColumnInfo(defaultValue = "NULL") val icon: String? = null,
+    /** Added in schema v10. */
+    @ColumnInfo(defaultValue = "0") val colorCustom: Boolean = false,
 )
 
 @Entity(
@@ -45,6 +51,10 @@ data class CategoryRuleEntity(
     val matchType: String,
     val pattern: String,
     val priority: Int,
+    /** Added in schema v10. */
+    @ColumnInfo(defaultValue = "NULL") val minAmountCents: Long? = null,
+    /** Added in schema v10. */
+    @ColumnInfo(defaultValue = "NULL") val maxAmountCents: Long? = null,
 )
 
 @Entity(
@@ -169,4 +179,8 @@ data class DebtEntity(
     val targetPayoffDate: String? = null,
     val notes: String? = null,
     val archived: Boolean = false,
+    /** Added in schema v10. */
+    @ColumnInfo(defaultValue = "NULL") val monthlyPaymentCents: Long? = null,
+    /** Added in schema v10. */
+    @ColumnInfo(defaultValue = "0") val isMortgage: Boolean = false,
 )

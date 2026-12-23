@@ -162,3 +162,16 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
         )
     }
 }
+
+/** v9 -> v10: category icon/own color and parent (parentId already existed), rule amount window, account groups, hypotheek fields on debts. All additive. */
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE accounts ADD COLUMN groupCode INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE categories ADD COLUMN icon TEXT DEFAULT NULL")
+        db.execSQL("ALTER TABLE categories ADD COLUMN colorCustom INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE category_rules ADD COLUMN minAmountCents INTEGER DEFAULT NULL")
+        db.execSQL("ALTER TABLE category_rules ADD COLUMN maxAmountCents INTEGER DEFAULT NULL")
+        db.execSQL("ALTER TABLE debts ADD COLUMN monthlyPaymentCents INTEGER DEFAULT NULL")
+        db.execSQL("ALTER TABLE debts ADD COLUMN isMortgage INTEGER NOT NULL DEFAULT 0")
+    }
+}

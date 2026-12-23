@@ -71,12 +71,26 @@ class BackupRestoreUseCase @Inject constructor(
             if (export.hidden) accountRepository.setAccountHidden(id, true)
             if (export.excludedFromTotal) accountRepository.setAccountExcludedFromTotal(id, true)
             export.manualBalanceCents?.let { accountRepository.setManualBalance(id, Money(it)) }
+            runCatching { com.financio.core.model.AccountGroup.valueOf(export.group) }.getOrNull()
+                ?.takeIf { it != com.financio.core.model.AccountGroup.PRIVE }
+                ?.let { accountRepository.setAccountGroup(id, it) }
         }
         val accountIdsByIban = accountRepository.observeAccounts().first().associate { it.ibanMasked to it.id }
 
         val categoryPlan = CategoryImport.plan(bundle.categories, categoryRepository.observeCategories().first())
-        categoryPlan.toCreate.forEach { categoryRepository.addCategory(it.name, it.colorHex) }
+        categoryPlan.toCreate.forEach { export ->
+            val id = categoryRepository.addCategory(export.name, export.colorHex)
+            if (export.colorCustom) categoryRepository.setCategoryColor(id, export.colorHex)
+            if (export.icon != null) categoryRepository.setCategoryIcon(id, export.icon)
+        }
         val categoryIdsByName = categoryRepository.observeCategories().first().associate { it.name to it.id }
+        // Parents are linked in a second pass: a child may come before its parent in the file.
+        categoryPlan.toCreate.forEach { export ->
+            val childId = categoryIdsByName[export.name] ?: return@forEach
+            val parentId = export.parentName?.let { categoryIdsByName[it] } ?: return@forEach
+            val all = categoryRepository.observeCategories().first()
+            if (com.financio.core.usecase.CategoryTree.canSetParent(childId, parentId, all)) categoryRepository.setCategoryParent(childId, parentId)
+        }
 
         val rulePlan = RuleImport.plan(bundle.rules, categoryIdsByName, categoryRepository.observeRules().first())
         categoryRepository.addRules(rulePlan.toCreate)
@@ -118,6 +132,9 @@ class BackupRestoreUseCase @Inject constructor(
             val alreadyPaid = export.principalCents - export.currentBalanceCents
             if (alreadyPaid > 0) debtRepository.recordPayment(id, Money(alreadyPaid))
             if (export.archived) debtRepository.setArchived(id, true)
+            if (export.isMortgage || export.monthlyPaymentCents != null) {
+                debtRepository.setMortgage(id, export.isMortgage, export.monthlyPaymentCents?.let { Money(it) })
+            }
         }
 
         val existingHashesByAccount = accountIdsByIban.values.associateWith { transactionRepository.existingDedupHashes(it) }

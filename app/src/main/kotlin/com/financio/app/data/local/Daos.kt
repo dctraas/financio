@@ -31,6 +31,9 @@ interface AccountDao {
 
     @Query("UPDATE accounts SET importIdentifier = :identifier WHERE id = :accountId")
     suspend fun setImportIdentifier(accountId: Long, identifier: String)
+
+    @Query("UPDATE accounts SET groupCode = :groupCode WHERE id = :accountId")
+    suspend fun setGroup(accountId: Long, groupCode: Int)
 }
 
 @Dao
@@ -58,8 +61,15 @@ interface CategoryDao {
     @Query("UPDATE categories SET name = :name WHERE id = :categoryId")
     suspend fun rename(categoryId: Long, name: String)
 
-    @Query("UPDATE categories SET colorHex = :colorHex WHERE id = :categoryId")
+    /** A color picked by hand is the user's own: [CategoryEntity.colorCustom] flips on with it. */
+    @Query("UPDATE categories SET colorHex = :colorHex, colorCustom = 1 WHERE id = :categoryId")
     suspend fun setColor(categoryId: Long, colorHex: String)
+
+    @Query("UPDATE categories SET icon = :icon WHERE id = :categoryId")
+    suspend fun setIcon(categoryId: Long, icon: String?)
+
+    @Query("UPDATE categories SET parentId = :parentId WHERE id = :categoryId")
+    suspend fun setParent(categoryId: Long, parentId: Long?)
 }
 
 @Dao
@@ -80,7 +90,7 @@ interface CategoryRuleDao {
      * category is a no-op the second time instead of a second near-identical row - see
      * [deleteDuplicates] for rows that already piled up before this check existed.
      */
-    @Query("SELECT * FROM category_rules WHERE LOWER(TRIM(pattern)) = :normalizedPattern AND matchType = :matchType AND categoryId = :categoryId LIMIT 1")
+    @Query("SELECT * FROM category_rules WHERE LOWER(TRIM(pattern)) = :normalizedPattern AND matchType = :matchType AND categoryId = :categoryId AND minAmountCents IS NULL AND maxAmountCents IS NULL LIMIT 1")
     suspend fun findEquivalent(normalizedPattern: String, matchType: String, categoryId: Long): CategoryRuleEntity?
 
     @Query("DELETE FROM category_rules WHERE id = :ruleId")
@@ -91,8 +101,11 @@ interface CategoryRuleDao {
     suspend fun setPriority(ruleId: Long, priority: Int)
 
     /** The "regel bewerken" dialog's save action - priority is untouched, use [setPriority] to reorder. */
-    @Query("UPDATE category_rules SET categoryId = :categoryId, matchType = :matchType, pattern = :pattern WHERE id = :ruleId")
-    suspend fun update(ruleId: Long, categoryId: Long, matchType: String, pattern: String)
+    @Query(
+        "UPDATE category_rules SET categoryId = :categoryId, matchType = :matchType, pattern = :pattern, " +
+            "minAmountCents = :minAmountCents, maxAmountCents = :maxAmountCents WHERE id = :ruleId",
+    )
+    suspend fun update(ruleId: Long, categoryId: Long, matchType: String, pattern: String, minAmountCents: Long?, maxAmountCents: Long?)
 
     /**
      * One-time repair for rows already duplicated before [findEquivalent] existed to stop new
@@ -105,7 +118,7 @@ interface CategoryRuleDao {
     @Query(
         """
         DELETE FROM category_rules WHERE id NOT IN (
-            SELECT MAX(id) FROM category_rules GROUP BY LOWER(TRIM(pattern)), matchType, categoryId
+            SELECT MAX(id) FROM category_rules GROUP BY LOWER(TRIM(pattern)), matchType, categoryId, minAmountCents, maxAmountCents
         )
         """
     )
@@ -210,6 +223,12 @@ interface DebtDao {
 
     @Query("UPDATE debts SET archived = :archived WHERE id = :debtId")
     suspend fun setArchived(debtId: Long, archived: Boolean)
+
+    @Query("UPDATE debts SET isMortgage = :isMortgage, monthlyPaymentCents = :monthlyPaymentCents WHERE id = :debtId")
+    suspend fun setMortgage(debtId: Long, isMortgage: Boolean, monthlyPaymentCents: Long?)
+
+    @Query("UPDATE debts SET currentBalanceCents = MAX(:balanceCents, 0) WHERE id = :debtId")
+    suspend fun setCurrentBalance(debtId: Long, balanceCents: Long)
 
     @Query("DELETE FROM debts WHERE id = :debtId")
     suspend fun delete(debtId: Long)

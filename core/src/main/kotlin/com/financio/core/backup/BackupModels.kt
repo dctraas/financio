@@ -9,7 +9,14 @@ import kotlinx.serialization.Serializable
  * reason [com.financio.core.categorize.DefaultCategorization]'s seed data does.
  */
 @Serializable
-data class CategoryExport(val name: String, val colorHex: String)
+data class CategoryExport(
+    val name: String,
+    val colorHex: String,
+    /** Name of the parent category, or null for a top-level one (older backups lack it). */
+    val parentName: String? = null,
+    val icon: String? = null,
+    val colorCustom: Boolean = false,
+)
 
 @Serializable
 data class RuleExport(
@@ -18,6 +25,8 @@ data class RuleExport(
     val matchType: String,
     val pattern: String,
     val priority: Int,
+    val minAmountCents: Long? = null,
+    val maxAmountCents: Long? = null,
 )
 
 /**
@@ -34,6 +43,8 @@ data class AccountExport(
     val hidden: Boolean = false,
     val excludedFromTotal: Boolean = false,
     val manualBalanceCents: Long? = null,
+    /** [com.financio.core.model.AccountGroup] name; older backups lack it (= PRIVE). */
+    val group: String = "PRIVE",
 )
 
 /** One category's share of a split transaction - see [com.financio.core.model.TransactionSplit]. */
@@ -109,6 +120,8 @@ data class DebtExport(
     val targetPayoffDate: String? = null,
     val notes: String? = null,
     val archived: Boolean = false,
+    val monthlyPaymentCents: Long? = null,
+    val isMortgage: Boolean = false,
 )
 
 /**

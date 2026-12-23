@@ -60,6 +60,7 @@ fun AccountEntity.toDomain() = Account(
     excludedFromTotal = excludedFromTotal,
     manualBalance = manualBalanceCents?.let { Money(it) },
     importIdentifier = importIdentifier,
+    group = com.financio.core.model.AccountGroup.entries.getOrElse(groupCode) { com.financio.core.model.AccountGroup.PRIVE },
 )
 
 fun TransactionSplitEntity.toDomain() = TransactionSplit(
@@ -87,7 +88,7 @@ fun SavingsGoalEntity.toDomain() = SavingsGoal(
     manualAdjustment = Money(manualAdjustmentCents),
 )
 
-fun CategoryEntity.toDomain() = Category(id = id, name = name, colorHex = colorHex, parentId = parentId, hidden = hidden)
+fun CategoryEntity.toDomain() = Category(id = id, name = name, colorHex = colorHex, parentId = parentId, hidden = hidden, icon = icon, colorCustom = colorCustom)
 
 fun ImportBatchEntity.toDomain() = ImportBatch(id, accountId, importedAt, transactionCount, periodStart, periodEnd)
 
@@ -97,6 +98,8 @@ fun CategoryRuleEntity.toDomain() = CategoryRule(
     matchType = MatchType.valueOf(matchType),
     pattern = pattern,
     priority = priority,
+    minAmountCents = minAmountCents,
+    maxAmountCents = maxAmountCents,
 )
 
 fun BudgetEntity.toDomain() = Budget(
@@ -127,4 +130,6 @@ fun DebtEntity.toDomain() = Debt(
     targetPayoffDate = targetPayoffDate?.let { LocalDate.parse(it) },
     notes = notes,
     archived = archived,
+    monthlyPayment = monthlyPaymentCents?.let { Money(it) },
+    isMortgage = isMortgage,
 )

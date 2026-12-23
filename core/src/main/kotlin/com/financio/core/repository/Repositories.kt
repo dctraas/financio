@@ -98,14 +98,21 @@ interface CategoryRepository {
     suspend fun addRules(rules: List<CategoryRule>)
 
     /** The "regel bewerken" dialog's save action - [ruleId]'s category, match type and pattern change; priority is untouched (see [reorderRules] for that). */
-    suspend fun updateRule(ruleId: Long, categoryId: Long, matchType: MatchType, pattern: String)
+    suspend fun updateRule(ruleId: Long, categoryId: Long, matchType: MatchType, pattern: String, minAmountCents: Long? = null, maxAmountCents: Long? = null)
 
     /** Returns the new category's id. */
     suspend fun addCategory(name: String, colorHex: String): Long
 
     suspend fun renameCategory(categoryId: Long, name: String)
     suspend fun setCategoryHidden(categoryId: Long, hidden: Boolean)
+    /** Picking a color by hand also marks it as the user's own choice (see [Category.colorCustom]). */
     suspend fun setCategoryColor(categoryId: Long, colorHex: String)
+
+    /** [icon] is a key from the app's category icon set, or null for the default glyph. */
+    suspend fun setCategoryIcon(categoryId: Long, icon: String?)
+
+    /** [parentId] null = top-level. The caller checks [com.financio.core.usecase.CategoryTree.canSetParent] first. */
+    suspend fun setCategoryParent(categoryId: Long, parentId: Long?)
 
     /** Deleting a category also deletes any rule pointing at it and un-categorizes its transactions - reassign them first (see [TransactionRepository.reassignCategory]) if they should go somewhere else instead. */
     suspend fun deleteCategory(categoryId: Long)
@@ -147,6 +154,8 @@ interface AccountRepository {
 
     /** Fills in (or clears, with null) the balance for an account whose imports carry no closing balance at all - see [com.financio.core.usecase.AccountBalanceResolver]. */
     suspend fun setManualBalance(accountId: Long, balance: Money?)
+
+    suspend fun setAccountGroup(accountId: Long, group: com.financio.core.model.AccountGroup)
 }
 
 interface SavingsGoalRepository {
@@ -200,4 +209,10 @@ interface DebtRepository {
     suspend fun setArchived(debtId: Long, archived: Boolean)
 
     suspend fun deleteDebt(debtId: Long)
+
+    /** Marks a debt as hypotheek (or not) and stores its fixed monthly payment. */
+    suspend fun setMortgage(debtId: Long, isMortgage: Boolean, monthlyPayment: Money?)
+
+    /** Sets the restschuld to exactly [balance] - a hypotheek's balance is corrected from the lender's statement, not by recording single payments. */
+    suspend fun setCurrentBalance(debtId: Long, balance: Money)
 }

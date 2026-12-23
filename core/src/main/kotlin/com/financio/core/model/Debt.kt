@@ -26,6 +26,10 @@ data class Debt(
     val notes: String? = null,
     /** "Afbetaald"/"terugbetaald" debts move to their own section and stop counting toward an open-debts total, without losing their history - same archived convention as [SavingsGoal.archived]. */
     val archived: Boolean = false,
+    /** The fixed monthly payment (rente + aflossing), if known - drives the hypotheek overview. Added in schema v10. */
+    val monthlyPayment: Money? = null,
+    /** "Dit is een hypotheek": gets its own overview with rente/aflossing split, looptijd and an extra-aflossen simulation. Added in schema v10. */
+    val isMortgage: Boolean = false,
 ) {
     val paidOff: Money get() = principal - currentBalance
 

@@ -122,6 +122,15 @@ class AppPreferences(context: Context) {
         prefs.edit().putStringSet(KEY_TRANSFER_COUNTERPARTIES, updated).apply()
     }
 
+    /** Target for the noodbuffer-meter on Vandaag, in months of vaste lasten (default 3). */
+    private val _bufferTargetMonths = MutableStateFlow(prefs.getInt(KEY_BUFFER_TARGET_MONTHS, 3))
+    val bufferTargetMonths: StateFlow<Int> = _bufferTargetMonths.asStateFlow()
+
+    fun setBufferTargetMonths(months: Int) {
+        prefs.edit().putInt(KEY_BUFFER_TARGET_MONTHS, months).apply()
+        _bufferTargetMonths.value = months
+    }
+
     /** After how many days without a new import Financio reminds you (notification + Vandaag card); 0 = no reminder, Vandaag's card still uses 7 days. */
     private val _importReminderDays = MutableStateFlow(prefs.getInt(KEY_IMPORT_REMINDER_DAYS, 0))
     val importReminderDays: StateFlow<Int> = _importReminderDays.asStateFlow()
@@ -393,6 +402,7 @@ class AppPreferences(context: Context) {
         private const val KEY_ADDED_DEFAULT_CATEGORIES = "added_default_categories_seeded"
         private const val KEY_TRANSFER_COUNTERPARTIES = "transfer_counterparties"
         private const val KEY_IMPORT_REMINDER_DAYS = "import_reminder_days"
+        private const val KEY_BUFFER_TARGET_MONTHS = "buffer_target_months"
         private const val KEY_LAST_IMPORT_REMINDER = "last_import_reminder_date"
         private const val KEY_DISMISSED_UNUSUAL = "dismissed_unusual_transaction_ids"
         private const val KEY_BIOMETRIC_LOCK = "biometric_lock_enabled"
