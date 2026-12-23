@@ -50,7 +50,7 @@ class SubscriptionsViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiState: StateFlow<SubscriptionsUiState> = combine(
-        transactionRepository.observeAllTransactions(),
+        transactionRepository.observeSpendingTransactions(),
         appPreferences.confirmedSubscriptionNames,
         appPreferences.dismissedSubscriptionNames,
     ) { transactions, confirmedNames, dismissedNames ->

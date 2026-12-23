@@ -65,6 +65,8 @@ data class TransactionExport(
     val tag: String? = null,
     val note: String? = null,
     val splits: List<TransactionSplitExport> = emptyList(),
+    /** Overboeking tussen eigen rekeningen; older backups simply lack it (false). */
+    val isTransfer: Boolean = false,
 )
 
 @Serializable

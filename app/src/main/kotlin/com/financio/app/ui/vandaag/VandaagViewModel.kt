@@ -65,6 +65,8 @@ data class VandaagUiState(
     val previousWeekTotalCents: Long = 0,
     val upcomingSubscriptions: List<DetectedSubscription> = emptyList(),
     val attentionBudgets: List<BudgetAttention> = emptyList(),
+    /** Categories clearly above their usual level this month, each with the reason Inzicht shows (see [SpendingSpikeAnalyzer]). */
+    val categorySpikes: List<com.financio.core.usecase.CategorySpike> = emptyList(),
 )
 
 /**
@@ -117,7 +119,7 @@ class VandaagViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VandaagUiState())
 
     private fun buildState(
-        transactions: List<Transaction>,
+        allTransactions: List<Transaction>,
         accountCount: Int,
         splitIds: Set<Long>,
         categories: List<Category>,
@@ -125,6 +127,8 @@ class VandaagViewModel @Inject constructor(
         showCentsEnabled: Boolean,
     ): VandaagUiState {
         val today = LocalDate.now()
+        // Transfers between own accounts are neither spending nor income; only the balance looks at all rows.
+        val transactions = allTransactions.filter { !it.isTransfer }
         val subscriptions = SubscriptionDetector.detect(transactions)
 
         // Uncategorized excludes split transactions - a split transaction's own categoryId is
@@ -152,8 +156,8 @@ class VandaagViewModel @Inject constructor(
 
         return VandaagUiState(
             loaded = true,
-            safeToSpend = safeToSpendFor(transactions, accountCount, singleAccountSelected = false),
-            forecast = forecastFor(transactions, accountCount, today, subscriptions),
+            safeToSpend = safeToSpendFor(allTransactions, accountCount, singleAccountSelected = false),
+            forecast = forecastFor(allTransactions, transactions, accountCount, today, subscriptions),
             uncategorizedCount = uncategorizedCount,
             uncategorizedGroupCount = uncategorizedGroupCount,
             subscriptionCount = dueThisMonth.size,
@@ -164,7 +168,7 @@ class VandaagViewModel @Inject constructor(
             mostRecentTransactionDate = mostRecentDate,
             dataIsStale = mostRecentDate != null && mostRecentDate.isBefore(today.minusDays(7)),
             showCentsEnabled = showCentsEnabled,
-            balance = if (accountCount > 1) null else transactions.firstNotNullOfOrNull { it.balanceAfter },
+            balance = if (accountCount > 1) null else allTransactions.firstNotNullOfOrNull { it.balanceAfter },
             weekDailySpend = (0..6).map { offset ->
                 val day = weekStart.plusDays(offset.toLong())
                 transactions.filter { it.date == day && it.amount.cents < 0 }.sumOf { kotlin.math.abs(it.amount.cents) }
@@ -173,19 +177,21 @@ class VandaagViewModel @Inject constructor(
             previousWeekTotalCents = transactions
                 .filter { it.date in weekStart.minusDays(7)..weekStart.minusDays(1) && it.amount.cents < 0 }
                 .sumOf { kotlin.math.abs(it.amount.cents) },
+            categorySpikes = com.financio.core.usecase.SpendingSpikeAnalyzer.find(transactions, categories, java.time.YearMonth.now()),
             upcomingSubscriptions = subscriptions.filter { it.estimatedNextDate >= today }.sortedBy { it.estimatedNextDate }.take(3),
         )
     }
 
     /** Same "more than one account has no single meaningful balance" guard as [safeToSpendFor]. */
     private fun forecastFor(
+        allTransactions: List<Transaction>,
         transactions: List<Transaction>,
         accountCount: Int,
         today: LocalDate,
         subscriptions: List<DetectedSubscription>,
     ): BalanceForecastCalculator.Result? {
         if (accountCount > 1) return null
-        val currentBalance = transactions.firstNotNullOfOrNull { it.balanceAfter } ?: return null
+        val currentBalance = allTransactions.firstNotNullOfOrNull { it.balanceAfter } ?: return null
         val endOfMonth = today.withDayOfMonth(today.lengthOfMonth())
         val upcoming = subscriptions
             .filter { it.estimatedNextDate.isAfter(today) && !it.estimatedNextDate.isAfter(endOfMonth) }

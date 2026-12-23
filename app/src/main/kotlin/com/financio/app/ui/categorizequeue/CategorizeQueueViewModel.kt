@@ -81,7 +81,7 @@ class CategorizeQueueViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val transactions = transactionRepository.observeAllTransactions().first()
+            val transactions = transactionRepository.observeSpendingTransactions().first()
             val categories = categoryRepository.observeCategories().first()
             _uiState.value = CategorizeQueueUiState(
                 loaded = true,
@@ -107,7 +107,7 @@ class CategorizeQueueViewModel @Inject constructor(
      */
     fun assign(group: UncategorizedGroup, categoryId: Long, learnRule: Boolean) {
         viewModelScope.launch {
-            val allTransactions = transactionRepository.observeAllTransactions().first()
+            val allTransactions = transactionRepository.observeSpendingTransactions().first()
             val conflict = CounterpartyConflict.existingDifferentCategory(allTransactions, group.counterpartyName, categoryId)
             val previousSpent = budgetThresholdNotifier.currentSpent(categoryId)
             group.transactions.forEach { transaction -> transactionRepository.updateCategory(transaction.id, categoryId) }

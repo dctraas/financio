@@ -103,7 +103,7 @@ class SavingsGoalsViewModel @Inject constructor(
         savingsGoalRepository.observeGoals(),
         categoryRepository.observeCategories(),
         accountRepository.observeAccounts(),
-        transactionRepository.observeAllTransactions(),
+        transactionRepository.observeSpendingTransactions(),
         appPreferences.goalFollowupHandledIds,
     ) { goals, categories, accounts, transactions, followupHandledIds ->
         buildState(goals, categories, accounts, transactions, followupHandledIds)

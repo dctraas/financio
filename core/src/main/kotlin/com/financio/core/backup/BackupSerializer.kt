@@ -116,6 +116,7 @@ object BackupSerializer {
             balanceAfterCents = transaction.balanceAfter?.cents,
             tag = transaction.tag,
             note = transaction.note,
+            isTransfer = transaction.isTransfer,
             splits = splitsByTransactionId[transaction.id].orEmpty().mapNotNull { split ->
                 categoriesById[split.categoryId]?.let { category -> TransactionSplitExport(category.name, split.amount.cents) }
             },

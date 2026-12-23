@@ -40,7 +40,7 @@ class MerchantManagementViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiState: StateFlow<MerchantManagementUiState> = combine(
-        transactionRepository.observeAllTransactions(),
+        transactionRepository.observeSpendingTransactions(),
         appPreferences.confirmedMerchantAliases,
         appPreferences.dismissedMerchantGroups,
     ) { transactions, aliases, dismissedGroups ->

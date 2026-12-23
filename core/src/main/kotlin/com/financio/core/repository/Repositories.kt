@@ -26,6 +26,16 @@ interface TransactionRepository {
 
     /** Every transaction across every account — categorization/budgets/charts are account-agnostic on purpose. */
     fun observeAllTransactions(): Flow<List<Transaction>>
+
+    /** [observeAllTransactions] without transfers between own accounts - spending, income, subscriptions and "zonder categorie" all read this one. */
+    fun observeSpendingTransactions(): Flow<List<Transaction>>
+
+    /** "Dit is een overboeking": a transfer drops its category and splits; undoing it leaves it uncategorized. */
+    suspend fun setTransfer(transactionId: Long, isTransfer: Boolean)
+
+    /** Same for every transaction of [counterpartyName]. Returns how many rows changed. */
+    suspend fun setTransferForCounterparty(counterpartyName: String, isTransfer: Boolean): Int
+
     suspend fun existingDedupHashes(accountId: Long): Set<String>
     suspend fun insertAll(transactions: List<Transaction>)
 

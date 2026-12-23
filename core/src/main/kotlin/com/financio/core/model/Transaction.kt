@@ -43,4 +43,6 @@ data class Transaction(
     val tag: String? = null,
     /** A free-text note the user typed on the transaction detail screen — never imported, never touched by categorization. Added in schema v3. */
     val note: String? = null,
+    /** "Dit is een overboeking" - money moved between own accounts: never counts as spending or income, has no category. Added in schema v8. */
+    val isTransfer: Boolean = false,
 )

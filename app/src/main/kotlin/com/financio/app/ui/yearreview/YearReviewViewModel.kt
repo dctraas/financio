@@ -65,7 +65,7 @@ class YearReviewViewModel @Inject constructor(
 
     val uiState: StateFlow<YearReviewUiState> = combine(
         year,
-        transactionRepository.observeAllTransactions(),
+        transactionRepository.observeSpendingTransactions(),
         transactionRepository.observeAllSplits(),
         categoryRepository.observeCategories(),
         appPreferences.confirmedMerchantAliases,

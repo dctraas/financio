@@ -109,7 +109,7 @@ class CategoryManagementViewModel @Inject constructor(
         tab,
         categoryRepository.observeCategories(),
         categoryRepository.observeRules(),
-        transactionRepository.observeAllTransactions(),
+        transactionRepository.observeSpendingTransactions(),
         combine(ruleApplicationPreview, ruleApplicationResult, categoryDeletePreview, undoableAction) { a, b, c, d -> Quad(a, b, c, d) },
     ) { currentTab, categories, rules, transactions, extras ->
         buildState(currentTab, categories, rules, transactions, extras)
@@ -316,7 +316,7 @@ class CategoryManagementViewModel @Inject constructor(
      */
     private suspend fun pendingRuleChanges(): List<Triple<Long, Long?, Long>> {
         val matcher = RuleMatcher(categoryRepository.observeRules().first())
-        val transactions = transactionRepository.observeAllTransactions().first()
+        val transactions = transactionRepository.observeSpendingTransactions().first()
         val splitIds = transactionRepository.observeSplitTransactionIds().first()
         return transactions.mapNotNull { t ->
             if (t.id in splitIds) return@mapNotNull null

@@ -56,7 +56,7 @@ class WeeklyDigestWorker(context: Context, params: WorkerParameters) : Coroutine
     private suspend fun spentThisWeek(transactionRepository: TransactionRepository): Money {
         val today = LocalDate.now()
         val weekAgo = today.minusDays(6)
-        val transactions = transactionRepository.observeAllTransactions().first()
+        val transactions = transactionRepository.observeSpendingTransactions().first()
         val debitCents = transactions
             .filter { it.date in weekAgo..today && it.amount.cents < 0 }
             .sumOf { it.amount.cents }

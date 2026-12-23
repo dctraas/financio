@@ -474,7 +474,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(
-                    "Zoek op winkel of omschrijving",
+                    "Zoek op naam, omschrijving of bedrag",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -956,7 +956,7 @@ private fun TransactionRow(
 ) {
     // A split transaction has its own categoryId nulled (see TransactionDao.setSplits), so without
     // isSplit it would look identical to a genuinely uncategorized one here.
-    val uncategorized = categoryName == null && !isSplit
+    val uncategorized = categoryName == null && !isSplit && !transaction.isTransfer
     val verticalPadding = if (density == TransactionDensity.COMPACT) 6.dp else 12.dp
 
     Row(
@@ -983,6 +983,12 @@ private fun TransactionRow(
                 transaction.tag?.let { tag -> TagChip(tag) }
             }
             when {
+                transaction.isTransfer -> Text(
+                    "Overboeking · telt niet mee",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 uncategorized -> Text(
                     "Tik om te categoriseren",
                     style = MaterialTheme.typography.bodyMedium,

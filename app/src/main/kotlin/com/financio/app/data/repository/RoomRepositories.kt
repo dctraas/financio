@@ -49,6 +49,19 @@ class RoomTransactionRepository @Inject constructor(
     override fun observeAllTransactions(): Flow<List<Transaction>> =
         dao.observeAll().map { entities -> entities.map { it.toDomain() } }
 
+    override fun observeSpendingTransactions(): Flow<List<Transaction>> =
+        dao.observeSpending().map { entities -> entities.map { it.toDomain() } }
+
+    override suspend fun setTransfer(transactionId: Long, isTransfer: Boolean) {
+        if (isTransfer) dao.deleteSplitsFor(transactionId)
+        dao.setTransferColumn(transactionId, isTransfer)
+    }
+
+    override suspend fun setTransferForCounterparty(counterpartyName: String, isTransfer: Boolean): Int {
+        if (isTransfer) dao.deleteSplitsForCounterparty(counterpartyName)
+        return dao.setTransferForCounterparty(counterpartyName, isTransfer)
+    }
+
     override suspend fun existingDedupHashes(accountId: Long): Set<String> =
         dao.existingDedupHashes(accountId).toSet()
 

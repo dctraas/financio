@@ -59,6 +59,7 @@ class TransactionDetailViewModel @Inject constructor(
     private val categoryRepository: CategoryRepository,
     private val budgetThresholdNotifier: BudgetThresholdNotifier,
     accountRepository: AccountRepository,
+    private val appPreferences: com.financio.app.data.local.AppPreferences,
 ) : ViewModel() {
 
     private val transactionId: Long = checkNotNull(savedStateHandle["transactionId"])
@@ -180,6 +181,20 @@ class TransactionDetailViewModel @Inject constructor(
             val previousSpent = budgetThresholdNotifier.currentSpent(categoryId)
             transactionRepository.updateCategoryForCounterparty(transaction.accountId, transaction.counterpartyName, categoryId)
             budgetThresholdNotifier.checkAndNotify(categoryId, previousSpent)
+        }
+    }
+
+    /** "Dit is een overboeking" for this one transaction - it loses its category and no longer counts as spending or income. */
+    fun setTransfer(isTransfer: Boolean) {
+        viewModelScope.launch { transactionRepository.setTransfer(transactionId, isTransfer) }
+    }
+
+    /** The same for every transaction of this counterparty, now and (via [com.financio.app.data.local.AppPreferences.transferCounterparties]) in future imports. */
+    fun setTransferForCounterparty(isTransfer: Boolean) {
+        val name = uiState.value.transaction?.counterpartyName ?: return
+        viewModelScope.launch {
+            transactionRepository.setTransferForCounterparty(name, isTransfer)
+            appPreferences.setCounterpartyIsTransfer(name, isTransfer)
         }
     }
 

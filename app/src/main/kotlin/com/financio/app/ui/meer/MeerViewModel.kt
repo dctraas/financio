@@ -78,7 +78,7 @@ class MeerViewModel @Inject constructor(
         appPreferences.confirmedMerchantAliases,
         debtRepository.observeDebts(),
     ) { transactions, accounts, categoryCounts, merchantAliases, debts ->
-        val subscriptions = SubscriptionDetector.detect(transactions)
+        val subscriptions = SubscriptionDetector.detect(transactions.filter { !it.isTransfer })
         // Amortized to a monthly-equivalent figure per subscription (÷12 for a yearly one) - since
         // SubscriptionDetector now also confirms yearly subscriptions, summing their full
         // averageAmount here would badly overstate this tile's "€X/mnd" for anyone with one.

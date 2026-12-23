@@ -29,6 +29,7 @@ fun TransactionEntity.toDomain() = Transaction(
     balanceAfter = balanceCents?.let { Money(it) },
     tag = tag,
     note = note,
+    isTransfer = isTransfer,
 )
 
 fun Transaction.toEntity() = TransactionEntity(
@@ -45,6 +46,7 @@ fun Transaction.toEntity() = TransactionEntity(
     balanceCents = balanceAfter?.cents,
     tag = tag,
     note = note,
+    isTransfer = isTransfer,
 )
 
 fun AccountEntity.toDomain() = Account(

@@ -44,7 +44,7 @@ class SundayPlanningWorker(context: Context, params: WorkerParameters) : Corouti
         val entry = EntryPointAccessors.fromApplication(applicationContext, Entry::class.java)
         if (!entry.appPreferences().sundayPlanningNotificationsEnabled.first()) return Result.success()
 
-        val transactions = entry.transactionRepository().observeAllTransactions().first()
+        val transactions = entry.transactionRepository().observeSpendingTransactions().first()
         val today = LocalDate.now()
         val weekAhead = today.plusDays(7)
         val subscriptions = SubscriptionDetector.detect(transactions)

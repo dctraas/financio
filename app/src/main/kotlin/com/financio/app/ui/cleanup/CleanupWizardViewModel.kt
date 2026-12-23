@@ -39,7 +39,7 @@ class CleanupWizardViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiState: StateFlow<CleanupWizardUiState> = combine(
-        transactionRepository.observeAllTransactions(),
+        transactionRepository.observeSpendingTransactions(),
         transactionRepository.observeSplitTransactionIds(),
         categoryRepository.observeCategories(),
         categoryRepository.observeRules(),

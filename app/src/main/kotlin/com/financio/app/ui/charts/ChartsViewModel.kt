@@ -269,7 +269,7 @@ class ChartsViewModel @Inject constructor(
                     }
                 }
         }
-        return base.combine(transactionRepository.observeAllTransactions()) { state, transactions ->
+        return base.combine(transactionRepository.observeSpendingTransactions()) { state, transactions ->
             state.copy(
                 categoryTransactionCounts = transactions
                     .filter { t -> t.categoryId != null && matchesPeriod(t.date, anchor, m) }
@@ -318,7 +318,7 @@ class ChartsViewModel @Inject constructor(
 
     private fun savingsTipsFor(anchor: YearMonth, spends: List<CategorySpend>): Flow<List<SavingsTip>> =
         combine(
-            transactionRepository.observeAllTransactions(),
+            transactionRepository.observeSpendingTransactions(),
             appPreferences.confirmedSubscriptionNames,
             appPreferences.dismissedSubscriptionNames,
             budgetRepository.observeBudgets(anchor),
@@ -451,7 +451,7 @@ class ChartsViewModel @Inject constructor(
             .flatMapLatest { amounts ->
                 combine(
                     budgetRepository.observeBudgets(anchor),
-                    transactionRepository.observeAllTransactions(),
+                    transactionRepository.observeSpendingTransactions(),
                     transactionRepository.observeAllSplits(),
                     appPreferences.confirmedMerchantAliases,
                     appPreferences.dismissedMerchantGroups,

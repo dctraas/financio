@@ -159,7 +159,7 @@ class TransactionsViewModel @Inject constructor(
     ) { transactions, categories, query, filter, sortOrder -> BaseSnapshot(transactions, categories, query, filter, sortOrder) }
 
     private val filteredSnapshot: Flow<TransactionsUiState> = baseSnapshot.combine(amountDateFilter) { base, amountDate ->
-        val searchMatched = base.transactions.filter { matchesSearch(it, base.query) && matchesAmountDate(it, amountDate) }
+        val searchMatched = base.transactions.filter { matchesSearch(it, base.query, base.categories.associate { c -> c.id to c.name }) && matchesAmountDate(it, amountDate) }
         val filteredByCategory = searchMatched.filter { matchesCategoryFilter(it, base.filter) }
         val filtered = if (base.sortOrder == TransactionSort.COUNTERPARTY_FREQUENCY_DESC) {
             // Counts within filteredByCategory, not searchMatched or all transactions: picking
@@ -187,7 +187,7 @@ class TransactionsViewModel @Inject constructor(
             safeToSpend = safeToSpendFor(base.transactions, accounts.value.size, singleAccountSelected = selectedAccountId.value != null),
             selectedAccountId = selectedAccountId.value,
             totalCount = searchMatched.size,
-            uncategorizedCount = searchMatched.count { it.categoryId == null },
+            uncategorizedCount = searchMatched.count { it.categoryId == null && !it.isTransfer },
             categoryCounts = searchMatched.mapNotNull { it.categoryId }.groupingBy { it }.eachCount(),
             minAmountCents = amountDate.minAmountCents,
             maxAmountCents = amountDate.maxAmountCents,
@@ -442,15 +442,38 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
-    private fun matchesSearch(transaction: Transaction, query: String): Boolean =
-        query.isBlank() ||
-            transaction.counterpartyName.contains(query, ignoreCase = true) ||
-            transaction.description.contains(query, ignoreCase = true) ||
-            (transaction.tag?.contains(query, ignoreCase = true) ?: false)
+    /**
+     * Searches counterparty, description, tag, note, category name and amount. An amount is typed
+     * the Dutch way ("12,50", "€ 12.5", "-12,50") and matches by magnitude: with a decimal
+     * separator it matches amounts that start with what was typed, without one it matches the whole
+     * euros ("50" finds 50,00 and 50,95, not 150,00).
+     */
+    private fun matchesSearch(transaction: Transaction, query: String, categoryNames: Map<Long, String>): Boolean {
+        val q = query.trim()
+        if (q.isEmpty()) return true
+        if (transaction.counterpartyName.contains(q, ignoreCase = true) ||
+            transaction.description.contains(q, ignoreCase = true) ||
+            (transaction.tag?.contains(q, ignoreCase = true) ?: false) ||
+            (transaction.note?.contains(q, ignoreCase = true) ?: false) ||
+            (transaction.categoryId?.let { categoryNames[it] }?.contains(q, ignoreCase = true) ?: false)
+        ) return true
+        return matchesAmount(transaction, q)
+    }
+
+    private fun matchesAmount(transaction: Transaction, query: String): Boolean {
+        val typed = query.removePrefix("€").removePrefix("-").replace(" ", "").replace("€", "")
+        if (typed.isEmpty() || !typed.all { it.isDigit() || it == ',' || it == '.' }) return false
+        val cents = kotlin.math.abs(transaction.amount.cents)
+        val euros = (cents / 100).toString()
+        val centsPart = (cents % 100).toString().padStart(2, '0')
+        val normalized = typed.replace('.', ',')
+        if (normalized.count { it == ',' } > 1) return false
+        return if (',' in normalized) "$euros,$centsPart".startsWith(normalized) else euros == normalized
+    }
 
     private fun matchesCategoryFilter(transaction: Transaction, filter: CategoryFilter): Boolean = when (filter) {
         CategoryFilter.All -> true
-        CategoryFilter.Uncategorized -> transaction.categoryId == null
+        CategoryFilter.Uncategorized -> transaction.categoryId == null && !transaction.isTransfer
         is CategoryFilter.Specific -> transaction.categoryId == filter.categoryId
     }
 

@@ -67,6 +67,7 @@ fun VandaagScreen(
     onImportClick: () -> Unit,
     onOpenDetail: (Long) -> Unit,
     onOpenSavedFilter: (Long) -> Unit,
+    onCategoryClick: (Long) -> Unit,
     viewModel: VandaagViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -89,6 +90,10 @@ fun VandaagScreen(
         }
         if (state.pinnedFilters.isNotEmpty()) {
             item { PinnedFiltersRow(state.pinnedFilters, onOpenSavedFilter) }
+        }
+        if (state.categorySpikes.isNotEmpty()) {
+            item { SectionTitle("Opvallend hoog", null, {}) }
+            items(state.categorySpikes) { spike -> SpikeCard(spike, state.showCentsEnabled) { onCategoryClick(spike.categoryId) } }
         }
         item { WeekCard(state.weekDailySpend, state.weekTotalCents, state.previousWeekTotalCents, state.showCentsEnabled) }
         if (state.attentionBudgets.isNotEmpty()) {
@@ -624,5 +629,51 @@ private fun WeekRow(transaction: Transaction, categoryName: String?, onClick: ()
             fontWeight = if (isIncome) FontWeight.SemiBold else FontWeight.Medium,
             color = if (isIncome) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+/** "Boodschappen is opvallend hoog" - the amount above normal plus the same why-reason as Inzicht's "Waarom hoger?" card; tapping opens that category in Inzicht. */
+@Composable
+private fun SpikeCard(spike: com.financio.core.usecase.CategorySpike, showCents: Boolean, onClick: () -> Unit) {
+    val colors = LocalFinancioColors.current
+    fun euro(cents: Long) = Money(cents).toDisplayString(showCents)
+    val driverLine = spike.topDriver?.let { driver ->
+        if (driver.isNew) "Vooral een nieuwe uitgave bij ${driver.counterpartyName}: ${euro(driver.centsNow)}."
+        else "Vooral ${driver.counterpartyName}: ${euro(driver.deltaCents)} meer dan vorige maand."
+    }
+    val effectLine = when (com.financio.core.usecase.SpendingSpikeAnalyzer.mainEffect(spike)) {
+        "VOLUME" -> "${spike.countNow} aankopen tegen ${spike.countBefore} vorige maand."
+        else -> "Gemiddeld ${euro(spike.averageNowCents)} per aankoop, was ${euro(spike.averageBeforeCents)}."
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(colors.amberSoft)
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CategorySquare(spike.categoryName, size = 40.dp)
+            Column(Modifier.weight(1f)) {
+                Text(spike.categoryName, fontWeight = FontWeight.ExtraBold, color = colors.onAmberSoft)
+                Text("${euro(spike.spentCents)} deze maand", fontSize = 13.sp, color = colors.onAmberSoft)
+            }
+            Text(
+                "+${euro(spike.extraCents)}",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = colors.onAmberSoft,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.55f)).padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+        Text(
+            listOfNotNull(driverLine, effectLine).joinToString(" "),
+            fontSize = 13.sp,
+            color = colors.onAmberSoft,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        Text("Bekijk in Inzicht →", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.onAmberSoft, modifier = Modifier.padding(top = 6.dp))
     }
 }

@@ -93,12 +93,20 @@ fun TransactionDetailScreen(
                         rows = buildList {
                             // A split transaction's category lives in its parts, not one single
                             // value - edited via the "Splitsen" row below, not this one.
-                            if (!isSplit) {
+                            if (!isSplit && !transaction.isTransfer) {
                                 add { CategoryDetailRow(state.categoryName, state.categories, onSelect = viewModel::setCategory) }
                             }
                             add { SplitDetailRow(isSplit, state.splits.size, onClick = { splitting = true }) }
                             add { LabelDetailRow(transaction.note, onClick = { labelEditorOpen = true }) }
                         },
+                    )
+                }
+                item {
+                    TransferCard(
+                        isTransfer = transaction.isTransfer,
+                        counterpartyName = transaction.counterpartyName,
+                        onToggle = { viewModel.setTransfer(!transaction.isTransfer) },
+                        onToggleAll = { viewModel.setTransferForCounterparty(!transaction.isTransfer) },
                     )
                 }
                 item { ActiveRuleCard(state.matchingRule, state.matchingRuleTransactionCount, onManageRulesClick) }
@@ -465,6 +473,47 @@ private fun FromBankCard(description: String) {
 }
 
 /** Secondary, thumb-zone button — walks the ledger via [TransactionDetailUiState.nextTransactionId], so serial cleanup doesn't mean backing out to the list after every single transaction. */
+/** "Dit is een overboeking" - for money moving between the user's own accounts, which is neither spending nor income. */
+@Composable
+private fun TransferCard(isTransfer: Boolean, counterpartyName: String, onToggle: () -> Unit, onToggleAll: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(shape)
+            .background(if (isTransfer) LocalFinancioColors.current.amberSoft else MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .padding(18.dp),
+    ) {
+        Text(
+            if (isTransfer) "Overboeking" else "Eigen rekeningen?",
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.ExtraBold,
+            color = if (isTransfer) LocalFinancioColors.current.onAmberSoft else MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            if (isTransfer) "Telt niet mee als uitgave of inkomen, in geen enkel overzicht."
+            else "Geld dat tussen je eigen rekeningen schuift hoort niet bij je uitgaven.",
+            style = MaterialTheme.typography.bodySmall,
+            color = if (isTransfer) LocalFinancioColors.current.onAmberSoft else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+        )
+        Text(
+            if (isTransfer) "Toch een gewone transactie" else "Dit is een overboeking",
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.clickable(onClick = onToggle).padding(vertical = 6.dp),
+        )
+        Text(
+            if (isTransfer) "Ook alles van $counterpartyName terugzetten" else "Alles van $counterpartyName is een overboeking",
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.clickable(onClick = onToggleAll).padding(vertical = 6.dp),
+        )
+    }
+}
+
 @Composable
 private fun NextTransactionButton(onClick: () -> Unit) {
     Box(

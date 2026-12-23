@@ -253,7 +253,7 @@ class ImportViewModel @Inject constructor(
         _uiState.value = ImportUiState.Loading
         viewModelScope.launch {
             _uiState.value = try {
-                val preview = importStatementUseCase.preview(content, accountId, dateColumnOverrideIndex)
+                val preview = markKnownTransfers(importStatementUseCase.preview(content, accountId, dateColumnOverrideIndex))
                 val account = accounts.value.firstOrNull { it.id == accountId }
                 ImportUiState.Ready(
                     preview = preview,
@@ -269,8 +269,18 @@ class ImportViewModel @Inject constructor(
         }
     }
 
+    /** Counterparties the user marked "dit is een overboeking" before: new transactions from them are imported as transfers and never ask for a category. */
+    private fun markKnownTransfers(preview: ImportPreview): ImportPreview {
+        val names = appPreferences.transferCounterparties
+        if (names.isEmpty()) return preview
+        fun Transaction.asTransferIfKnown() =
+            if (counterpartyName.trim().lowercase() in names) copy(isTransfer = true, categoryId = null) else this
+        val (transfers, rest) = preview.needsCategory.map { it.asTransferIfKnown() }.partition { it.isTransfer }
+        return preview.copy(ready = preview.ready.map { it.asTransferIfKnown() } + transfers, needsCategory = rest)
+    }
+
     private suspend fun categorizedTransactionsSnapshot(): List<Transaction> =
-        transactionRepository.observeAllTransactions().first().filter { it.categoryId != null }
+        transactionRepository.observeSpendingTransactions().first().filter { it.categoryId != null }
 
     /** Live "waar hoort dit bij" ranking for [counterpartyName] - a pure computation over already-loaded state, called straight from Compose per card rather than round-tripping through a suspend function. */
     fun suggestCategories(counterpartyName: String): List<CategorySuggestion> {
@@ -380,7 +390,7 @@ class ImportViewModel @Inject constructor(
 
             // Snapshotted for the same reason: "unusual" is judged against what existed before
             // this batch, never against other transactions the same import just added.
-            val historyForUnusualCheck = transactionRepository.observeAllTransactions().first()
+            val historyForUnusualCheck = transactionRepository.observeSpendingTransactions().first()
 
             importStatementUseCase.confirm(toImport)
 

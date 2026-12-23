@@ -135,3 +135,10 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
         )
     }
 }
+
+/** v7 -> v8: "Dit is een overboeking" - one additive column, every existing transaction starts as a normal one. */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE transactions ADD COLUMN isTransfer INTEGER NOT NULL DEFAULT 0")
+    }
+}

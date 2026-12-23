@@ -87,6 +87,8 @@ data class TransactionEntity(
     @ColumnInfo(defaultValue = "NULL") val tag: String? = null,
     /** Free-text note typed on the transaction detail screen. Added in schema v3. */
     @ColumnInfo(defaultValue = "NULL") val note: String? = null,
+    /** Overboeking tussen eigen rekeningen. Added in schema v8. */
+    @ColumnInfo(defaultValue = "0") val isTransfer: Boolean = false,
 )
 
 /**

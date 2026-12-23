@@ -166,6 +166,7 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG) {
                         }
                     },
                     onCategorizeClick = { navController.navigate(Destination.CategorizeQueue.route) },
+                    onCategoryClick = { categoryId -> navController.navigate("charts?categoryId=$categoryId") { launchSingleTop = true } },
                     onImportClick = { navController.navigate(Destination.Import.route) },
                     onOpenDetail = { transactionId -> navController.navigate("transaction/$transactionId") },
                     // Deliberately not popUpTo/saveState/restoreState like the bottom-tab switch

@@ -14,7 +14,7 @@ import androidx.room.RoomDatabase
         SavingsGoalEntity::class,
         DebtEntity::class,
     ],
-    version = 7,
+    version = 8,
     exportSchema = true,
 )
 abstract class FinancioDatabase : RoomDatabase() {

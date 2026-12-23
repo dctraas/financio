@@ -221,6 +221,24 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions ORDER BY date DESC, id DESC")
     fun observeAll(): Flow<List<TransactionEntity>>
 
+    /** Everything except transfers between own accounts - what every spending/income screen should look at. */
+    @Query("SELECT * FROM transactions WHERE isTransfer = 0 ORDER BY date DESC, id DESC")
+    fun observeSpending(): Flow<List<TransactionEntity>>
+
+    /** Marks one transaction as a transfer (dropping its category) or back as a normal one. */
+    @Query("UPDATE transactions SET isTransfer = :isTransfer, categoryId = CASE WHEN :isTransfer = 1 THEN NULL ELSE categoryId END WHERE id = :transactionId")
+    suspend fun setTransferColumn(transactionId: Long, isTransfer: Boolean)
+
+    @Query("DELETE FROM transaction_splits WHERE transactionId = :transactionId")
+    suspend fun deleteSplitsFor(transactionId: Long)
+
+    /** Every transaction of one counterparty, on any account - "alles van deze tegenrekening is een overboeking". */
+    @Query("UPDATE transactions SET isTransfer = :isTransfer, categoryId = CASE WHEN :isTransfer = 1 THEN NULL ELSE categoryId END WHERE counterpartyName = :counterpartyName")
+    suspend fun setTransferForCounterparty(counterpartyName: String, isTransfer: Boolean): Int
+
+    @Query("DELETE FROM transaction_splits WHERE transactionId IN (SELECT id FROM transactions WHERE counterpartyName = :counterpartyName)")
+    suspend fun deleteSplitsForCounterparty(counterpartyName: String)
+
     @Query("SELECT dedupHash FROM transactions WHERE accountId = :accountId")
     suspend fun existingDedupHashes(accountId: Long): List<String>
 

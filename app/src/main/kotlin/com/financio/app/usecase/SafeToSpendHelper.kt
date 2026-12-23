@@ -12,11 +12,14 @@ import java.time.LocalDate
  * already ordered "date DESC, id DESC" by the DAO wherever this is called from, so the first row
  * carrying a balance is the most recent one.
  */
-fun safeToSpendFor(transactions: List<Transaction>, accountCount: Int, singleAccountSelected: Boolean): SafeToSpendCalculator.Result? {
+fun safeToSpendFor(allTransactions: List<Transaction>, accountCount: Int, singleAccountSelected: Boolean): SafeToSpendCalculator.Result? {
     // Hidden while viewing "alle rekeningen" with more than one account: adding two accounts'
     // balances together isn't a number that means anything.
     if (!singleAccountSelected && accountCount > 1) return null
-    val currentBalance = transactions.firstNotNullOfOrNull { it.balanceAfter } ?: return null
+    // The balance comes from the newest row of any kind (a transfer moves the balance too); everything
+    // else - income, commitments, daily spend - ignores transfers between own accounts.
+    val currentBalance = allTransactions.firstNotNullOfOrNull { it.balanceAfter } ?: return null
+    val transactions = allTransactions.filter { !it.isTransfer }
     val today = LocalDate.now()
     val endOfMonth = today.withDayOfMonth(today.lengthOfMonth())
     val upcomingCommitments = SubscriptionDetector.detect(transactions)

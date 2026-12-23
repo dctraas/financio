@@ -109,6 +109,19 @@ class AppPreferences(context: Context) {
         _sundayPlanningNotificationsEnabled.value = enabled
     }
 
+    /**
+     * Counterparty names the user marked "dit is een overboeking" (own accounts) - a later import
+     * marks new transactions from them as transfers right away. Stored lowercase.
+     */
+    val transferCounterparties: Set<String>
+        get() = prefs.getStringSet(KEY_TRANSFER_COUNTERPARTIES, emptySet()).orEmpty()
+
+    fun setCounterpartyIsTransfer(counterpartyName: String, isTransfer: Boolean) {
+        val key = counterpartyName.trim().lowercase()
+        val updated = if (isTransfer) transferCounterparties + key else transferCounterparties - key
+        prefs.edit().putStringSet(KEY_TRANSFER_COUNTERPARTIES, updated).apply()
+    }
+
     /** Categories that never trigger [com.financio.app.notifications.BudgetThresholdNotifier], stored as string-encoded ids same as [confirmedSubscriptionNames]'s string-set approach. */
     private val _mutedBudgetCategoryIds = MutableStateFlow(
         prefs.getStringSet(KEY_MUTED_BUDGET_CATEGORY_IDS, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
@@ -352,6 +365,7 @@ class AppPreferences(context: Context) {
     companion object {
         private const val PREFS_NAME = "financio_settings"
         private const val KEY_ADDED_DEFAULT_CATEGORIES = "added_default_categories_seeded"
+        private const val KEY_TRANSFER_COUNTERPARTIES = "transfer_counterparties"
         private const val KEY_BIOMETRIC_LOCK = "biometric_lock_enabled"
         /** Legacy combined flag, kept only as a one-time upgrade fallback - see [budgetThresholdNotificationsEnabled]/[weeklyDigestEnabled]. */
         private const val KEY_NOTIFICATIONS = "notifications_enabled"
