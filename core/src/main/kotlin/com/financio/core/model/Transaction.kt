@@ -45,4 +45,18 @@ data class Transaction(
     val note: String? = null,
     /** "Dit is een overboeking" - money moved between own accounts: never counts as spending or income, has no category. Added in schema v8. */
     val isTransfer: Boolean = false,
+    /** The import this transaction arrived with ([ImportBatch.id]), or null for older rows and restored backups. Added in schema v9. */
+    val importBatchId: Long? = null,
+)
+
+/** One confirmed import - "Importgeschiedenis" lists these so a whole import can be undone. */
+data class ImportBatch(
+    val id: Long = 0,
+    val accountId: Long,
+    /** ISO date-time of the import. */
+    val importedAt: String,
+    val transactionCount: Int,
+    /** ISO dates of the oldest/newest transaction in the import, or blank when it was empty. */
+    val periodStart: String,
+    val periodEnd: String,
 )

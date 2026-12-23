@@ -92,6 +92,22 @@ fun SettingsScreen(
         }
     }
 
+    val importReminderDays by viewModel.importReminderDays.collectAsState()
+    val importReminderPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) viewModel.setImportReminderDays(7) }
+
+    /** Cycles uit -> 3 -> 7 -> 14 -> 30 dagen -> uit; turning it on first asks for the notification permission. */
+    fun onImportReminderCycle() {
+        val options = listOf(0, 3, 7, 14, 30)
+        val next = options[(options.indexOf(importReminderDays).coerceAtLeast(0) + 1) % options.size]
+        if (importReminderDays == 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            importReminderPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.setImportReminderDays(next)
+        }
+    }
+
     fun onWeeklyDigestToggle(enabled: Boolean) {
         if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             weeklyDigestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -268,6 +284,13 @@ fun SettingsScreen(
                                 subtitle = "bij 80% van een limiet",
                                 checked = state.budgetThresholdNotificationsEnabled,
                                 onCheckedChange = ::onBudgetThresholdToggle,
+                            )
+                        },
+                        {
+                            ChevronRow(
+                                title = "Import-herinnering",
+                                trailing = if (importReminderDays == 0) "Uit" else "na $importReminderDays dagen",
+                                onClick = ::onImportReminderCycle,
                             )
                         },
                         {

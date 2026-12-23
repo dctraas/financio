@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
@@ -27,8 +28,18 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
 
+    /** Set by the import-reminder notification (and cleared once the nav host has acted on it). */
+    private var openImportRequest by androidx.compose.runtime.mutableStateOf(false)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(com.financio.app.notifications.NotificationHelper.EXTRA_OPEN_IMPORT, false)) openImportRequest = true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent?.getBooleanExtra(com.financio.app.notifications.NotificationHelper.EXTRA_OPEN_IMPORT, false) == true) openImportRequest = true
         enableEdgeToEdge()
         setContent {
             // Read outside FinancioTheme, not inside: the theme mode decides what FinancioTheme
@@ -42,7 +53,11 @@ class MainActivity : FragmentActivity() {
                         biometricLockEnabled = settingsState.biometricLockEnabled,
                         onRequestAuth = ::requestBiometricAuth,
                     ) {
-                        FinancioNavHost(startTab = settingsState.startTab)
+                        FinancioNavHost(
+                            startTab = settingsState.startTab,
+                            openImportRequest = openImportRequest,
+                            onOpenImportHandled = { openImportRequest = false },
+                        )
                     }
                 }
             }

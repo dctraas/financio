@@ -209,6 +209,7 @@ fun CategoryManagementScreen(onBackClick: () -> Unit, viewModel: CategoryManagem
             onDismiss = { categoryActionsFor = null },
             onChangeColor = { categoryActionsFor = null; pickingColorFor = category },
             onRename = { categoryActionsFor = null; renamingCategory = category },
+            onToggleHidden = { viewModel.setCategoryHidden(category.id, !category.hidden); categoryActionsFor = null },
             onToggleNotificationMuted = { muted -> viewModel.toggleBudgetNotificationMuted(category.id, muted) },
             onDelete = { categoryActionsFor = null; viewModel.requestCategoryDelete(category) },
         )
@@ -574,15 +575,22 @@ private fun CategoryActionsSheet(
     onDismiss: () -> Unit,
     onChangeColor: () -> Unit,
     onRename: () -> Unit,
+    onToggleHidden: () -> Unit,
     onToggleNotificationMuted: (Boolean) -> Unit,
     onDelete: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-            Text(category.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+            Text(
+                if (category.hidden) "${category.name} (verborgen)" else category.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
             CategoryActionRow("Kleur wijzigen", onChangeColor)
             CategoryActionRow("Naam wijzigen", onRename)
+            CategoryActionRow(if (category.hidden) "Weer tonen in keuzelijsten" else "Verbergen in keuzelijsten", onToggleHidden)
             CategoryActionRow(
                 if (isNotificationMuted) "Budgetmeldingen weer aanzetten" else "Budgetmeldingen uitzetten voor deze categorie",
                 { onToggleNotificationMuted(!isNotificationMuted) },

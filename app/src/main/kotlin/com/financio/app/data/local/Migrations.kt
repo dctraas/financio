@@ -142,3 +142,23 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
         db.execSQL("ALTER TABLE transactions ADD COLUMN isTransfer INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** v8 -> v9: categories can be hidden; every import is recorded as a batch so it can be undone. All additive. */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE categories ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE transactions ADD COLUMN importBatchId INTEGER DEFAULT NULL")
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS import_batches (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                accountId INTEGER NOT NULL,
+                importedAt TEXT NOT NULL,
+                transactionCount INTEGER NOT NULL,
+                periodStart TEXT NOT NULL,
+                periodEnd TEXT NOT NULL
+            )
+            """.trimIndent()
+        )
+    }
+}

@@ -45,6 +45,9 @@ interface CategoryDao {
     @Query("SELECT COUNT(*) FROM categories")
     suspend fun count(): Int
 
+    @Query("UPDATE categories SET hidden = :hidden WHERE id = :categoryId")
+    suspend fun setHidden(categoryId: Long, hidden: Boolean)
+
     @Query("SELECT id FROM categories WHERE name = :name COLLATE NOCASE LIMIT 1")
     suspend fun idByName(name: String): Long?
 
@@ -238,6 +241,18 @@ interface TransactionDao {
 
     @Query("DELETE FROM transaction_splits WHERE transactionId IN (SELECT id FROM transactions WHERE counterpartyName = :counterpartyName)")
     suspend fun deleteSplitsForCounterparty(counterpartyName: String)
+
+    @Insert
+    suspend fun insertBatch(batch: ImportBatchEntity): Long
+
+    @Query("SELECT * FROM import_batches ORDER BY id DESC")
+    fun observeBatches(): Flow<List<ImportBatchEntity>>
+
+    @Query("DELETE FROM transactions WHERE importBatchId = :batchId")
+    suspend fun deleteTransactionsOfBatch(batchId: Long): Int
+
+    @Query("DELETE FROM import_batches WHERE id = :batchId")
+    suspend fun deleteBatch(batchId: Long)
 
     @Query("SELECT dedupHash FROM transactions WHERE accountId = :accountId")
     suspend fun existingDedupHashes(accountId: Long): List<String>

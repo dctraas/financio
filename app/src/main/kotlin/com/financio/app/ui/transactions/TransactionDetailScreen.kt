@@ -94,7 +94,7 @@ fun TransactionDetailScreen(
                             // A split transaction's category lives in its parts, not one single
                             // value - edited via the "Splitsen" row below, not this one.
                             if (!isSplit && !transaction.isTransfer) {
-                                add { CategoryDetailRow(state.categoryName, state.categories, onSelect = viewModel::setCategory) }
+                                add { CategoryDetailRow(state.categoryName, state.categories.filter { !it.hidden }, onSelect = viewModel::setCategory) }
                             }
                             add { SplitDetailRow(isSplit, state.splits.size, onClick = { splitting = true }) }
                             add { LabelDetailRow(transaction.note, onClick = { labelEditorOpen = true }) }

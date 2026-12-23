@@ -62,6 +62,26 @@ class RoomTransactionRepository @Inject constructor(
         return dao.setTransferForCounterparty(counterpartyName, isTransfer)
     }
 
+    override suspend fun createImportBatch(batch: com.financio.core.model.ImportBatch): Long =
+        dao.insertBatch(
+            com.financio.app.data.local.ImportBatchEntity(
+                accountId = batch.accountId,
+                importedAt = batch.importedAt,
+                transactionCount = batch.transactionCount,
+                periodStart = batch.periodStart,
+                periodEnd = batch.periodEnd,
+            ),
+        )
+
+    override fun observeImportBatches(): Flow<List<com.financio.core.model.ImportBatch>> =
+        dao.observeBatches().map { entities -> entities.map { it.toDomain() } }
+
+    override suspend fun undoImportBatch(batchId: Long): Int {
+        val removed = dao.deleteTransactionsOfBatch(batchId)
+        dao.deleteBatch(batchId)
+        return removed
+    }
+
     override suspend fun existingDedupHashes(accountId: Long): Set<String> =
         dao.existingDedupHashes(accountId).toSet()
 
@@ -147,6 +167,10 @@ class RoomCategoryRepository @Inject constructor(
 
     override suspend fun addCategory(name: String, colorHex: String): Long =
         categoryDao.insert(com.financio.app.data.local.CategoryEntity(name = name, colorHex = colorHex))
+
+    override suspend fun setCategoryHidden(categoryId: Long, hidden: Boolean) {
+        categoryDao.setHidden(categoryId, hidden)
+    }
 
     override suspend fun renameCategory(categoryId: Long, name: String) {
         categoryDao.rename(categoryId, name)

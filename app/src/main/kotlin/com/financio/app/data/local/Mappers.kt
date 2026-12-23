@@ -5,6 +5,7 @@ import com.financio.core.model.Budget
 import com.financio.core.model.Category
 import com.financio.core.model.CategoryRule
 import com.financio.core.model.Debt
+import com.financio.core.model.ImportBatch
 import com.financio.core.model.DebtDirection
 import com.financio.core.model.MatchType
 import com.financio.core.model.Money
@@ -30,6 +31,7 @@ fun TransactionEntity.toDomain() = Transaction(
     tag = tag,
     note = note,
     isTransfer = isTransfer,
+    importBatchId = importBatchId,
 )
 
 fun Transaction.toEntity() = TransactionEntity(
@@ -47,6 +49,7 @@ fun Transaction.toEntity() = TransactionEntity(
     tag = tag,
     note = note,
     isTransfer = isTransfer,
+    importBatchId = importBatchId,
 )
 
 fun AccountEntity.toDomain() = Account(
@@ -84,7 +87,9 @@ fun SavingsGoalEntity.toDomain() = SavingsGoal(
     manualAdjustment = Money(manualAdjustmentCents),
 )
 
-fun CategoryEntity.toDomain() = Category(id = id, name = name, colorHex = colorHex, parentId = parentId)
+fun CategoryEntity.toDomain() = Category(id = id, name = name, colorHex = colorHex, parentId = parentId, hidden = hidden)
+
+fun ImportBatchEntity.toDomain() = ImportBatch(id, accountId, importedAt, transactionCount, periodStart, periodEnd)
 
 fun CategoryRuleEntity.toDomain() = CategoryRule(
     id = id,

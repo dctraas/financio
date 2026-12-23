@@ -42,6 +42,7 @@ class FinancioApplication : Application() {
         // WeeklyDigestWorker.doWork) rather than being scheduled/cancelled from the toggle.
         NotificationHelper.ensureChannel(this)
         WeeklyDigestWorker.schedule(this)
+        com.financio.app.notifications.ImportReminderWorker.schedule(this)
         SundayPlanningWorker.schedule(this)
         AutoBackupWorker.schedule(this)
     }

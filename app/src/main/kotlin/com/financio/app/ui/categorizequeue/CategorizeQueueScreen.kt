@@ -135,6 +135,12 @@ private fun CategorizeQueueBody(
                         notify("1 transactie → ${categoryName(categoryId)}")
                     },
                     onCreateCategory = viewModel::createCategory,
+                    otherGroups = state.remainingGroups.filter { it.counterpartyName != group.counterpartyName },
+                    onAssignMerged = { merged, categoryId, learnRule ->
+                        streak = 0
+                        viewModel.assignGroups(listOf(group) + merged, categoryId, learnRule)
+                        notify("${merged.size + 1} groepen → ${categoryName(categoryId)}")
+                    },
                 )
             }
         }

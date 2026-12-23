@@ -87,6 +87,7 @@ private sealed class Destination(val route: String, val label: String) {
     data object MonthStart : Destination("settings/month-start", "Maand begint op")
     data object BackupExport : Destination("settings/backup-export", "Back-up & export")
     data object CleanupWizard : Destination("cleanup-wizard", "Opschoon-wizard")
+    data object ImportHistory : Destination("import-history", "Importgeschiedenis")
 }
 
 // Order per the schermontwerp redesign: Inzicht now comes before Doelen (was the reverse).
@@ -102,8 +103,16 @@ private fun startRouteFor(startTab: StartTab): String = when (startTab) {
 }
 
 @Composable
-fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG) {
+fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG, openImportRequest: Boolean = false, onOpenImportHandled: () -> Unit = {}) {
     val navController = rememberNavController()
+
+    // The import-reminder notification asks to open the import screen straight away.
+    androidx.compose.runtime.LaunchedEffect(openImportRequest) {
+        if (openImportRequest) {
+            navController.navigate(Destination.Import.route)
+            onOpenImportHandled()
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -214,6 +223,7 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG) {
                     onNetWorthClick = { navController.navigate(Destination.NetWorth.route) },
                     onYearReviewClick = { navController.navigate(Destination.YearReview.route) },
                     onDebtsClick = { navController.navigate(Destination.Debts.route) },
+                    onImportHistoryClick = { navController.navigate(Destination.ImportHistory.route) },
                     onImportClick = { navController.navigate(Destination.Import.route) },
                     onSettingsClick = { navController.navigate(Destination.Settings.route) },
                     onCleanupWizardClick = { navController.navigate(Destination.CleanupWizard.route) },
@@ -260,6 +270,7 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG) {
                     onCategoryClick = { categoryId -> navController.navigate("charts?categoryId=$categoryId") { launchSingleTop = true } },
                 )
             }
+            composable(Destination.ImportHistory.route) { com.financio.app.ui.importhistory.ImportHistoryScreen(onBackClick = { navController.popBackStack() }) }
             composable(Destination.Debts.route) { DebtsScreen(onBackClick = { navController.popBackStack() }) }
             composable(Destination.Accounts.route) {
                 AccountsScreen(
@@ -303,5 +314,6 @@ private fun NavIcon(destination: Destination) {
         Destination.MonthStart -> Unit
         Destination.BackupExport -> Unit
         Destination.CleanupWizard -> Unit
+        Destination.ImportHistory -> Unit
     }
 }

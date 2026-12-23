@@ -2,6 +2,7 @@ package com.financio.app.ui.meer
 
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -66,6 +67,7 @@ fun MeerScreen(
     onNetWorthClick: () -> Unit,
     onYearReviewClick: () -> Unit,
     onDebtsClick: () -> Unit,
+    onImportHistoryClick: () -> Unit,
     onImportClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onCleanupWizardClick: () -> Unit,
@@ -135,6 +137,7 @@ fun MeerScreen(
                     { TerugblikRow(Icons.Filled.TrendingUp, CategoryColors.travel, "Vermogen", state.accountsTotalBalance.roundedEuroString(), onNetWorthClick) },
                     { TerugblikRow(Icons.Filled.CalendarMonth, CategoryColors.savings, "Jaaroverzicht", LocalDate.now().year.toString(), onYearReviewClick) },
                     { TerugblikRow(Icons.Filled.CreditCard, CategoryColors.health, "Schulden & leningen", debtsSummary(state), onDebtsClick) },
+                    { TerugblikRow(Icons.Filled.History, CategoryColors.transport, "Importgeschiedenis", null, onImportHistoryClick) },
                 ),
             )
         }

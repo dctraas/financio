@@ -317,6 +317,31 @@ class TransactionsViewModel @Inject constructor(
         if (!enabling) selectedTransactionIds.value = emptySet()
     }
 
+    /** Selects (or, when everything shown is already selected, clears) every transaction the current filter and search show. */
+    fun selectAllVisible() {
+        val visible = uiState.value.transactions.map { it.id }.toSet()
+        selectedTransactionIds.value = if (selectedTransactionIds.value.containsAll(visible)) emptySet() else visible
+    }
+
+    /** Adds every shown transaction from the same counterparties as the ones already selected - "alle Jumbo's". */
+    fun selectSameCounterparties() {
+        val shown = uiState.value.transactions
+        val names = shown.filter { it.id in selectedTransactionIds.value }.map { it.counterpartyName }.toSet()
+        if (names.isEmpty()) return
+        selectedTransactionIds.value = selectedTransactionIds.value + shown.filter { it.counterpartyName in names }.map { it.id }
+    }
+
+    /** Marks every selected transaction as a transfer between own accounts (or back to normal). */
+    fun bulkSetTransfer(isTransfer: Boolean) {
+        val ids = selectedTransactionIds.value
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            ids.forEach { transactionRepository.setTransfer(it, isTransfer) }
+            selectedTransactionIds.value = emptySet()
+            bulkModeEnabled.value = false
+        }
+    }
+
     fun toggleTransactionSelected(transactionId: Long) {
         val current = selectedTransactionIds.value
         selectedTransactionIds.value = if (transactionId in current) current - transactionId else current + transactionId

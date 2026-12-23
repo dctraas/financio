@@ -168,6 +168,11 @@ class SettingsViewModel @Inject constructor(
     }
 
     /** Same permission caveat as [setBudgetThresholdNotificationsEnabled]. */
+    /** 0 = uit; otherwise after that many days without a new import. */
+    val importReminderDays: StateFlow<Int> = appPreferences.importReminderDays
+
+    fun setImportReminderDays(days: Int) = appPreferences.setImportReminderDays(days)
+
     fun setWeeklyDigestEnabled(enabled: Boolean) {
         appPreferences.setWeeklyDigestEnabled(enabled)
     }

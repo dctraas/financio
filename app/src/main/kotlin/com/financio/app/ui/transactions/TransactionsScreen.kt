@@ -145,6 +145,9 @@ fun TransactionsScreen(
                     selectedCount = state.selectedTransactionIds.size,
                     onCancel = viewModel::toggleBulkMode,
                     onAssignCategory = { bulkCategoryPickerOpen = true },
+                    onSelectAll = viewModel::selectAllVisible,
+                    onSelectSameCounterparty = viewModel::selectSameCounterparties,
+                    onMarkTransfer = { viewModel.bulkSetTransfer(true) },
                 )
             }
         },
@@ -237,7 +240,7 @@ fun TransactionsScreen(
     if (bulkCategoryPickerOpen) {
         CategoryPickerDialog(
             transactionName = "${state.selectedTransactionIds.size} transacties",
-            categories = state.categories,
+            categories = state.categories.filter { !it.hidden },
             currentCategoryId = null,
             onDismiss = { bulkCategoryPickerOpen = false },
             onSelect = { categoryId ->
@@ -250,7 +253,7 @@ fun TransactionsScreen(
     categorizing?.let { transaction ->
         CategoryPickerDialog(
             transactionName = transaction.counterpartyName,
-            categories = state.categories,
+            categories = state.categories.filter { !it.hidden || it.id == transaction.categoryId },
             currentCategoryId = transaction.categoryId,
             onDismiss = { categorizing = null },
             onSelect = { categoryId ->
@@ -577,26 +580,38 @@ private fun FilterChipsRow(
     }
 }
 
-/** The bulk-edit mode's bottom bar - "N geselecteerd" plus the one bulk action Transacties supports today (assigning a category), mirroring MerchantManagementScreen's own multi-select bottom bar. */
+/** The bulk-edit mode's bottom bar: how many are selected, quick ways to select more, and the bulk actions (category, or "overboeking"). */
 @Composable
-private fun BulkActionBar(selectedCount: Int, onCancel: () -> Unit, onAssignCategory: () -> Unit) {
-    Row(
+private fun BulkActionBar(
+    selectedCount: Int,
+    onCancel: () -> Unit,
+    onAssignCategory: () -> Unit,
+    onSelectAll: () -> Unit,
+    onSelectSameCounterparty: () -> Unit,
+    onMarkTransfer: () -> Unit,
+) {
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outline)
             .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            if (selectedCount == 1) "1 geselecteerd" else "$selectedCount geselecteerd",
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (selectedCount == 1) "1 geselecteerd" else "$selectedCount geselecteerd",
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Row {
+                TextButton(onClick = onSelectAll) { Text("Alles / niets") }
+                TextButton(onClick = onSelectSameCounterparty, enabled = selectedCount > 0) { Text("Zelfde tegenpartij") }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onCancel) { Text("Annuleren") }
-            Button(onClick = onAssignCategory, enabled = selectedCount > 0) { Text("Categorie toewijzen") }
+            androidx.compose.material3.OutlinedButton(onClick = onMarkTransfer, enabled = selectedCount > 0, modifier = Modifier.weight(1f)) { Text("Overboeking") }
+            Button(onClick = onAssignCategory, enabled = selectedCount > 0, modifier = Modifier.weight(1f)) { Text("Categorie") }
         }
     }
 }

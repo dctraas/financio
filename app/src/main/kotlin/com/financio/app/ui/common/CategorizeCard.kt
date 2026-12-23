@@ -154,7 +154,13 @@ internal fun CategorizeCard(
     onAssignTransaction: ((transaction: Transaction, categoryId: Long) -> Unit)? = null,
     /** Creates a category (name, colorHex) and hands back its id once it exists. Null hides "Nieuwe categorie". */
     onCreateCategory: ((name: String, colorHex: String, onCreated: (Long) -> Unit) -> Unit)? = null,
+    /** The other groups still waiting, so one can be merged into this card ("Jumbo 1234" + "Jumbo 5678"). */
+    otherGroups: List<UncategorizedGroup> = emptyList(),
+    /** Assigns one category to this group and the [merged] ones at once. Null hides "Samenvoegen". */
+    onAssignMerged: ((merged: List<UncategorizedGroup>, categoryId: Long, learnRule: Boolean) -> Unit)? = null,
 ) {
+    // Hidden categories stay on the transactions that have them, but are never offered here.
+    val categories = remember(categories) { categories.filter { !it.hidden } }
     var infoTransaction by remember(group.counterpartyName) { mutableStateOf<Transaction?>(null) }
     // What a freshly created category should be applied to: the whole group, or one transaction.
     var newCategoryFor by remember(group.counterpartyName) { mutableStateOf<Transaction?>(null) }
@@ -164,27 +170,40 @@ internal fun CategorizeCard(
     var splitting by remember(group.counterpartyName, group.count) { mutableStateOf(false) }
     var keyword by remember(group.counterpartyName, group.count) { mutableStateOf("") }
     var rememberRule by remember(group.counterpartyName) { mutableStateOf(true) }
+    var mergedNames by remember(group.counterpartyName) { mutableStateOf(emptySet<String>()) }
+    var mergePickerOpen by remember(group.counterpartyName) { mutableStateOf(false) }
+    val mergedGroups = otherGroups.filter { it.counterpartyName in mergedNames }
+    fun assignNow(categoryId: Long, learnRule: Boolean) {
+        if (mergedGroups.isNotEmpty() && onAssignMerged != null) onAssignMerged(mergedGroups, categoryId, learnRule) else onAssign(categoryId, learnRule)
+    }
+    val allTransactions = group.transactions + mergedGroups.flatMap { it.transactions }
+    val allCount = allTransactions.size
+    val allTotal = com.financio.core.model.Money(allTransactions.sumOf { it.amount.cents })
 
     // Suggested categories first (best signal first - see CategorySuggester), then every other
     // category in its own list order - so there's always a suggestion plus up to 4 alternatives
     // even for a fresh install with no categorized history yet.
     val orderedCategoryIds = remember(categories, suggestions) {
-        val ranked = suggestions.map { it.categoryId }
+        val ranked = suggestions.map { it.categoryId }.filter { id -> categories.any { it.id == id } }
         ranked + categories.map { it.id }.filterNot { it in ranked }
     }
     val suggestedCategory = categories.firstOrNull { it.id == orderedCategoryIds.firstOrNull() }
     val alternativeCategories = orderedCategoryIds.drop(1).take(4).mapNotNull { id -> categories.firstOrNull { it.id == id } }
-    val topSuggestion = suggestions.firstOrNull()
+    val topSuggestion = suggestions.firstOrNull { s -> categories.any { it.id == s.categoryId } }
 
     // "Swipe naar links = overslaan" - a plain local var, not remembered Compose state: it's only
     // ever read/written from within this same pointerInput gesture-detection coroutine, same
     // pattern as ChartsScreen's own BarChart swipe modifier.
-    val swipeModifier = Modifier.pointerInput(group.counterpartyName) {
+    val swipeModifier = Modifier.pointerInput(group.counterpartyName, suggestedCategory?.id, mergedNames) {
         var draggedPx = 0f
         detectHorizontalDragGestures(
             onDragStart = { draggedPx = 0f },
             onHorizontalDrag = { change, dragAmount -> change.consume(); draggedPx += dragAmount },
-            onDragEnd = { if (draggedPx <= -100.dp.toPx()) onSkip() },
+            onDragEnd = {
+                // Swipe left = overslaan, swipe right = neem het voorstel over (same as the big button).
+                if (draggedPx <= -100.dp.toPx()) onSkip()
+                else if (draggedPx >= 100.dp.toPx()) suggestedCategory?.let { assignNow(it.id, rememberRule) }
+            },
         )
     }
 
@@ -207,19 +226,19 @@ internal fun CategorizeCard(
                     color = LocalFinancioColors.current.inkFaint,
                 )
                 Text(
-                    group.counterpartyName,
+                    (listOf(group.counterpartyName) + mergedGroups.map { it.counterpartyName }).joinToString(" + "),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 6.dp),
                 )
                 Text(
-                    "${group.count} transacties · ${group.totalAmount.toDisplayString()}",
+                    "$allCount transacties · ${allTotal.toDisplayString()}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
                 )
 
-                val shown = if (expanded) group.transactions else group.transactions.take(3)
+                val shown = if (expanded) allTransactions else allTransactions.take(3)
                 shown.forEachIndexed { index, transaction ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
@@ -243,9 +262,9 @@ internal fun CategorizeCard(
                         )
                     }
                 }
-                if (!expanded && group.count > 3) {
+                if (!expanded && allCount > 3) {
                     Text(
-                        "Alle ${group.count} bekijken",
+                        "Alle $allCount bekijken",
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { expanded = true }.padding(top = 8.dp),
@@ -266,7 +285,7 @@ internal fun CategorizeCard(
                 displayedAlternatives.chunked(2).forEach { rowCategories ->
                     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         rowCategories.forEach { category ->
-                            CategoryGridButton(category, modifier = Modifier.weight(1f), onClick = { onAssign(category.id, true) })
+                            CategoryGridButton(category, modifier = Modifier.weight(1f), onClick = { assignNow(category.id, true) })
                         }
                         if (rowCategories.size == 1) Spacer(Modifier.weight(1f))
                     }
@@ -284,6 +303,14 @@ internal fun CategorizeCard(
                     // Only worth offering once there's more than one transaction to actually split -
                     // splitting a single-transaction group would just be a roundabout way to
                     // categorize it, not a real "meerdere soorten transacties" situation.
+                    if (onAssignMerged != null && otherGroups.isNotEmpty()) {
+                        Text(
+                            if (mergedNames.isEmpty()) "Samenvoegen" else "Samenvoegen (${mergedNames.size})",
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clickable { mergePickerOpen = true }.padding(end = 20.dp),
+                        )
+                    }
                     if (onCreateCategory != null) {
                         Text(
                             "+ Nieuwe categorie",
@@ -327,7 +354,7 @@ internal fun CategorizeCard(
                         FinancioSwitch(checked = rememberRule, onCheckedChange = { rememberRule = it })
                     }
                     Button(
-                        onClick = { onAssign(suggestedCategory.id, rememberRule) },
+                        onClick = { assignNow(suggestedCategory.id, rememberRule) },
                         modifier = Modifier.fillMaxWidth().height(60.dp),
                         shape = RoundedCornerShape(16.dp),
                     ) {
@@ -364,8 +391,25 @@ internal fun CategorizeCard(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().clickable(onClick = onSkip).padding(top = 14.dp),
                 )
+                Text(
+                    "← veeg om over te slaan · veeg → voor het voorstel",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LocalFinancioColors.current.inkFaint,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
             }
         }
+    }
+
+    if (mergePickerOpen) {
+        MergePickerDialog(
+            current = group,
+            candidates = otherGroups,
+            selected = mergedNames,
+            onToggle = { name -> mergedNames = if (name in mergedNames) mergedNames - name else mergedNames + name },
+            onDismiss = { mergePickerOpen = false },
+        )
     }
 
     infoTransaction?.let { transaction ->
@@ -390,7 +434,7 @@ internal fun CategorizeCard(
                 newCategoryOpen = false
                 infoTransaction = null
                 onCreateCategory(name, colorHex) { id ->
-                    if (target != null && onAssignTransaction != null) onAssignTransaction(target, id) else onAssign(id, rememberRule)
+                    if (target != null && onAssignTransaction != null) onAssignTransaction(target, id) else assignNow(id, rememberRule)
                 }
             },
         )
@@ -467,4 +511,38 @@ private fun CategorizeKeywordSplit(
             modifier = Modifier.clickable(onClick = onBack).padding(top = 8.dp),
         )
     }
+}
+
+/** Pick the other groups that belong to the same counterparty ("Jumbo 1234", "Jumbo 5678") - groups sharing the first word come first. */
+@Composable
+private fun MergePickerDialog(
+    current: UncategorizedGroup,
+    candidates: List<UncategorizedGroup>,
+    selected: Set<String>,
+    onToggle: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val firstWord = current.counterpartyName.substringBefore(' ').lowercase()
+    val sorted = candidates.sortedWith(
+        compareByDescending<UncategorizedGroup> { it.counterpartyName.lowercase().startsWith(firstWord) }.thenBy { it.counterpartyName.lowercase() },
+    )
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Samenvoegen met") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                sorted.forEach { other ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onToggle(other.counterpartyName) }.padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.Checkbox(checked = other.counterpartyName in selected, onCheckedChange = { onToggle(other.counterpartyName) })
+                        Text(other.counterpartyName, modifier = Modifier.weight(1f))
+                        Text("${other.count}×", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Klaar") } },
+    )
 }

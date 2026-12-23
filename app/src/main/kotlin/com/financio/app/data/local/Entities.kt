@@ -27,6 +27,8 @@ data class CategoryEntity(
     val name: String,
     val colorHex: String,
     val parentId: Long? = null,
+    /** Added in schema v9. */
+    @ColumnInfo(defaultValue = "0") val hidden: Boolean = false,
 )
 
 @Entity(
@@ -89,6 +91,19 @@ data class TransactionEntity(
     @ColumnInfo(defaultValue = "NULL") val note: String? = null,
     /** Overboeking tussen eigen rekeningen. Added in schema v8. */
     @ColumnInfo(defaultValue = "0") val isTransfer: Boolean = false,
+    /** Which import brought this row in. Added in schema v9. */
+    @ColumnInfo(defaultValue = "NULL") val importBatchId: Long? = null,
+)
+
+/** See [com.financio.core.model.ImportBatch]. Added in schema v9. */
+@Entity(tableName = "import_batches")
+data class ImportBatchEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val accountId: Long,
+    val importedAt: String,
+    val transactionCount: Int,
+    val periodStart: String,
+    val periodEnd: String,
 )
 
 /**

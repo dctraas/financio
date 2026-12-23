@@ -75,6 +75,9 @@ fun VandaagScreen(
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         item { Header(state.mostRecentTransactionDate, state.dataIsStale, onImportClick) }
+        items(state.unusualTransactions) { item ->
+            UnusualCard(item, state.showCentsEnabled, onOpen = { onOpenDetail(item.transaction.id) }, onDismiss = { viewModel.dismissUnusual(item.transaction.id) })
+        }
         item {
             if (state.safeToSpend != null) {
                 SafeToSpendHero(state.safeToSpend!!, showCentsEnabled = state.showCentsEnabled, balance = state.balance, commitments = state.subscriptionMonthlyTotal, forecast = state.forecast)
@@ -675,5 +678,38 @@ private fun SpikeCard(spike: com.financio.core.usecase.CategorySpike, showCents:
             modifier = Modifier.padding(top = 10.dp),
         )
         Text("Bekijk in Inzicht →", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.onAmberSoft, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** "Ongebruikelijke transactie" - a recent charge far above the counterparty's usual amount, right under the header until the user says "Klopt". */
+@Composable
+private fun UnusualCard(item: UnusualItem, showCents: Boolean, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    val colors = LocalFinancioColors.current
+    val transaction = item.transaction
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(colors.roseSoft)
+            .clickable(onClick = onOpen)
+            .padding(16.dp),
+    ) {
+        Text("ONGEBRUIKELIJKE TRANSACTIE", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = colors.onRoseSoft)
+        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(transaction.counterpartyName, fontWeight = FontWeight.ExtraBold, color = colors.onRoseSoft, modifier = Modifier.weight(1f))
+            Text(Money(kotlin.math.abs(transaction.amount.cents)).toDisplayString(showCents), fontWeight = FontWeight.ExtraBold, color = colors.onRoseSoft)
+        }
+        Text(
+            "${transaction.date.toShortDisplayString()} · ongeveer ${"%.1f".format(java.util.Locale.forLanguageTag("nl"), item.timesAverage)}× je gebruikelijke " +
+                "${Money(item.averageCents).toDisplayString(showCents)} bij deze tegenpartij.",
+            fontSize = 13.sp,
+            color = colors.onRoseSoft,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Text("Bekijk", fontWeight = FontWeight.Bold, color = colors.onRoseSoft, modifier = Modifier.clickable(onClick = onOpen))
+            Text("Klopt, verberg", fontWeight = FontWeight.Bold, color = colors.onRoseSoft, modifier = Modifier.clickable(onClick = onDismiss))
+        }
     }
 }

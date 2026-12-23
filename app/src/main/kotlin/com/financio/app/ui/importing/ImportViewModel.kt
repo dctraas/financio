@@ -61,6 +61,8 @@ data class ManualCategoryChoice(
 sealed interface CategorizeAction {
     data class Assigned(val choice: ManualCategoryChoice) : CategorizeAction
     data class Skipped(val counterpartyName: String) : CategorizeAction
+    /** Several counterparties merged into one card and categorized in one go - one step to undo. */
+    data class AssignedMany(val choices: List<ManualCategoryChoice>) : CategorizeAction
 }
 
 sealed interface ImportUiState {
@@ -317,6 +319,17 @@ class ImportViewModel @Inject constructor(
         )
     }
 
+    /** Merged cards: the same category for every counterparty in [counterpartyNames], undone together. */
+    fun assignCategories(counterpartyNames: List<String>, categoryId: Long, learnRule: Boolean = true) {
+        val current = _uiState.value
+        if (current !is ImportUiState.Ready || counterpartyNames.isEmpty()) return
+        val choices = counterpartyNames.map { ManualCategoryChoice(it, categoryId, learnRule = learnRule) }
+        _uiState.value = current.copy(
+            manualCategoryChoices = current.manualCategoryChoices + choices,
+            actionHistory = current.actionHistory + CategorizeAction.AssignedMany(choices),
+        )
+    }
+
     /** One transaction of a group gets its own category; the rest of the group stays on the card. Never learns a counterparty rule - that would pull this counterparty's other transactions along. */
     fun assignCategoryToTransaction(transaction: Transaction, categoryId: Long) {
         val current = _uiState.value
@@ -357,6 +370,10 @@ class ImportViewModel @Inject constructor(
                 manualCategoryChoices = current.manualCategoryChoices.dropLast(1),
                 actionHistory = current.actionHistory.dropLast(1),
             )
+            is CategorizeAction.AssignedMany -> _uiState.value = current.copy(
+                manualCategoryChoices = current.manualCategoryChoices.dropLast(lastAction.choices.size),
+                actionHistory = current.actionHistory.dropLast(1),
+            )
             is CategorizeAction.Skipped -> _uiState.value = current.copy(
                 skippedGroups = current.skippedGroups - lastAction.counterpartyName,
                 actionHistory = current.actionHistory.dropLast(1),
@@ -380,7 +397,19 @@ class ImportViewModel @Inject constructor(
                     ?.let { choice -> transaction.copy(categoryId = choice.categoryId) }
                     ?: transaction
             }
-            val toImport = current.preview.ready + manuallyCategorized
+            val unbatched = current.preview.ready + manuallyCategorized
+            // Every import is recorded as a batch, so "Importgeschiedenis" can undo it as a whole.
+            val dates = unbatched.map { it.date }
+            val batchId = transactionRepository.createImportBatch(
+                com.financio.core.model.ImportBatch(
+                    accountId = unbatched.firstOrNull()?.accountId ?: _selectedAccountId.value,
+                    importedAt = java.time.LocalDateTime.now().withNano(0).toString(),
+                    transactionCount = unbatched.size,
+                    periodStart = dates.minOrNull()?.toString().orEmpty(),
+                    periodEnd = dates.maxOrNull()?.toString().orEmpty(),
+                ),
+            )
+            val toImport = unbatched.map { it.copy(importBatchId = batchId) }
 
             // Snapshotted before the import itself: an import is exactly the moment a budget is
             // most likely to newly cross a threshold, since it can add many transactions to a

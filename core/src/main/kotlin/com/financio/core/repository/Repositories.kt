@@ -36,6 +36,13 @@ interface TransactionRepository {
     /** Same for every transaction of [counterpartyName]. Returns how many rows changed. */
     suspend fun setTransferForCounterparty(counterpartyName: String, isTransfer: Boolean): Int
 
+    /** Records one confirmed import; the returned id goes on every transaction it inserts ([Transaction.importBatchId]). */
+    suspend fun createImportBatch(batch: com.financio.core.model.ImportBatch): Long
+    fun observeImportBatches(): Flow<List<com.financio.core.model.ImportBatch>>
+
+    /** Deletes every transaction the batch brought in (their splits go with them) and the batch itself. Returns how many transactions were removed. */
+    suspend fun undoImportBatch(batchId: Long): Int
+
     suspend fun existingDedupHashes(accountId: Long): Set<String>
     suspend fun insertAll(transactions: List<Transaction>)
 
@@ -97,6 +104,7 @@ interface CategoryRepository {
     suspend fun addCategory(name: String, colorHex: String): Long
 
     suspend fun renameCategory(categoryId: Long, name: String)
+    suspend fun setCategoryHidden(categoryId: Long, hidden: Boolean)
     suspend fun setCategoryColor(categoryId: Long, colorHex: String)
 
     /** Deleting a category also deletes any rule pointing at it and un-categorizes its transactions - reassign them first (see [TransactionRepository.reassignCategory]) if they should go somewhere else instead. */

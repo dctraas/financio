@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -103,7 +104,7 @@ fun SubscriptionsScreen(onBackClick: () -> Unit, viewModel: SubscriptionsViewMod
                 }
 
                 if (showCalendar) {
-                    item { SubscriptionCalendar(state.dueThisMonth, onDismiss = viewModel::dismiss) }
+                    item { SubscriptionCalendar(state.dueThisMonth + state.upcomingLater, onDismiss = viewModel::dismiss) }
                 }
 
                 if (state.dueThisMonth.isNotEmpty()) {
@@ -396,17 +397,43 @@ private fun AddSubscriptionButton(enabled: Boolean, onClick: () -> Unit, modifie
  * of its own to show here without a bigger change to how that split works.
  */
 @Composable
-private fun SubscriptionCalendar(dueThisMonth: List<DetectedSubscription>, onDismiss: (String) -> Unit) {
-    val month = YearMonth.now()
-    val byDay = dueThisMonth.groupBy { it.estimatedNextDate.dayOfMonth }
-    var selectedDay by remember { mutableStateOf<Int?>(null) }
+private fun SubscriptionCalendar(subscriptions: List<DetectedSubscription>, onDismiss: (String) -> Unit) {
+    val today = LocalDate.now()
+    val currentMonth = YearMonth.now()
+    var month by remember { mutableStateOf(currentMonth) }
+    var selectedDay by remember(month) { mutableStateOf<Int?>(null) }
+    // Every confirmed subscription projected onto the month on screen (see SubscriptionSchedule).
+    val byDay = remember(subscriptions, month) {
+        subscriptions
+            .mapNotNull { s -> com.financio.core.usecase.SubscriptionSchedule.chargeDateIn(s, month, today)?.let { it.dayOfMonth to s } }
+            .groupBy({ it.first }, { it.second })
+    }
+    val monthTotal = byDay.values.flatten().sumOf { kotlin.math.abs(it.averageAmount.cents) }
     // Monday-first grid, matching the Ma/Di/Wo/.../Zo header below.
     val leadingBlanks = month.atDay(1).dayOfWeek.value - 1
     val totalCells = leadingBlanks + month.lengthOfMonth()
     val rowCount = (totalCells + 6) / 7
-    val today = LocalDate.now()
 
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.IconButton(onClick = { month = month.minusMonths(1) }, enabled = month > currentMonth) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Vorige maand")
+            }
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    month.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.forLanguageTag("nl")).replaceFirstChar { it.uppercase() } + " ${month.year}",
+                    fontWeight = FontWeight.ExtraBold,
+                )
+                Text(
+                    if (monthTotal > 0) "${Money(monthTotal).toDisplayString(false)} verwacht" else "Niets verwacht",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            androidx.compose.material3.IconButton(onClick = { month = month.plusMonths(1) }, enabled = month < currentMonth.plusMonths(11)) {
+                Icon(Icons.Filled.ArrowForward, contentDescription = "Volgende maand")
+            }
+        }
         Row(Modifier.fillMaxWidth()) {
             listOf("Ma", "Di", "Wo", "Do", "Vr", "Za", "Zo").forEach { label ->
                 Text(
@@ -426,7 +453,7 @@ private fun SubscriptionCalendar(dueThisMonth: List<DetectedSubscription>, onDis
                         if (day in 1..month.lengthOfMonth()) {
                             CalendarDayCell(
                                 day = day,
-                                isToday = day == today.dayOfMonth,
+                                isToday = month == currentMonth && day == today.dayOfMonth,
                                 isSelected = day == selectedDay,
                                 subscriptionCount = byDay[day]?.size ?: 0,
                                 onClick = { selectedDay = if (selectedDay == day) null else day },

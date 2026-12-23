@@ -116,6 +116,11 @@ class CategoryManagementViewModel @Inject constructor(
     }.combine(appPreferences.mutedBudgetCategoryIds) { state, muted -> state.copy(mutedBudgetCategoryIds = muted) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoryManagementUiState())
 
+    /** Hides (or shows again) [categoryId] in every category picker; transactions already in it keep it. */
+    fun setCategoryHidden(categoryId: Long, hidden: Boolean) {
+        viewModelScope.launch { categoryRepository.setCategoryHidden(categoryId, hidden) }
+    }
+
     fun toggleBudgetNotificationMuted(categoryId: Long, muted: Boolean) {
         appPreferences.setBudgetCategoryMuted(categoryId, muted)
     }

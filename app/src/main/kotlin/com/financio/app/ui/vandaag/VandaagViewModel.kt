@@ -37,6 +37,9 @@ data class BudgetAttention(val categoryName: String, val spentCents: Long, val l
     val percent: Int get() = if (limitCents > 0) (spentCents * 100 / limitCents).toInt() else 0
 }
 
+/** [timesAverage] is how many times the counterparty's usual (average) charge this one is. */
+data class UnusualItem(val transaction: Transaction, val averageCents: Long, val timesAverage: Double)
+
 data class VandaagUiState(
     val loaded: Boolean = false,
     val safeToSpend: SafeToSpendCalculator.Result? = null,
@@ -66,6 +69,8 @@ data class VandaagUiState(
     val upcomingSubscriptions: List<DetectedSubscription> = emptyList(),
     val attentionBudgets: List<BudgetAttention> = emptyList(),
     /** Categories clearly above their usual level this month, each with the reason Inzicht shows (see [SpendingSpikeAnalyzer]). */
+    /** Recent debits far above what that counterparty normally charges - shown at the very top until dismissed with "Klopt". */
+    val unusualTransactions: List<UnusualItem> = emptyList(),
     val categorySpikes: List<com.financio.core.usecase.CategorySpike> = emptyList(),
 )
 
@@ -80,7 +85,7 @@ class VandaagViewModel @Inject constructor(
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     budgetRepository: BudgetRepository,
-    appPreferences: AppPreferences,
+    private val appPreferences: AppPreferences,
 ) : ViewModel() {
 
     private val attentionBudgets: Flow<List<BudgetAttention>> = combine(
@@ -114,6 +119,8 @@ class VandaagViewModel @Inject constructor(
         buildState(transactions, accounts.size, splitIds, categories, weekStartDay, showCentsEnabled)
     }.combine(appPreferences.savedTransactionFilters) { state, filters ->
         state.copy(pinnedFilters = filters.filter { it.pinnedOnVandaag })
+    }.combine(appPreferences.dismissedUnusualIds) { state, dismissed ->
+        state.copy(unusualTransactions = state.unusualTransactions.filter { it.transaction.id !in dismissed })
     }.combine(attentionBudgets) { state, attention ->
         state.copy(attentionBudgets = attention)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VandaagUiState())
@@ -166,7 +173,7 @@ class VandaagViewModel @Inject constructor(
             thisWeekTransactions = thisWeek,
             categoriesById = categories.associateBy { it.id },
             mostRecentTransactionDate = mostRecentDate,
-            dataIsStale = mostRecentDate != null && mostRecentDate.isBefore(today.minusDays(7)),
+            dataIsStale = mostRecentDate != null && mostRecentDate.isBefore(today.minusDays(appPreferences.importReminderDays.value.takeIf { it > 0 } ?: 7)),
             showCentsEnabled = showCentsEnabled,
             balance = if (accountCount > 1) null else allTransactions.firstNotNullOfOrNull { it.balanceAfter },
             weekDailySpend = (0..6).map { offset ->
@@ -177,10 +184,28 @@ class VandaagViewModel @Inject constructor(
             previousWeekTotalCents = transactions
                 .filter { it.date in weekStart.minusDays(7)..weekStart.minusDays(1) && it.amount.cents < 0 }
                 .sumOf { kotlin.math.abs(it.amount.cents) },
+            unusualTransactions = unusualRecent(transactions, today),
             categorySpikes = com.financio.core.usecase.SpendingSpikeAnalyzer.find(transactions, categories, java.time.YearMonth.now()),
             upcomingSubscriptions = subscriptions.filter { it.estimatedNextDate >= today }.sortedBy { it.estimatedNextDate }.take(3),
         )
     }
+
+    /** Debits of the last 14 days that [UnusualTransactionDetector] flags against everything before them, newest first, at most two. */
+    private fun unusualRecent(transactions: List<Transaction>, today: LocalDate): List<UnusualItem> {
+        val cutoff = today.minusDays(14)
+        val (recent, older) = transactions.partition { it.date >= cutoff }
+        val flagged = com.financio.core.usecase.UnusualTransactionDetector.findUnusual(
+            candidates = recent.sortedWith(compareBy<Transaction> { it.date }.thenBy { it.id }),
+            history = older,
+        )
+        return flagged.sortedByDescending { it.date }.take(2).map { t ->
+            val sameCounterparty = (older + recent.filter { it.date < t.date }).filter { it.counterpartyName == t.counterpartyName && it.amount.cents < 0 }
+            val average = sameCounterparty.map { kotlin.math.abs(it.amount.cents) }.average().takeIf { !it.isNaN() } ?: 0.0
+            UnusualItem(t, average.toLong(), if (average > 0) kotlin.math.abs(t.amount.cents) / average else 0.0)
+        }
+    }
+
+    fun dismissUnusual(transactionId: Long) = appPreferences.dismissUnusual(transactionId)
 
     /** Same "more than one account has no single meaningful balance" guard as [safeToSpendFor]. */
     private fun forecastFor(

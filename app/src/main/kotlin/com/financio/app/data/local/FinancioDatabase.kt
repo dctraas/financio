@@ -13,8 +13,9 @@ import androidx.room.RoomDatabase
         TransactionSplitEntity::class,
         SavingsGoalEntity::class,
         DebtEntity::class,
+        ImportBatchEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 abstract class FinancioDatabase : RoomDatabase() {

@@ -122,6 +122,11 @@ fun CategorizeContent(
         notify("${current.counterpartyName} → ${categoryName(categoryId)}")
     }
 
+    fun assignMergedAndNotify(merged: List<com.financio.core.usecase.UncategorizedGroup>, categoryId: Long, learnRule: Boolean) {
+        viewModel.assignCategories(listOf(current.counterpartyName) + merged.map { it.counterpartyName }, categoryId, learnRule)
+        notify("${merged.size + 1} groepen → ${categoryName(categoryId)}")
+    }
+
     fun assignTransactionAndNotify(transaction: Transaction, categoryId: Long) {
         viewModel.assignCategoryToTransaction(transaction, categoryId)
         notify("1 transactie → ${categoryName(categoryId)}")
@@ -161,6 +166,8 @@ fun CategorizeContent(
                     onSkip = ::skipAndNotify,
                     onSplitByKeyword = { keyword, categoryId -> viewModel.assignCategoryToKeyword(group.counterpartyName, keyword, categoryId) },
                     onAssignTransaction = ::assignTransactionAndNotify,
+                    otherGroups = remainingGroups.filter { it.counterpartyName != group.counterpartyName },
+                    onAssignMerged = ::assignMergedAndNotify,
                     onCreateCategory = viewModel::createCategory,
                 )
             }

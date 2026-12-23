@@ -23,8 +23,8 @@ import javax.inject.Inject
 
 /** The last choice, so "Ongedaan maken" can reverse exactly that one and nothing else. */
 sealed interface QueueAction {
-    /** [ruleId] is the learned rule this choice added, if any - removed again on undo. */
-    data class Assigned(val transactionIds: List<Long>, val categoryId: Long, val ruleId: Long?) : QueueAction
+    /** [ruleIds] are the learned rules this choice added, if any - removed again on undo. */
+    data class Assigned(val transactionIds: List<Long>, val categoryId: Long, val ruleIds: List<Long>) : QueueAction
     data class Skipped(val counterpartyName: String) : QueueAction
 }
 
@@ -105,24 +105,29 @@ class CategorizeQueueViewModel @Inject constructor(
      * that would wrongly capture the other, differently-categorized series too; the categorization
      * the player chose for this reviewed batch still goes through either way.
      */
-    fun assign(group: UncategorizedGroup, categoryId: Long, learnRule: Boolean) {
+    fun assign(group: UncategorizedGroup, categoryId: Long, learnRule: Boolean) = assignGroups(listOf(group), categoryId, learnRule)
+
+    /** Merged cards: several counterparties get the same category in one step, undone together. */
+    fun assignGroups(groups: List<UncategorizedGroup>, categoryId: Long, learnRule: Boolean) {
         viewModelScope.launch {
-            val allTransactions = transactionRepository.observeSpendingTransactions().first()
-            val conflict = CounterpartyConflict.existingDifferentCategory(allTransactions, group.counterpartyName, categoryId)
+            val allTransactions = transactionRepository.observeAllTransactions().first()
             val previousSpent = budgetThresholdNotifier.currentSpent(categoryId)
-            group.transactions.forEach { transaction -> transactionRepository.updateCategory(transaction.id, categoryId) }
-            var ruleId: Long? = null
-            if (learnRule && conflict == null) {
-                val rule = LearnedRule.from(categoryId, group.counterpartyName)
-                val before = categoryRepository.observeRules().first().map { it.id }.toSet()
-                categoryRepository.addRule(rule)
-                ruleId = categoryRepository.observeRules().first().firstOrNull { it.id !in before }?.id
+            val ruleIds = mutableListOf<Long>()
+            for (group in groups) {
+                val conflict = CounterpartyConflict.existingDifferentCategory(allTransactions, group.counterpartyName, categoryId)
+                group.transactions.forEach { transaction -> transactionRepository.updateCategory(transaction.id, categoryId) }
+                if (learnRule && conflict == null) {
+                    val before = categoryRepository.observeRules().first().map { it.id }.toSet()
+                    categoryRepository.addRule(LearnedRule.from(categoryId, group.counterpartyName))
+                    categoryRepository.observeRules().first().firstOrNull { it.id !in before }?.let { ruleIds += it.id }
+                }
             }
             budgetThresholdNotifier.checkAndNotify(categoryId, previousSpent)
+            val ids = groups.flatMap { g -> g.transactions.map { it.id } }
             val current = _uiState.value
             _uiState.value = current.copy(
-                assignedIds = current.assignedIds + group.transactions.map { it.id },
-                lastAction = QueueAction.Assigned(group.transactions.map { it.id }, categoryId, ruleId),
+                assignedIds = current.assignedIds + ids,
+                lastAction = QueueAction.Assigned(ids, categoryId, ruleIds),
             )
         }
     }
@@ -136,7 +141,7 @@ class CategorizeQueueViewModel @Inject constructor(
             val current = _uiState.value
             _uiState.value = current.copy(
                 assignedIds = current.assignedIds + transaction.id,
-                lastAction = QueueAction.Assigned(listOf(transaction.id), categoryId, null),
+                lastAction = QueueAction.Assigned(listOf(transaction.id), categoryId, emptyList()),
             )
         }
     }
@@ -174,7 +179,7 @@ class CategorizeQueueViewModel @Inject constructor(
             when (action) {
                 is QueueAction.Assigned -> {
                     action.transactionIds.forEach { transactionRepository.clearCategory(it) }
-                    action.ruleId?.let { categoryRepository.deleteRule(it) }
+                    action.ruleIds.forEach { categoryRepository.deleteRule(it) }
                     val current = _uiState.value
                     _uiState.value = current.copy(assignedIds = current.assignedIds - action.transactionIds.toSet(), lastAction = null)
                 }

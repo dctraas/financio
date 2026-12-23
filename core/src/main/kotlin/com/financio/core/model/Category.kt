@@ -31,6 +31,8 @@ data class Category(
     val name: String,
     val colorHex: String,
     val parentId: Long? = null,
+    /** Hidden from every category picker (categorizing, filters to pick from) without deleting it - transactions already in it keep it. */
+    val hidden: Boolean = false,
 )
 
 enum class MatchType { COUNTERPARTY_EXACT, KEYWORD }

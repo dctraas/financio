@@ -122,6 +122,32 @@ class AppPreferences(context: Context) {
         prefs.edit().putStringSet(KEY_TRANSFER_COUNTERPARTIES, updated).apply()
     }
 
+    /** After how many days without a new import Financio reminds you (notification + Vandaag card); 0 = no reminder, Vandaag's card still uses 7 days. */
+    private val _importReminderDays = MutableStateFlow(prefs.getInt(KEY_IMPORT_REMINDER_DAYS, 0))
+    val importReminderDays: StateFlow<Int> = _importReminderDays.asStateFlow()
+
+    fun setImportReminderDays(days: Int) {
+        prefs.edit().putInt(KEY_IMPORT_REMINDER_DAYS, days).apply()
+        _importReminderDays.value = days
+    }
+
+    /** ISO date of the last import reminder notification, so it never repeats more than every few days. */
+    var lastImportReminderDate: String?
+        get() = prefs.getString(KEY_LAST_IMPORT_REMINDER, null)
+        set(value) { prefs.edit().putString(KEY_LAST_IMPORT_REMINDER, value).apply() }
+
+    /** Transactions the user dismissed from Vandaag's "Ongebruikelijke transactie" card with "Klopt". */
+    private val _dismissedUnusualIds = MutableStateFlow(
+        prefs.getStringSet(KEY_DISMISSED_UNUSUAL, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
+    )
+    val dismissedUnusualIds: StateFlow<Set<Long>> = _dismissedUnusualIds.asStateFlow()
+
+    fun dismissUnusual(transactionId: Long) {
+        val updated = _dismissedUnusualIds.value + transactionId
+        prefs.edit().putStringSet(KEY_DISMISSED_UNUSUAL, updated.map { it.toString() }.toSet()).apply()
+        _dismissedUnusualIds.value = updated
+    }
+
     /** Categories that never trigger [com.financio.app.notifications.BudgetThresholdNotifier], stored as string-encoded ids same as [confirmedSubscriptionNames]'s string-set approach. */
     private val _mutedBudgetCategoryIds = MutableStateFlow(
         prefs.getStringSet(KEY_MUTED_BUDGET_CATEGORY_IDS, emptySet()).orEmpty().mapNotNull { it.toLongOrNull() }.toSet(),
@@ -366,6 +392,9 @@ class AppPreferences(context: Context) {
         private const val PREFS_NAME = "financio_settings"
         private const val KEY_ADDED_DEFAULT_CATEGORIES = "added_default_categories_seeded"
         private const val KEY_TRANSFER_COUNTERPARTIES = "transfer_counterparties"
+        private const val KEY_IMPORT_REMINDER_DAYS = "import_reminder_days"
+        private const val KEY_LAST_IMPORT_REMINDER = "last_import_reminder_date"
+        private const val KEY_DISMISSED_UNUSUAL = "dismissed_unusual_transaction_ids"
         private const val KEY_BIOMETRIC_LOCK = "biometric_lock_enabled"
         /** Legacy combined flag, kept only as a one-time upgrade fallback - see [budgetThresholdNotificationsEnabled]/[weeklyDigestEnabled]. */
         private const val KEY_NOTIFICATIONS = "notifications_enabled"

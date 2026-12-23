@@ -28,6 +28,10 @@ object NotificationHelper {
     private const val SAVINGS_GOAL_ACHIEVED_NOTIFICATION_ID_BASE = 3_000
     private const val UNUSUAL_TRANSACTION_NOTIFICATION_ID_BASE = 4_000
     private const val SUNDAY_PLANNING_NOTIFICATION_ID = 5_000
+    private const val IMPORT_REMINDER_NOTIFICATION_ID = 6_000
+
+    /** Intent extra that makes MainActivity open the import screen. */
+    const val EXTRA_OPEN_IMPORT = "open_import"
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -89,11 +93,29 @@ object NotificationHelper {
         notify(context, UNUSUAL_TRANSACTION_NOTIFICATION_ID_BASE, title, text)
     }
 
+    /** Tapping it opens Financio straight on the import screen (see [EXTRA_OPEN_IMPORT]). */
+    fun notifyImportReminder(context: Context, daysSinceLastTransaction: Int) {
+        val intent = android.content.Intent(context, com.financio.app.MainActivity::class.java)
+            .putExtra(EXTRA_OPEN_IMPORT, true)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val pending = android.app.PendingIntent.getActivity(
+            context, IMPORT_REMINDER_NOTIFICATION_ID, intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+        notify(
+            context,
+            IMPORT_REMINDER_NOTIFICATION_ID,
+            "Tijd om te importeren",
+            "Je laatste transactie is $daysSinceLastTransaction dagen oud. Tik om een nieuw bestand te importeren.",
+            pending,
+        )
+    }
+
     fun notifySundayPlanning(context: Context, upcomingText: String) {
         notify(context, SUNDAY_PLANNING_NOTIFICATION_ID, "Plan je week", upcomingText)
     }
 
-    private fun notify(context: Context, id: Int, title: String, text: String) {
+    private fun notify(context: Context, id: Int, title: String, text: String, contentIntent: android.app.PendingIntent? = null) {
         // Required from Android 13 (API 33) onward - posting without it doesn't crash
         // (NotificationManagerCompat checks this itself), it just silently does nothing, so this
         // check is only here to make that "nothing happens without permission" behavior explicit
@@ -109,6 +131,7 @@ object NotificationHelper {
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setAutoCancel(true)
+            .apply { if (contentIntent != null) setContentIntent(contentIntent) }
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
         NotificationManagerCompat.from(context).notify(id, notification)
