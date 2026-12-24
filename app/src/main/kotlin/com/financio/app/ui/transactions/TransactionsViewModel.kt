@@ -126,7 +126,14 @@ class TransactionsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val transactionsForSelection = selectedAccountId.flatMapLatest { accountId ->
-        if (accountId == null) transactionRepository.observeAllTransactions() else transactionRepository.observeTransactions(accountId)
+        if (accountId == null) {
+            // All accounts: honour the Privé / Gezamenlijk / Zakelijk chips. A single chosen account is always shown as it is.
+            combine(transactionRepository.observeAllTransactions(), accounts, appPreferences.accountGroupFilter) { all, accountList, group ->
+                com.financio.core.usecase.AccountGroupFilter.apply(all, accountList, group)
+            }
+        } else {
+            transactionRepository.observeTransactions(accountId)
+        }
     }
 
     private data class AmountDateFilter(

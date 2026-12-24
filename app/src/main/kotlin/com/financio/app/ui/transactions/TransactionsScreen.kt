@@ -118,6 +118,7 @@ fun TransactionsScreen(
         topBar = {
             Column(Modifier.background(MaterialTheme.colorScheme.background)) {
                 TransactionsHeader(sort = state.sort, onSortSelect = viewModel::setSort, onOpenFilters = { filterSheetOpen = true })
+                com.financio.app.ui.common.AccountGroupChips(Modifier.padding(horizontal = 20.dp))
                 SearchField(query = state.searchQuery, onQueryChange = viewModel::setSearchQuery)
                 FilterChipsRow(
                     state = state,

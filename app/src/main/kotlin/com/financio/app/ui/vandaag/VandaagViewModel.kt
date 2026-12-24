@@ -136,6 +136,7 @@ class VandaagViewModel @Inject constructor(
         val dismissedSubscriptions: Set<String>,
         val fixedCostOverrides: Map<String, Long>,
         val dismissedTransferSuggestions: Set<Long>,
+        val accountGroup: com.financio.core.model.AccountGroup?,
     )
 
     private val vandaagPrefs: Flow<VandaagPrefs> = combine(
@@ -143,9 +144,11 @@ class VandaagViewModel @Inject constructor(
         appPreferences.showCentsEnabled,
         appPreferences.confirmedSubscriptionNames,
         appPreferences.dismissedSubscriptionNames,
-        combine(appPreferences.fixedCostOverrides, appPreferences.dismissedTransferSuggestionIds) { overrides, dismissed -> overrides to dismissed },
-    ) { weekStartDay, showCents, confirmed, dismissed, (overrides, dismissedTransfers) ->
-        VandaagPrefs(weekStartDay, showCents, confirmed, dismissed, overrides, dismissedTransfers)
+        combine(appPreferences.fixedCostOverrides, appPreferences.dismissedTransferSuggestionIds, appPreferences.accountGroupFilter) { overrides, dismissed, group ->
+            Triple(overrides, dismissed, group)
+        },
+    ) { weekStartDay, showCents, confirmed, dismissed, (overrides, dismissedTransfers, group) ->
+        VandaagPrefs(weekStartDay, showCents, confirmed, dismissed, overrides, dismissedTransfers, group)
     }
 
     val uiState: StateFlow<VandaagUiState> = combine(
@@ -182,7 +185,8 @@ class VandaagViewModel @Inject constructor(
     ): VandaagUiState {
         val today = LocalDate.now()
         // Transfers between own accounts are neither spending nor income; only the balance looks at all rows.
-        val transactions = allTransactions.filter { !it.isTransfer }
+        // The Privé / Gezamenlijk / Zakelijk chips narrow what Vandaag *spends*; balance, safe-to-spend and the buffer keep looking at everything.
+        val transactions = com.financio.core.usecase.AccountGroupFilter.apply(allTransactions.filter { !it.isTransfer }, accounts, prefs.accountGroup)
         // The same view of vaste lasten as the Vaste lasten screen: removed ones gone, corrected amounts applied, hand-added ones included.
         val uncertainByName = SubscriptionDetector.detectUncertain(transactions).associateBy { it.counterpartyName }
         val manualFixed = FixedCosts.applyManualOverrides(

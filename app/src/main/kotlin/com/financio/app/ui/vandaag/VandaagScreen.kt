@@ -76,6 +76,7 @@ fun VandaagScreen(
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         item { Header(state.mostRecentTransactionDate, state.dataIsStale, onImportClick) }
+        item { com.financio.app.ui.common.AccountGroupChips() }
         state.transferSuggestions?.let { suggestions ->
             item {
                 TransferSuggestionCard(
