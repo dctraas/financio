@@ -22,7 +22,7 @@ navigationCompose = "2.10.0"
 # itself shipped a broken ComponentTreeDeps runtime artifact for AGP 9 (issue #5099); 2.60.1 is
 # the latest release on Maven Central and includes the follow-up fixes, so used here rather than
 # 2.59 itself. hilt-android/-compiler are confirmed to exist at 2.60.1 on Maven Central.
-hilt = "2.60.1"
+hilt = "2.61"
 hiltNavigationCompose = "1.4.0"
 # 2.6.1's KSP annotation processor hits a genuine KSP2 bug ("unexpected jvm signature V" on
 # suspend DAO methods returning Unit — confirmed via google/ksp#2177/#2957) against our
