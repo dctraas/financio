@@ -1,5 +1,7 @@
 package com.financio.app.ui.forecast
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -61,12 +63,16 @@ fun ForecastScreen(onBackClick: () -> Unit, viewModel: ForecastViewModel = hiltV
     var editing by remember { mutableStateOf<RecurringIncome?>(null) }
     var addingPlanned by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
-    Scaffold { padding ->
+    Scaffold(
+        topBar = {
+            androidx.compose.material3.TopAppBar(
+                title = { Text("Prognose") },
+                navigationIcon = { IconButton(onClick = onBackClick) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") } },
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBackClick) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") }
-                Text("Prognose", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            }
             if (!state.loaded) return@Scaffold
             val result = state.result
             if (result == null || state.startBalance == null) {
@@ -101,7 +107,12 @@ fun ForecastScreen(onBackClick: () -> Unit, viewModel: ForecastViewModel = hiltV
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
                         )
-                        BalanceChart(result.points.map { it.balance.cents }, Modifier.fillMaxWidth().padding(top = 14.dp).height(140.dp))
+                        BalanceChart(
+                            result.points.map { it.balance.cents },
+                            Modifier.fillMaxWidth().padding(top = 14.dp).height(140.dp).clearAndSetSemantics {
+                                contentDescription = "Saldo de komende ${state.horizonDays} dagen: start ${euro(state.startBalance!!)}, laagste punt ${euro(result.lowest.balance)} op ${result.lowest.date.toShortDisplayString()}, einde ${euro(result.endBalance)}"
+                            },
+                        )
                         Text(
                             "Start: ${euro(state.startBalance!!)} (privé en gezamenlijk, zonder zakelijk)",
                             fontSize = 12.sp,
@@ -313,16 +324,6 @@ private fun EditIncomeDialog(income: RecurringIncome, isOverridden: Boolean, onS
         confirmButton = { TextButton(enabled = cents != null && cents > 0, onClick = { onSave(cents!!) }) { Text("Opslaan") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuleren") } },
     )
-}
-
-/** "dd-mm-jjjj" (also with / or a single digit) -> a date, or null. */
-private fun parseDate(text: String): LocalDate? {
-    val parts = text.trim().split('-', '/', '.')
-    if (parts.size != 3) return null
-    val day = parts[0].toIntOrNull() ?: return null
-    val month = parts[1].toIntOrNull() ?: return null
-    val year = parts[2].toIntOrNull()?.takeIf { it in 2000..2100 } ?: return null
-    return runCatching { LocalDate.of(year, month, day) }.getOrNull()
 }
 
 @Composable

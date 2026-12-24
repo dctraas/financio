@@ -177,7 +177,7 @@ private val financioTypography = Typography(
     // The three sizes everything that isn't a money hero or a section title uses: 15 primary,
     // 13 secondary, 11 label — per the schermontwerp's type scale.
     bodyLarge = TextStyle(fontFamily = sansFamily, fontSize = 15.sp, lineHeight = 22.sp, fontFeatureSettings = TABULAR_FIGURES),
-    bodyMedium = TextStyle(fontFamily = sansFamily, fontSize = 13.sp, lineHeight = 18.sp, fontFeatureSettings = TABULAR_FIGURES),
+    bodyMedium = TextStyle(fontFamily = sansFamily, fontSize = 14.sp, lineHeight = 20.sp, fontFeatureSettings = TABULAR_FIGURES),
     bodySmall = TextStyle(fontFamily = sansFamily, fontSize = 12.sp, lineHeight = 16.sp, fontFeatureSettings = TABULAR_FIGURES),
     labelLarge = TextStyle(fontFamily = sansFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp),
     labelMedium = TextStyle(fontFamily = sansFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),

@@ -1,5 +1,7 @@
 package com.financio.app.ui.vandaag
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material.icons.filled.Add
@@ -78,42 +80,60 @@ fun VandaagScreen(
     val state by viewModel.uiState.collectAsState()
     if (!state.loaded) return
     var addingTransaction by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var attentionExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     if (addingTransaction) com.financio.app.ui.common.AddTransactionSheet(onDismiss = { addingTransaction = false })
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         item { Header(state.mostRecentTransactionDate, state.dataIsStale, onImportClick, onAddClick = { addingTransaction = true }) }
         item { com.financio.app.ui.common.AccountGroupChips() }
-        state.transferSuggestions?.let { suggestions ->
-            item {
-                TransferSuggestionCard(
-                    suggestions,
-                    onConfirm = viewModel::confirmSureTransfers,
-                    onReview = onTransfersClick,
-                    onDismiss = viewModel::dismissTransferSuggestions,
-                )
-            }
-        }
-        items(state.chargeAlerts.take(2)) { item ->
-            ChargeAlertCard(item, state.showCentsEnabled, onOpen = { onOpenDetail(item.alert.transaction.id) }, onDismiss = { viewModel.dismissUnusual(item.alert.transaction.id) })
-        }
-        items(state.unusualTransactions) { item ->
-            UnusualCard(item, state.showCentsEnabled, onOpen = { onOpenDetail(item.transaction.id) }, onDismiss = { viewModel.dismissUnusual(item.transaction.id) })
-        }
         item {
-            if (state.safeToSpend != null) {
+            if (state.mostRecentTransactionDate == null) {
+                FirstRunCard(onImportClick = onImportClick, onAddClick = { addingTransaction = true })
+            } else if (state.safeToSpend != null) {
                 SafeToSpendHero(state.safeToSpend!!, showCentsEnabled = state.showCentsEnabled, balance = state.balance, commitments = state.subscriptionMonthlyTotal, forecast = state.forecast)
             } else {
                 MissingBalanceNotice(onImportClick)
             }
         }
-        if (state.uncategorizedCount > 0) {
-            item { TaskCard(state.uncategorizedCount, state.uncategorizedGroupCount, onCategorizeClick) }
+        val attention = buildList<@Composable () -> Unit> {
+            if (state.dataIsStale && state.mostRecentTransactionDate != null) add { StaleCard(state.mostRecentTransactionDate!!, onImportClick) }
+            state.transferSuggestions?.let { suggestions ->
+                add {
+                    TransferSuggestionCard(
+                        suggestions,
+                        onConfirm = viewModel::confirmSureTransfers,
+                        onReview = onTransfersClick,
+                        onDismiss = viewModel::dismissTransferSuggestions,
+                    )
+                }
+            }
+            state.chargeAlerts.forEach { item ->
+                add { ChargeAlertCard(item, state.showCentsEnabled, onOpen = { onOpenDetail(item.alert.transaction.id) }, onDismiss = { viewModel.dismissUnusual(item.alert.transaction.id) }) }
+            }
+            state.unusualTransactions.forEach { item ->
+                add { UnusualCard(item, state.showCentsEnabled, onOpen = { onOpenDetail(item.transaction.id) }, onDismiss = { viewModel.dismissUnusual(item.transaction.id) }) }
+            }
+            if (state.uncategorizedCount > 0) add { TaskCard(state.uncategorizedCount, state.uncategorizedGroupCount, onCategorizeClick) }
         }
-        if (state.dataIsStale && state.mostRecentTransactionDate != null) {
-            item { StaleCard(state.mostRecentTransactionDate!!, onImportClick) }
+        // At most three "let op" cards at once, most urgent first - the rest sits behind one tap.
+        val shownAttention = if (attentionExpanded) attention else attention.take(3)
+        items(shownAttention.size) { index -> shownAttention[index]() }
+        if (attention.size > shownAttention.size) {
+            item {
+                com.financio.app.ui.common.ActionText("Nog ${attention.size - shownAttention.size} meldingen tonen", { attentionExpanded = true }, MaterialTheme.colorScheme.primary)
+            }
         }
         if (state.pinnedFilters.isNotEmpty()) {
             item { PinnedFiltersRow(state.pinnedFilters, onOpenSavedFilter) }
+        }
+        item { WeekCard(state.weekDailySpend, state.weekTotalCents, state.previousWeekTotalCents, state.showCentsEnabled) }
+        if (state.attentionBudgets.isNotEmpty()) {
+            item { SectionTitle("Let op", "Alle budgetten", onSeeAllClick) }
+            items(state.attentionBudgets) { budget -> AttentionBudgetCard(budget) }
+        }
+        if (state.upcomingSubscriptions.isNotEmpty()) {
+            item { SectionTitle("Binnenkort af te schrijven", null, {}) }
+            item { UpcomingCard(state.upcomingSubscriptions, state.showCentsEnabled) }
         }
         state.emergencyBuffer?.let { buffer ->
             item { BufferCard(buffer, state.showCentsEnabled, onTargetChange = viewModel::setBufferTargetMonths) }
@@ -124,15 +144,6 @@ fun VandaagScreen(
         if (state.categorySpikes.isNotEmpty()) {
             item { SectionTitle("Opvallend hoog", null, {}) }
             items(state.categorySpikes) { spike -> SpikeCard(spike, state.showCentsEnabled) { onCategoryClick(spike.categoryId) } }
-        }
-        item { WeekCard(state.weekDailySpend, state.weekTotalCents, state.previousWeekTotalCents, state.showCentsEnabled) }
-        if (state.attentionBudgets.isNotEmpty()) {
-            item { SectionTitle("Let op", "Alle budgetten", onSeeAllClick) }
-            items(state.attentionBudgets) { budget -> AttentionBudgetCard(budget) }
-        }
-        if (state.upcomingSubscriptions.isNotEmpty()) {
-            item { SectionTitle("Binnenkort af te schrijven", null, {}) }
-            item { UpcomingCard(state.upcomingSubscriptions, state.showCentsEnabled) }
         }
         item { Spacer(Modifier.height(24.dp)) }
     }
@@ -254,7 +265,13 @@ private fun WeekCard(daily: List<Long>, totalCents: Long, previousCents: Long, s
                 )
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 16.dp).clearAndSetSemantics {
+                contentDescription = "Uitgaven deze week per dag: " + daily.mapIndexed { index, cents -> "${dayLetters.getOrElse(index) { "" }} ${Money(cents).toDisplayString(showCents)}" }.joinToString(", ")
+            },
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
             daily.forEachIndexed { index, cents ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
@@ -568,7 +585,13 @@ private fun ForecastCard(forecast: BalanceForecastCalculator.Result) {
             Text("Verwacht eind $endOfMonthLabel", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(forecast.points.last().balance.toDisplayString(), fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
-        ForecastChart(forecast, modifier = Modifier.fillMaxWidth().height(96.dp).padding(top = 16.dp))
+        ForecastChart(
+            forecast,
+            modifier = Modifier.fillMaxWidth().height(96.dp).padding(top = 16.dp).clearAndSetSemantics {
+                contentDescription = "Verwacht saldo tot einde van de maand: nu ${forecast.points.first().balance.toDisplayString()}, einde ${forecast.points.last().balance.toDisplayString()}" +
+                    (forecast.tightDate?.let { ", rond ${it.toShortDisplayString()} sta je op nul" } ?: "")
+            },
+        )
         forecast.tightDate?.let { tightDate ->
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(top = 14.dp))
             Row(
@@ -886,5 +909,29 @@ private fun ChargeAlertCard(item: ChargeAlertItem, showCents: Boolean, onOpen: (
         actions = listOf("Bekijk" to onOpen, "Klopt, verberg" to onDismiss),
     ) { textColor ->
         Text(body, fontSize = 14.sp, color = textColor, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** First run: no transactions yet, so the one thing to do is the first import. */
+@Composable
+private fun FirstRunCard(onImportClick: () -> Unit, onAddClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(28.dp))
+            .padding(22.dp),
+    ) {
+        Text("Welkom bij Financio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+        Text("In drie stappen heb je overzicht:", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+        listOf(
+            "1  Importeer een CSV- of MT940-bestand uit Mijn ING",
+            "2  Geef de rekening een naam en kies privé, gezamenlijk of zakelijk",
+            "3  Categoriseer de eerste tegenpartijen, daarna doet Financio de rest",
+        ).forEach { step -> Text(step, modifier = Modifier.padding(top = 10.dp)) }
+        androidx.compose.material3.Button(onClick = onImportClick, modifier = Modifier.fillMaxWidth().padding(top = 18.dp)) { Text("Importeer je eerste bestand") }
+        com.financio.app.ui.common.ActionText("Of voeg zelf een transactie toe", onAddClick, MaterialTheme.colorScheme.primary)
     }
 }

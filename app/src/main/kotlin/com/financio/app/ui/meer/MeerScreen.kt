@@ -1,5 +1,7 @@
 package com.financio.app.ui.meer
 
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.History
@@ -71,15 +73,16 @@ fun MeerScreen(
     onImportClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onCleanupWizardClick: () -> Unit,
+    onForecastClick: () -> Unit,
+    onHouseholdClick: () -> Unit,
     viewModel: MeerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
-    val ink = Color(0xFF14201B)
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         item {
             Text(
-                "Beheer",
+                "Meer",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.padding(top = 20.dp, bottom = 16.dp),
@@ -134,8 +137,10 @@ fun MeerScreen(
             ListGroup(
                 rows = listOf(
                     { TerugblikRow(Icons.Filled.PieChart, CategoryColors.leisure, "Budgetten", null, onBudgetsClick, chip = if (state.overBudgetCount > 0) "${state.overBudgetCount} over" else null) },
+                    { TerugblikRow(Icons.Filled.Timeline, CategoryColors.income, "Prognose", "90 dagen", onForecastClick) },
                     { TerugblikRow(Icons.Filled.TrendingUp, CategoryColors.travel, "Vermogen", state.accountsTotalBalance.roundedEuroString(), onNetWorthClick) },
                     { TerugblikRow(Icons.Filled.CalendarMonth, CategoryColors.savings, "Jaaroverzicht", LocalDate.now().year.toString(), onYearReviewClick) },
+                    { TerugblikRow(Icons.Filled.Groups, CategoryColors.gifts, "Huishouden", null, onHouseholdClick) },
                     { TerugblikRow(Icons.Filled.CreditCard, CategoryColors.health, "Schulden & leningen", debtsSummary(state), onDebtsClick) },
                     { TerugblikRow(Icons.Filled.History, CategoryColors.transport, "Importgeschiedenis", null, onImportHistoryClick) },
                 ),
@@ -157,7 +162,7 @@ fun MeerScreen(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconBox(Icons.Filled.Tune, LocalFinancioColors.current.surfaceAlt, ink)
+                IconBox(Icons.Filled.Tune, LocalFinancioColors.current.surfaceAlt, LocalFinancioColors.current.ink)
                 Column(Modifier.weight(1f)) {
                     Text("Instellingen", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold)
                     Text("Weergave, vergrendeling, meldingen, back-up", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -313,7 +318,7 @@ private fun TerugblikRow(icon: ImageVector, base: Color, title: String, trailing
     }
 }
 
-/** Violette "Opschoon-wizard"-kaart: een opruim-actie, bewust anders gekleurd dan de gewone lijstrijen. */
+/** Zachtgroene "Opschoon-wizard"-kaart: een opruim-actie, bewust anders gekleurd dan de gewone lijstrijen. */
 @Composable
 private fun CleanupCard(onClick: () -> Unit) {
     Row(
@@ -321,17 +326,17 @@ private fun CleanupCard(onClick: () -> Unit) {
             .fillMaxWidth()
             .padding(bottom = 16.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(Color(0xFFEBE2FF))
+            .background(LocalFinancioColors.current.accentSoft)
             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBox(Icons.Filled.AutoAwesome, Color(0xFF5B21B6), Color.White)
+        IconBox(Icons.Filled.AutoAwesome, LocalFinancioColors.current.accent, LocalFinancioColors.current.onAccent)
         Column(Modifier.weight(1f)) {
-            Text("Opschoon-wizard", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold, color = Color(0xFF2E1065))
-            Text("Stappen om je gegevens op orde te brengen", fontSize = 13.sp, color = Color(0xFF2E1065).copy(alpha = 0.8f))
+            Text("Opschoon-wizard", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold, color = LocalFinancioColors.current.onAccentSoft)
+            Text("Stappen om je gegevens op orde te brengen", fontSize = 13.sp, color = LocalFinancioColors.current.onAccentSoft)
         }
-        Text("›", style = MaterialTheme.typography.titleLarge, color = Color(0xFF2E1065))
+        Text("›", style = MaterialTheme.typography.titleLarge, color = LocalFinancioColors.current.onAccentSoft)
     }
 }

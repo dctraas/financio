@@ -1,5 +1,7 @@
 package com.financio.app.ui.charts
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -375,7 +377,7 @@ private fun HighlightCard(tip: SavingsTip, categoryName: String?, onClick: () ->
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(Color(0xFFEBE2FF))
+            .background(com.financio.app.ui.theme.LocalFinancioColors.current.accentSoft)
             .padding(20.dp),
     ) {
         Text(
@@ -383,22 +385,17 @@ private fun HighlightCard(tip: SavingsTip, categoryName: String?, onClick: () ->
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.sp,
-            color = Color(0xFF2E1065).copy(alpha = 0.7f),
+            color = com.financio.app.ui.theme.LocalFinancioColors.current.onAccentSoft,
         )
         Text(
             "${tip.title} — ${tip.detail}",
             style = MaterialTheme.typography.bodyLarge,
-            color = Color(0xFF2E1065),
+            color = com.financio.app.ui.theme.LocalFinancioColors.current.onAccentSoft,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 8.dp),
         )
-        Text(
-            categoryName?.let { "Bekijk $it" } ?: "Bekijk Vaste lasten",
-            color = Color(0xFF2E1065),
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 12.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
-        )
+        com.financio.app.ui.common.ActionText(categoryName?.let { "Bekijk $it" } ?: "Bekijk Vaste lasten", onClick, com.financio.app.ui.theme.LocalFinancioColors.current.onAccentSoft, FontWeight.SemiBold)
     }
 }
 
@@ -702,7 +699,10 @@ private fun ChartCard(state: ChartsUiState, onBarClick: (YearMonth) -> Unit, onS
             onSwipePrevious = onSwipePrevious,
             onSwipeNext = onSwipeNext,
             canSwipeNext = state.canGoToNextPeriod,
-            modifier = Modifier.fillMaxWidth().height(150.dp),
+            modifier = Modifier.fillMaxWidth().height(150.dp).clearAndSetSemantics {
+                contentDescription = "Uitgaven per periode: " + state.points.joinToString(", ") { "${it.label} ${it.amount.toDisplayString()}" } +
+                    (state.limit?.let { ", limiet ${it.toDisplayString()}" } ?: "")
+            },
         )
         val legend = listOfNotNull(
             state.average?.let { "gemiddelde ${it.toDisplayString()}" },

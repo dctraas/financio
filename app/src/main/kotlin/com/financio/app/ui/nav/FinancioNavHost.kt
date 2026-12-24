@@ -1,5 +1,7 @@
 package com.financio.app.ui.nav
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.TrackChanges
@@ -69,7 +71,7 @@ private sealed class Destination(val route: String, val label: String) {
     /** Registered with an optional `categoryId` so Budget can deep-link into one category's chart. */
     data object Charts : Destination(CHARTS_ROUTE, "Inzicht")
     /** Route/screen title stay "meer"/`MeerScreen` (see github.md's screen map) - only the tab's own label changed to match the schermontwerp redesign's "Beheer" rename. */
-    data object Meer : Destination("meer", "Beheer")
+    data object Meer : Destination("meer", "Meer")
     data object Import : Destination("import", "Importeren")
     /** Registered with a required `transactionId` — what a tap on a transaction row now opens (R3). */
     data object TransactionDetail : Destination(TRANSACTION_DETAIL_ROUTE, "Transactie")
@@ -169,10 +171,11 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG, openImportRequest: Bo
             }
         },
     ) { padding ->
+        androidx.compose.foundation.layout.Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
         NavHost(
             navController = navController,
             startDestination = startRouteFor(startTab),
-            modifier = Modifier.padding(padding),
+            modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
         ) {
             composable(Destination.Vandaag.route) {
                 VandaagScreen(
@@ -238,6 +241,8 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG, openImportRequest: Bo
                     onImportClick = { navController.navigate(Destination.Import.route) },
                     onSettingsClick = { navController.navigate(Destination.Settings.route) },
                     onCleanupWizardClick = { navController.navigate(Destination.CleanupWizard.route) },
+                    onForecastClick = { navController.navigate(Destination.Forecast.route) },
+                    onHouseholdClick = { navController.navigate(Destination.Household.route) },
                 )
             }
             composable(Destination.CleanupWizard.route) {
@@ -324,6 +329,7 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG, openImportRequest: Bo
             }
             composable(Destination.MonthStart.route) { MonthStartScreen(onBackClick = { navController.popBackStack() }) }
             composable(Destination.BackupExport.route) { BackupExportScreen(onBackClick = { navController.popBackStack() }) }
+        }
         }
     }
 }

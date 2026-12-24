@@ -1,5 +1,7 @@
 package com.financio.app.ui.networth
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.financio.app.ui.theme.LocalFinancioColors
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -124,7 +126,12 @@ fun NetWorthScreen(onBackClick: () -> Unit, viewModel: NetWorthViewModel = hiltV
                 modifier = Modifier.padding(top = 8.dp),
             )
 
-            NetWorthBarChart(state.points, modifier = Modifier.fillMaxWidth().height(200.dp).padding(top = 20.dp))
+            NetWorthBarChart(
+                state.points,
+                modifier = Modifier.fillMaxWidth().height(200.dp).padding(top = 20.dp).clearAndSetSemantics {
+                    contentDescription = "Vermogen per maand: " + state.points.joinToString(", ") { "${it.label} ${it.amount.toDisplayString()}" }
+                },
+            )
 
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
