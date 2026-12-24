@@ -131,6 +131,46 @@ class AppPreferences(context: Context) {
         _bufferTargetMonths.value = months
     }
 
+    /** Which account group the spending screens show: null = all, otherwise [com.financio.core.model.AccountGroup]'s ordinal. */
+    private val _accountGroupFilter = MutableStateFlow<com.financio.core.model.AccountGroup?>(
+        com.financio.core.model.AccountGroup.entries.getOrNull(prefs.getInt(KEY_ACCOUNT_GROUP_FILTER, -1)),
+    )
+    val accountGroupFilter: StateFlow<com.financio.core.model.AccountGroup?> = _accountGroupFilter.asStateFlow()
+
+    fun setAccountGroupFilter(group: com.financio.core.model.AccountGroup?) {
+        prefs.edit().putInt(KEY_ACCOUNT_GROUP_FILTER, group?.ordinal ?: -1).apply()
+        _accountGroupFilter.value = group
+    }
+
+    /** The people on the shared accounts ("Huishouden"), in the order the user added them. */
+    private val _householdMembers = MutableStateFlow(
+        prefs.getString(KEY_HOUSEHOLD_MEMBERS, "").orEmpty().split(MEMBER_SEPARATOR).filter { it.isNotBlank() },
+    )
+    val householdMembers: StateFlow<List<String>> = _householdMembers.asStateFlow()
+
+    fun addHouseholdMember(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty() || _householdMembers.value.any { it.equals(trimmed, ignoreCase = true) }) return
+        saveHouseholdMembers(_householdMembers.value + trimmed)
+    }
+
+    fun removeHouseholdMember(name: String) = saveHouseholdMembers(_householdMembers.value - name)
+
+    private fun saveHouseholdMembers(members: List<String>) {
+        prefs.edit().putString(KEY_HOUSEHOLD_MEMBERS, members.joinToString(MEMBER_SEPARATOR.toString())).apply()
+        _householdMembers.value = members
+    }
+
+    /** Recurring incomes the user said are not income (a repayment from a friend, say), by counterparty name. */
+    private val _dismissedIncomeNames = MutableStateFlow(prefs.getStringSet(KEY_DISMISSED_INCOME, emptySet()).orEmpty())
+    val dismissedIncomeNames: StateFlow<Set<String>> = _dismissedIncomeNames.asStateFlow()
+
+    fun dismissIncome(counterpartyName: String) {
+        val updated = _dismissedIncomeNames.value + counterpartyName
+        prefs.edit().putStringSet(KEY_DISMISSED_INCOME, updated).apply()
+        _dismissedIncomeNames.value = updated
+    }
+
     /** After how many days without a new import Financio reminds you (notification + Vandaag card); 0 = no reminder, Vandaag's card still uses 7 days. */
     private val _importReminderDays = MutableStateFlow(prefs.getInt(KEY_IMPORT_REMINDER_DAYS, 0))
     val importReminderDays: StateFlow<Int> = _importReminderDays.asStateFlow()
@@ -428,6 +468,10 @@ class AppPreferences(context: Context) {
         private const val KEY_TRANSFER_COUNTERPARTIES = "transfer_counterparties"
         private const val KEY_IMPORT_REMINDER_DAYS = "import_reminder_days"
         private const val KEY_BUFFER_TARGET_MONTHS = "buffer_target_months"
+        private const val KEY_ACCOUNT_GROUP_FILTER = "account_group_filter"
+        private const val KEY_HOUSEHOLD_MEMBERS = "household_members"
+        private const val KEY_DISMISSED_INCOME = "dismissed_income_names"
+        private const val MEMBER_SEPARATOR = '\u001F'
         private const val KEY_LAST_IMPORT_REMINDER = "last_import_reminder_date"
         private const val KEY_DISMISSED_UNUSUAL = "dismissed_unusual_transaction_ids"
         private const val KEY_BIOMETRIC_LOCK = "biometric_lock_enabled"

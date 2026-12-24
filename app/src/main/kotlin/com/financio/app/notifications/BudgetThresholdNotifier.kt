@@ -3,6 +3,7 @@ package com.financio.app.notifications
 import android.content.Context
 import com.financio.app.data.local.AppPreferences
 import com.financio.core.budget.BudgetEvaluator
+import com.financio.app.ui.common.observeRolledUpSpent
 import com.financio.core.model.Money
 import com.financio.core.repository.BudgetRepository
 import com.financio.core.repository.CategoryRepository
@@ -32,16 +33,30 @@ class BudgetThresholdNotifier @Inject constructor(
         if (categoryId in appPreferences.mutedBudgetCategoryIds.first()) return
 
         val currentMonth = YearMonth.now()
-        val budget = budgetRepository.observeBudgets(currentMonth).first().firstOrNull { it.categoryId == categoryId } ?: return
-        val newSpent = transactionRepository.observeCategorySpent(categoryId, currentMonth).first()
+        val categories = categoryRepository.observeCategories().first()
+        val budgets = budgetRepository.observeBudgets(currentMonth).first()
+        val budget = budgetOwner(categoryId, categories, budgets.map { it.categoryId }.toSet())?.let { owner -> budgets.firstOrNull { it.categoryId == owner } } ?: return
+        val newSpent = transactionRepository.observeRolledUpSpent(budget.categoryId, currentMonth, categories).first()
+        val ownerId = budget.categoryId
         if (!BudgetEvaluator.crossedIntoWorseStatus(previousSpent, newSpent, budget.limit)) return
 
-        val categoryName = categoryRepository.observeCategories().first().firstOrNull { it.id == categoryId }?.name ?: return
+        val categoryName = categories.firstOrNull { it.id == ownerId }?.name ?: return
         val status = BudgetEvaluator.evaluate(newSpent, budget.limit)
-        NotificationHelper.notifyBudgetThreshold(context, categoryId, categoryName, status, newSpent, budget.limit)
+        NotificationHelper.notifyBudgetThreshold(context, ownerId, categoryName, status, newSpent, budget.limit)
     }
 
     /** The snapshot [checkAndNotify] needs *before* the write that might change [categoryId]'s spend. */
-    suspend fun currentSpent(categoryId: Long): Money =
-        transactionRepository.observeCategorySpent(categoryId, YearMonth.now()).first()
+    suspend fun currentSpent(categoryId: Long): Money {
+        val categories = categoryRepository.observeCategories().first()
+        val budgeted = budgetRepository.observeBudgets(YearMonth.now()).first().map { it.categoryId }.toSet()
+        val owner = budgetOwner(categoryId, categories, budgeted) ?: categoryId
+        return transactionRepository.observeRolledUpSpent(owner, YearMonth.now(), categories).first()
+    }
+
+    /** The category whose budget a change in [categoryId] counts against: its own budget, else its parent's. */
+    private fun budgetOwner(categoryId: Long, categories: List<com.financio.core.model.Category>, budgeted: Set<Long>): Long? {
+        if (categoryId in budgeted) return categoryId
+        val parentId = categories.firstOrNull { it.id == categoryId }?.parentId
+        return parentId?.takeIf { it in budgeted }
+    }
 }

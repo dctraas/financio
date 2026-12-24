@@ -23,15 +23,18 @@ import androidx.compose.ui.unit.dp
  * every fresh composition of this gate — i.e. every process (re)start, which is the point: a
  * killed-and-restarted app should ask again, not silently stay open. Turning the setting off
  * takes effect immediately (falls through to content on the next recomposition); turning it on
- * takes effect the next time the gate is evaluated fresh, not mid-session.
+ * takes effect the next time the gate is evaluated fresh, not mid-session. It also locks again
+ * when [relockCounter] changes - MainActivity bumps it after the app was in the background for 30 s.
  */
 @Composable
 fun AppLockGate(
     biometricLockEnabled: Boolean,
     onRequestAuth: (onSuccess: () -> Unit, onError: (String) -> Unit) -> Unit,
+    /** Changes when the app was away long enough that it should lock again. */
+    relockCounter: Int = 0,
     content: @Composable () -> Unit,
 ) {
-    var unlocked by remember { mutableStateOf(false) }
+    var unlocked by remember(relockCounter) { mutableStateOf(false) }
 
     if (!biometricLockEnabled || unlocked) {
         content()

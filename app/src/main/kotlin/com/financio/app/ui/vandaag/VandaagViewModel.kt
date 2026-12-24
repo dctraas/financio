@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.financio.app.data.local.AppPreferences
 import com.financio.app.data.local.WeekStartDay
 import com.financio.app.usecase.safeToSpendFor
+import com.financio.app.ui.common.observeRolledUpSpent
 import com.financio.core.model.Category
 import com.financio.core.model.Money
 import com.financio.core.model.SavedTransactionFilter
@@ -115,7 +116,7 @@ class VandaagViewModel @Inject constructor(
         } else {
             combine(
                 budgets.map { budget ->
-                    transactionRepository.observeCategorySpent(budget.categoryId, YearMonth.now()).map { spent ->
+                    transactionRepository.observeRolledUpSpent(budget.categoryId, YearMonth.now(), categories).map { spent ->
                         BudgetAttention(
                             categoryName = categories.firstOrNull { it.id == budget.categoryId }?.name ?: "Onbekend",
                             spentCents = kotlin.math.abs(spent.cents),

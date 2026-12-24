@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.financio.core.budget.BudgetEvaluator
 import com.financio.core.budget.BudgetStatus
+import com.financio.app.ui.common.observeRolledUpSpent
 import com.financio.core.model.Budget
 import com.financio.core.model.Category
 import com.financio.core.model.Money
@@ -90,6 +91,8 @@ class BudgetsViewModel @Inject constructor(
         unlimited: List<UnlimitedCategorySpend>,
         suggestions: Map<Long, Money>,
     ): BudgetsUiState {
+        val budgetedIds = rows.mapNotNull { it.category?.id }.toSet()
+        val totalRows = rows.filter { row -> row.category?.parentId.let { it == null || it !in budgetedIds } }
         val sortedRows = rows.sortedWith(compareByDescending<BudgetRow> { it.status.ordinal }.thenByDescending { it.percentage })
         val today = LocalDate.now()
         val pace = if (month == YearMonth.now()) today.dayOfMonth / month.lengthOfMonth().toFloat() else null
@@ -97,8 +100,9 @@ class BudgetsViewModel @Inject constructor(
             yearMonth = month,
             rows = sortedRows,
             unlimitedSpend = unlimited,
-            totalSpent = Money(rows.sumOf { it.spent.cents }),
-            totalLimit = Money(rows.sumOf { it.effectiveLimit.cents }),
+            // A subcategory's budget lives inside its budgeted parent's total - counting both would double it.
+            totalSpent = Money(totalRows.sumOf { it.spent.cents }),
+            totalLimit = Money(totalRows.sumOf { it.effectiveLimit.cents }),
             pace = pace,
             suggestedLimitByCategory = suggestions,
         )
@@ -126,33 +130,37 @@ class BudgetsViewModel @Inject constructor(
     ): Flow<Pair<List<BudgetRow>, List<UnlimitedCategorySpend>>> {
         val categoriesById = categories.associateBy { it.id }
         val budgetedCategoryIds = budgets.map { it.categoryId }.toSet()
-        val unbudgetedCategories = categories.filter { it.id !in budgetedCategoryIds }
+        // A subcategory is part of its parent's total (budgeted or not), so only top-level categories get a "set a limit?" chip,
+        // unless the subcategory is budgeted itself - then it has its own row.
+        val categoryIds = categories.map { it.id }.toSet()
+        val unbudgetedCategories = categories.filter { it.id !in budgetedCategoryIds && (it.parentId == null || it.parentId !in categoryIds) }
 
         val rowsFlow = if (budgets.isEmpty()) {
             flowOf(emptyList())
         } else {
-            combine(budgets.map { budget -> rowFlow(month, budget, categoriesById[budget.categoryId]) }) { it.toList() }
+            combine(budgets.map { budget -> rowFlow(month, budget, categoriesById[budget.categoryId], categories) }) { it.toList() }
         }
         val unlimitedFlow = if (unbudgetedCategories.isEmpty()) {
             flowOf(emptyList())
         } else {
-            combine(unbudgetedCategories.map { category -> unlimitedSpendFlow(month, category) }) { it.toList() }
+            combine(unbudgetedCategories.map { category -> unlimitedSpendFlow(month, category, categories, budgetedCategoryIds) }) { it.toList() }
         }
         return combine(rowsFlow, unlimitedFlow) { rows, unlimited ->
             rows to unlimited.filter { it.spent.cents != 0L }
         }
     }
 
-    private fun unlimitedSpendFlow(month: YearMonth, category: Category): Flow<UnlimitedCategorySpend> =
-        transactionRepository.observeCategorySpent(category.id, month).map { spent -> UnlimitedCategorySpend(category, spent) }
+    private fun unlimitedSpendFlow(month: YearMonth, category: Category, categories: List<Category>, budgetedIds: Set<Long>): Flow<UnlimitedCategorySpend> =
+        transactionRepository.observeRolledUpSpent(category.id, month, categories, excluded = budgetedIds).map { spent -> UnlimitedCategorySpend(category, spent) }
 
     /**
      * Without rollover this is just spent-vs-own-limit. With it, also pulls last month's budget
      * row (if any) and last month's spend for the same category, so [BudgetEvaluator.effectiveLimit]
      * can add on whatever headroom was left unused — the whole point of the toggle.
      */
-    private fun rowFlow(month: YearMonth, budget: Budget, category: Category?): Flow<BudgetRow> {
-        val spentFlow = transactionRepository.observeCategorySpent(budget.categoryId, month)
+    private fun rowFlow(month: YearMonth, budget: Budget, category: Category?, categories: List<Category>): Flow<BudgetRow> {
+        // A budget on a parent category counts its subcategories too.
+        val spentFlow = transactionRepository.observeRolledUpSpent(budget.categoryId, month, categories)
         if (!budget.rollover) {
             return spentFlow.map { spent -> BudgetRow(category, budget, spent, budget.limit) }
         }
@@ -160,7 +168,7 @@ class BudgetsViewModel @Inject constructor(
         return combine(
             spentFlow,
             budgetRepository.observeBudgets(previousMonth),
-            transactionRepository.observeCategorySpent(budget.categoryId, previousMonth),
+            transactionRepository.observeRolledUpSpent(budget.categoryId, previousMonth, categories),
         ) { spent, previousBudgets, previousSpent ->
             val previousBudget = previousBudgets.find { it.categoryId == budget.categoryId }
             val effectiveLimit = BudgetEvaluator.effectiveLimit(
