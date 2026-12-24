@@ -67,6 +67,7 @@ fun VandaagScreen(
     onImportClick: () -> Unit,
     onOpenDetail: (Long) -> Unit,
     onTransfersClick: () -> Unit,
+    onForecastClick: () -> Unit,
     onOpenSavedFilter: (Long) -> Unit,
     onCategoryClick: (Long) -> Unit,
     viewModel: VandaagViewModel = hiltViewModel(),
@@ -108,6 +109,9 @@ fun VandaagScreen(
         }
         state.emergencyBuffer?.let { buffer ->
             item { BufferCard(buffer, state.showCentsEnabled, onTargetChange = viewModel::setBufferTargetMonths) }
+        }
+        if (state.bufferAvailable != null) {
+            item { ForecastEntry(onClick = onForecastClick) }
         }
         if (state.categorySpikes.isNotEmpty()) {
             item { SectionTitle("Opvallend hoog", null, {}) }
@@ -733,6 +737,28 @@ private fun TransferSuggestionCard(suggestions: TransferSuggestionSummary, onCon
             Text("Bekijk", fontWeight = FontWeight.Bold, color = colors.onAmberSoft, modifier = Modifier.clickable(onClick = onReview))
             Text("Niet nu", fontWeight = FontWeight.Bold, color = colors.onAmberSoft, modifier = Modifier.clickable(onClick = onDismiss))
         }
+    }
+}
+
+/** Opens the 90-day cashflow forecast. */
+@Composable
+private fun ForecastEntry(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Prognose", fontWeight = FontWeight.ExtraBold)
+            Text("Hoe staat je saldo er over 30, 60 of 90 dagen voor?", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text("›", fontSize = 22.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

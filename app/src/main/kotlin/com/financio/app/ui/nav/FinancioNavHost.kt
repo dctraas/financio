@@ -90,6 +90,8 @@ private sealed class Destination(val route: String, val label: String) {
     data object CleanupWizard : Destination("cleanup-wizard", "Opschoon-wizard")
     data object ImportHistory : Destination("import-history", "Importgeschiedenis")
     data object Transfers : Destination("transfers", "Overboekingen")
+    data object Forecast : Destination("forecast", "Prognose")
+    data object Household : Destination("household", "Huishouden")
     data object Mortgage : Destination("mortgage/{debtId}", "Hypotheek")
 }
 
@@ -186,6 +188,7 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG, openImportRequest: Bo
                     onImportClick = { navController.navigate(Destination.Import.route) },
                     onOpenDetail = { transactionId -> navController.navigate("transaction/$transactionId") },
                     onTransfersClick = { navController.navigate(Destination.Transfers.route) },
+                    onForecastClick = { navController.navigate(Destination.Forecast.route) },
                     // Deliberately not popUpTo/saveState/restoreState like the bottom-tab switch
                     // above: restoring a previously saved Transacties back stack entry would keep
                     // its old filter and silently ignore the new filterId this chip is meant to
@@ -289,6 +292,15 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG, openImportRequest: Bo
                 Destination.Mortgage.route,
                 arguments = listOf(navArgument("debtId") { type = NavType.LongType }),
             ) { com.financio.app.ui.mortgage.MortgageScreen(onBackClick = { navController.popBackStack() }) }
+            composable(Destination.Forecast.route) {
+                com.financio.app.ui.forecast.ForecastScreen(onBackClick = { navController.popBackStack() })
+            }
+            composable(Destination.Household.route) {
+                com.financio.app.ui.household.HouseholdScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onOpenTransaction = { transactionId -> navController.navigate("transaction/$transactionId") },
+                )
+            }
             composable(Destination.Transfers.route) {
                 com.financio.app.ui.transfers.TransfersScreen(
                     onBackClick = { navController.popBackStack() },
@@ -340,6 +352,8 @@ private fun NavIcon(destination: Destination) {
         Destination.CleanupWizard -> Unit
         Destination.ImportHistory -> Unit
         Destination.Transfers -> Unit
+        Destination.Forecast -> Unit
+        Destination.Household -> Unit
         Destination.Mortgage -> Unit
     }
 }
