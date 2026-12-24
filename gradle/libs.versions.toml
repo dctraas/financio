@@ -47,7 +47,7 @@ junitPlatformLauncher = "1.11.0"
 # kotlinlang.org/docs/serialization.html); 1.11.0 is the latest stable on Maven Central. The
 # plugin.serialization Gradle plugin, unlike the runtime library, is a Kotlin compiler plugin and
 # stays pinned to the Kotlin version itself, same as plugin.compose already is in this file.
-kotlinxSerializationJson = "1.11.0"
+kotlinxSerializationJson = "1.13.0"
 
 [libraries]
 core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
