@@ -10,7 +10,7 @@ agp = "9.1.0"
 # by a long way. KSP's own versioning scheme changed too: from Kotlin 2.3 onward it no longer
 # embeds the Kotlin version in its own version string, so it isn't literally "2.3.21-x.y.z"
 # anymore — 2.3.11 is KSP's own current release for this Kotlin line.
-kotlin = "2.3.21"
+kotlin = "2.5.0"
 ksp = "2.3.11"
 coreKtx = "1.13.1"
 lifecycle = "2.8.6"
