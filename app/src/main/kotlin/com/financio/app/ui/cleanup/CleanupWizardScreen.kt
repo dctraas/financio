@@ -99,7 +99,7 @@ private fun CleanupWizardHeader(onBackClick: () -> Unit) {
                 .size(44.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp)),
         ) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") }
         Text("Opschoon-wizard", style = MaterialTheme.typography.titleLarge)
     }
@@ -128,7 +128,7 @@ private fun UncategorizedStep(count: Int, onGoToCategorize: () -> Unit) {
             "Ga naar categoriseren →",
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 16.dp).clickable(onClick = onGoToCategorize),
+            modifier = Modifier.padding(top = 16.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onGoToCategorize),
         )
     }
 }
@@ -146,7 +146,7 @@ private fun MerchantSuggestionsStep(count: Int, onGoToMerchants: () -> Unit) {
             "Ga naar Tegenpartijen →",
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 16.dp).clickable(onClick = onGoToMerchants),
+            modifier = Modifier.padding(top = 16.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onGoToMerchants),
         )
     }
 }
@@ -171,7 +171,7 @@ private fun UnusedCategoriesStep(categories: List<Category>, onDelete: (Long) ->
                     "Verwijderen",
                     color = LocalBudgetStatusColors.current.over,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { onDelete(category.id) },
+                    modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { onDelete(category.id) },
                 )
             }
         }

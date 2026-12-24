@@ -132,7 +132,7 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG, openImportRequest: Bo
                     // NavigationBar draws no border of its own - a 1dp top line is how the
                     // schermontwerp redesign separates the bar from scrolled-under content
                     // instead of an elevation shadow (the design has none anywhere).
-                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(thickness = 1.dp, color = com.financio.app.ui.theme.LocalFinancioColors.current.line)
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                         bottomTabs.forEach { destination ->
                             NavigationBarItem(

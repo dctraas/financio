@@ -20,6 +20,8 @@ interface FinancioColorTokens {
     val inkFaint: Color
     val line: Color
     val lineFaint: Color
+    /** Border of things you operate (invoerveld, selectievakje): at least 3:1 against the background. */
+    val lineStrong: Color
     val accent: Color
     val accentSoft: Color
     val onAccent: Color
@@ -45,14 +47,15 @@ object FinancioColorsLight : FinancioColorTokens {
     override val surfaceAlt = Color(0xFFE8E3D3)
     override val ink = Color(0xFF14201B)
     override val inkSoft = Color(0xFF55605A)
-    override val inkFaint = Color(0xFF6E746F)
+    override val inkFaint = Color(0xFF66706A)
     override val line = Color(0xFFE6E1D3)
     override val lineFaint = Color(0xFFEEEADD)
+    override val lineStrong = Color(0xFF80847B)
     override val accent = Color(0xFF0B5D45) // deep bosgroen — the one brand accent
     override val accentSoft = Color(0xFFD7F2E3)
     override val onAccent = Color(0xFFFFFFFF)
     override val onAccentSoft = Color(0xFF0B3D2C)
-    override val amber = Color(0xFFB0791A) // oker — "let op" status
+    override val amber = Color(0xFF8A5F0F) // oker — "let op" status
     override val amberSoft = Color(0xFFFBEBC8)
     override val onAmber = Color(0xFFFFFFFF)
     override val onAmberSoft = Color(0xFF5C3F08)
@@ -70,9 +73,10 @@ object FinancioColorsDark : FinancioColorTokens {
     override val surfaceAlt = Color(0xFF2A2419)
     override val ink = Color(0xFFECE7D9)
     override val inkSoft = Color(0xFFA79C87)
-    override val inkFaint = Color(0xFF79705E)
+    override val inkFaint = Color(0xFF9A9078)
     override val line = Color(0xFF3A3324)
     override val lineFaint = Color(0xFF2E2819)
+    override val lineStrong = Color(0xFF8A7F6A)
     override val accent = Color(0xFF4FC492) // brightened for contrast against a dark background
     override val accentSoft = Color(0xFF1E3A2D)
     override val onAccent = Color(0xFF0B2A1E)
@@ -107,7 +111,7 @@ object CategoryColors {
     val gifts = Color(0xFFC026D3)
     val savings = Color(0xFF4F46E5)
     val income = Color(0xFF0B8F5A)
-    val child = Color(0xFFF59E0B)
+    val child = Color(0xFFB86B00)
     val dog = Color(0xFF92400E)
     val supplements = Color(0xFF65A30D)
     val taxes = Color(0xFF475569)

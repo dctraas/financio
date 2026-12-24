@@ -303,7 +303,7 @@ private fun CategoryManagementHeader(onBackClick: () -> Unit) {
                 .size(44.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp)),
         ) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") }
         Text("Categorieën", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 16.dp))
     }
@@ -316,8 +316,8 @@ private fun TabPill(label: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .clip(shape)
             .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-            .then(if (selected) Modifier else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, shape))
-            .clickable(onClick = onClick)
+            .then(if (selected) Modifier else Modifier.border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, shape))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
         Text(
@@ -453,7 +453,7 @@ private fun RuleCard(row: RuleRow, onClick: () -> Unit) {
             .padding(vertical = 6.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(if (row.conflict != null) warningColor.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onClick)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(16.dp),
     ) {
         Text(row.rule.pattern, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
@@ -507,7 +507,7 @@ private fun CategoryCard(row: CategoryRow, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(start = if (row.depth > 0) 28.dp else 0.dp)
             .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -573,7 +573,7 @@ private fun CategoryActionsSheet(
 
 @Composable
 private fun CategoryActionRow(label: String, onClick: () -> Unit, isLast: Boolean = false, destructive: Boolean = false) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Column(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)) {
         Text(
             label,
             style = MaterialTheme.typography.bodyLarge,
@@ -636,7 +636,7 @@ private fun ColorPickerDialog(onDismiss: () -> Unit, onPick: (String) -> Unit, o
                                     .size(36.dp)
                                     .clip(CircleShape)
                                     .background(parseCategoryColor(hex))
-                                    .clickable { onPick(hex) },
+                                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onPick(hex) },
                             )
                         }
                     }
@@ -664,7 +664,7 @@ private fun IconPickerDialog(current: String?, onDismiss: () -> Unit, onPick: (S
                                     .size(46.dp)
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
-                                    .clickable { onPick(key) },
+                                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onPick(key) },
                                 contentAlignment = Alignment.Center,
                             ) { Icon(vector, contentDescription = key, tint = MaterialTheme.colorScheme.onSurface) }
                         }
@@ -707,7 +707,7 @@ private fun ParentOption(label: String, selected: Boolean, onClick: () -> Unit) 
         label,
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 12.dp),
     )
 }
 
@@ -746,7 +746,7 @@ private fun DeleteCategoryDialog(
                         Text(
                             otherCategories.firstOrNull { it.id == reassignTo }?.name ?: "Niet categoriseren ▾",
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.fillMaxWidth().clickable { menuOpen = true }.padding(vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { menuOpen = true }.padding(vertical = 8.dp),
                         )
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(text = { Text("Niet categoriseren") }, onClick = { reassignTo = null; menuOpen = false })
@@ -811,7 +811,7 @@ private fun RuleDialog(
                     Text(
                         categories.firstOrNull { it.id == selectedCategoryId }?.label(categories) ?: "Kies categorie ▾",
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.fillMaxWidth().clickable { categoryMenuOpen = true }.padding(vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { categoryMenuOpen = true }.padding(vertical = 8.dp),
                     )
                     DropdownMenu(expanded = categoryMenuOpen, onDismissRequest = { categoryMenuOpen = false }) {
                         categories.pickerOrder().forEach { category ->
@@ -845,7 +845,7 @@ private fun RuleDialog(
                         label = { Text("Van €") },
                         singleLine = true,
                         isError = amountInvalid,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(10.dp))
@@ -855,7 +855,7 @@ private fun RuleDialog(
                         label = { Text("Tot €") },
                         singleLine = true,
                         isError = amountInvalid,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                         modifier = Modifier.weight(1f),
                     )
                 }

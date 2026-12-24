@@ -180,7 +180,7 @@ private fun CategoryHeader(categoryName: String, onBackClick: () -> Unit) {
                 .size(44.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp)),
         ) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") }
         Box(Modifier.size(14.dp).clip(CircleShape).background(categoryColorFor(categoryName)))
         Text(categoryName, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
@@ -226,7 +226,7 @@ private fun OverviewSection(state: ChartsUiState, onSegmentClick: (Long) -> Unit
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(28.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(28.dp))
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(28.dp))
                 .padding(20.dp),
         ) {
             Text(
@@ -310,7 +310,7 @@ private fun OverviewSection(state: ChartsUiState, onSegmentClick: (Long) -> Unit
                 .padding(bottom = 24.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp)),
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp)),
         ) {
             expenseSpends.forEachIndexed { index, entry ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
@@ -326,7 +326,7 @@ private fun OverviewSection(state: ChartsUiState, onSegmentClick: (Long) -> Unit
 }
 
 /** The segmented bar's "rest" bucket - a fixed neutral gray per the schermontwerp tokens, not theme-dependent (same reasoning as [com.financio.app.ui.theme.CategoryColors]' own hardcoded hexes). */
-private val restSegmentColor = Color(0xFFCFCBBF)
+private val restSegmentColor = Color(0xFF8F8B7F)
 
 /** Top 4 categories get their own segment; everything else folds into one muted "rest" segment. */
 private fun segmentsFor(spends: List<CategorySpend>): List<Pair<Color, Float>> {
@@ -342,7 +342,7 @@ private fun OverviewCategoryRow(entry: CategorySpend, percentOfTotal: Int, trans
     val colors = LocalFinancioColors.current
     val diff = entry.trailingAverage?.let { entry.spent.cents - it.cents }
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -397,7 +397,7 @@ private fun HighlightCard(tip: SavingsTip, categoryName: String?, onClick: () ->
             categoryName?.let { "Bekijk $it" } ?: "Bekijk Vaste lasten",
             color = Color(0xFF2E1065),
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 12.dp).clickable(onClick = onClick),
+            modifier = Modifier.padding(top = 12.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         )
     }
 }
@@ -411,7 +411,7 @@ private fun SpikeInsightCard(insight: String) {
             .padding(top = 20.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
             .padding(18.dp),
     ) {
         Text(
@@ -459,7 +459,7 @@ private fun CounterpartyBreakdownSection(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) {
                         expandedNames = if (isExpanded) expandedNames - entry.counterpartyName else expandedNames + entry.counterpartyName
                     }
                     .padding(vertical = 12.dp),
@@ -497,7 +497,7 @@ private fun CounterpartyBreakdownSection(
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = 8.dp).clickable(onClick = onManageMerchantsClick),
+            modifier = Modifier.padding(top = 8.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onManageMerchantsClick),
         )
     }
 }
@@ -506,7 +506,7 @@ private fun CounterpartyBreakdownSection(
 private fun CounterpartyTransactionRow(transaction: Transaction, averageCents: Long, onClick: () -> Unit) {
     val multiple = if (averageCents > 0) kotlin.math.abs(transaction.amount.cents) / averageCents else 0L
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
@@ -559,7 +559,7 @@ private fun MergeSuggestionCard(suggestion: MerchantGrouper.MerchantGroupCandida
                     .height(44.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onConfirm),
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onConfirm),
                 contentAlignment = Alignment.Center,
             ) { Text("Samenvoegen", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold) }
             Box(
@@ -568,8 +568,8 @@ private fun MergeSuggestionCard(suggestion: MerchantGrouper.MerchantGroupCandida
                     .height(44.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-                    .clickable(onClick = onDismiss),
+                    .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp))
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onDismiss),
                 contentAlignment = Alignment.Center,
             ) { Text("Apart houden", fontWeight = FontWeight.Bold) }
         }
@@ -598,10 +598,10 @@ private fun PeriodNavigator(label: String, canGoToNextPeriod: Boolean, onPreviou
             .height(52.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).clickable(onClick = onPrevious), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(44.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onPrevious), contentAlignment = Alignment.Center) {
             Text("‹", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
         Text(
@@ -612,7 +612,7 @@ private fun PeriodNavigator(label: String, canGoToNextPeriod: Boolean, onPreviou
             modifier = Modifier.weight(1f),
         )
         Box(
-            modifier = Modifier.size(44.dp).let { if (canGoToNextPeriod) it.clickable(onClick = onNext) else it },
+            modifier = Modifier.size(44.dp).let { if (canGoToNextPeriod) it.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onNext) else it },
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -647,7 +647,7 @@ private fun ModePill(label: String, selected: Boolean, onClick: () -> Unit, modi
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
-            .clickable(onClick = onClick)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -691,7 +691,7 @@ private fun ChartCard(state: ChartsUiState, onBarClick: (YearMonth) -> Unit, onS
             .padding(top = 20.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
             .padding(18.dp),
     ) {
         BarChart(
@@ -868,7 +868,7 @@ private fun WhyHigherCard(why: WhyHigher, insight: String?) {
             .padding(top = 20.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
             .padding(20.dp),
     ) {
         Text(

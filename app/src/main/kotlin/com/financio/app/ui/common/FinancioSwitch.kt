@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun FinancioSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val offTrack = if (dark) Color(0xFF4A524E) else Color(0xFFC9CEC9)
+    val offTrack = if (dark) Color(0xFF727B76) else Color(0xFF8A918C)
     val offKnob = if (dark) Color(0xFFD7DBD8) else Color.White
     Switch(
         checked = checked,

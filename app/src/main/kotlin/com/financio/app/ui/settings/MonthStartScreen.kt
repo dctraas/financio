@@ -89,8 +89,8 @@ private fun DayCell(day: Int, selected: Boolean, onClick: () -> Unit) {
             .aspectRatio(1f)
             .clip(shape)
             .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-            .then(if (selected) Modifier else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, shape))
-            .clickable(onClick = onClick),
+            .then(if (selected) Modifier else Modifier.border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, shape))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(

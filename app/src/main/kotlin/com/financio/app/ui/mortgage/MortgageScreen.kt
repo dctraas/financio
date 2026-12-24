@@ -70,7 +70,7 @@ fun MortgageScreen(onBackClick: () -> Unit, viewModel: MortgageViewModel = hiltV
                     .size(44.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+                    .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp)),
             ) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") }
             Text(debt?.name ?: "Hypotheek", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 16.dp))
         }
@@ -95,7 +95,7 @@ fun MortgageScreen(onBackClick: () -> Unit, viewModel: MortgageViewModel = hiltV
                         "Restschuld bijwerken",
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { updatingBalance = true }.padding(top = 12.dp),
+                        modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { updatingBalance = true }.padding(top = 12.dp),
                     )
                 }
             }
@@ -120,7 +120,7 @@ fun MortgageScreen(onBackClick: () -> Unit, viewModel: MortgageViewModel = hiltV
                         if (until == null) "Instellen" else "Aanpassen",
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { editingRate = true }.padding(top = 10.dp),
+                        modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { editingRate = true }.padding(top = 10.dp),
                     )
                 }
             }
@@ -356,7 +356,7 @@ private fun Card(content: @Composable () -> Unit) {
             .padding(vertical = 6.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, shape)
             .padding(18.dp),
     ) { content() }
 }
@@ -406,7 +406,7 @@ private fun UpdateBalanceDialog(current: Money, onDismiss: () -> Unit, onSave: (
                     onValueChange = { text = it },
                     prefix = { Text("€") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }
@@ -450,7 +450,7 @@ private fun RatePeriodDialog(fixedUntil: java.time.LocalDate?, rateAfterBasisPoi
                     label = { Text("Verwachte rente daarna (%)") },
                     suffix = { Text("%") },
                     isError = rateText.isNotBlank() && after == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 Text("Laat beide leeg om het te wissen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))

@@ -98,7 +98,7 @@ internal fun SplitDialog(
                     "+ Rij toevoegen",
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { rows = rows + SplitRowState(null, "") }.padding(vertical = 8.dp),
+                    modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { rows = rows + SplitRowState(null, "") }.padding(vertical = 8.dp),
                 )
                 val remaining = totalCents - sumCents
                 val statusColors = LocalBudgetStatusColors.current
@@ -113,7 +113,7 @@ internal fun SplitDialog(
                         "Splitsing verwijderen →",
                         color = statusColors.over,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable(onClick = onClear).padding(top = 16.dp),
+                        modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClear).padding(top = 16.dp),
                     )
                 }
             }
@@ -156,7 +156,7 @@ private fun SplitRowEditor(
             Text(
                 categoryName,
                 color = if (row.categoryId == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.fillMaxWidth().clickable { categoryMenuOpen = true }.padding(vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { categoryMenuOpen = true }.padding(vertical = 12.dp),
             )
             DropdownMenu(expanded = categoryMenuOpen, onDismissRequest = { categoryMenuOpen = false }) {
                 categories.pickerOrder().forEach { category ->
@@ -175,7 +175,7 @@ private fun SplitRowEditor(
             onValueChange = { onChange(row.copy(amountText = it)) },
             singleLine = true,
             prefix = { Text("€") },
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
             modifier = Modifier.width(110.dp),
         )
         if (onRemove != null) {
@@ -185,7 +185,7 @@ private fun SplitRowEditor(
                 "✕",
                 color = LocalBudgetStatusColors.current.over,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable(onClick = onRemove).padding(horizontal = 8.dp, vertical = 8.dp),
+                modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onRemove).padding(horizontal = 8.dp, vertical = 8.dp),
             )
         }
     }

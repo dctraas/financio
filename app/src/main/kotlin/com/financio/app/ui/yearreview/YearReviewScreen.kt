@@ -172,7 +172,7 @@ private fun YearNavigator(year: Int, canGoToNextYear: Boolean, onPrevious: () ->
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable(onClick = onPrevious).padding(horizontal = 4.dp, vertical = 2.dp),
+            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onPrevious).padding(horizontal = 4.dp, vertical = 2.dp),
         )
         Text(year.toString(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         Text(
@@ -181,7 +181,7 @@ private fun YearNavigator(year: Int, canGoToNextYear: Boolean, onPrevious: () ->
             fontWeight = FontWeight.Bold,
             color = if (canGoToNextYear) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
             modifier = Modifier
-                .let { if (canGoToNextYear) it.clickable(onClick = onNext) else it }
+                .let { if (canGoToNextYear) it.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onNext) else it }
                 .padding(horizontal = 4.dp, vertical = 2.dp),
         )
     }

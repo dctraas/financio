@@ -108,7 +108,7 @@ private fun BatchCard(row: ImportHistoryRow, onUndo: () -> Unit) {
             .padding(bottom = 12.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
             .padding(18.dp),
     ) {
         Text(whenText, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold)

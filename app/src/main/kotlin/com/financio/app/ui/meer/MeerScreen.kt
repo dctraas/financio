@@ -151,8 +151,8 @@ fun MeerScreen(
                     .padding(bottom = 24.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
-                    .clickable(onClick = onSettingsClick)
+                    .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onSettingsClick)
                     .padding(horizontal = 18.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -227,7 +227,7 @@ private fun ImportCard(mostRecentDate: LocalDate?, onClick: () -> Unit) {
             .padding(bottom = 20.dp)
             .clip(RoundedCornerShape(28.dp))
             .background(MaterialTheme.colorScheme.primary)
-            .clickable(onClick = onClick)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -257,7 +257,7 @@ private fun BeheerTile(title: String, summary: String, icon: ImageVector, base: 
         modifier = modifier
             .clip(RoundedCornerShape(24.dp))
             .background(base.copy(alpha = if (isDark) 0.26f else 0.16f))
-            .clickable(onClick = onClick)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(18.dp),
     ) {
         IconBox(icon, Color.White, base)
@@ -282,7 +282,7 @@ private fun ListGroup(rows: List<@Composable () -> Unit>) {
             .padding(bottom = 20.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp)),
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp)),
     ) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 18.dp))
@@ -294,7 +294,7 @@ private fun ListGroup(rows: List<@Composable () -> Unit>) {
 @Composable
 private fun TerugblikRow(icon: ImageVector, base: Color, title: String, trailing: String?, onClick: () -> Unit, chip: String? = null) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -322,7 +322,7 @@ private fun CleanupCard(onClick: () -> Unit) {
             .padding(bottom = 16.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(Color(0xFFEBE2FF))
-            .clickable(onClick = onClick)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -173,13 +173,13 @@ private fun SuggestionCard(group: MerchantGroup, onConfirm: () -> Unit, onDismis
                 "Ja, samenvoegen",
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clickable(onClick = onConfirm),
+                modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onConfirm),
             )
             Text(
                 "Nee, apart houden",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clickable(onClick = onDismiss),
+                modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onDismiss),
             )
         }
     }
@@ -192,7 +192,7 @@ private fun ConfirmedGroupCard(group: MerchantGroup, onAddName: () -> Unit, onRe
             .fillMaxWidth()
             .padding(vertical = 6.dp)
             .clip(RoundedCornerShape(14.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp))
             .padding(16.dp),
     ) {
         Text(group.canonicalName, fontWeight = FontWeight.Bold)
@@ -207,7 +207,7 @@ private fun ConfirmedGroupCard(group: MerchantGroup, onAddName: () -> Unit, onRe
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold,
             style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = 12.dp).clickable(onClick = onAddName),
+            modifier = Modifier.padding(top = 12.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onAddName),
         )
     }
 }
@@ -256,7 +256,7 @@ private fun NamePickerDialog(title: String, candidates: List<String>, onDismiss:
                                 name,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onPick(name) }
+                                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onPick(name) }
                                     .padding(vertical = 10.dp),
                             )
                         }
@@ -302,7 +302,7 @@ private fun CreateGroupDialog(candidates: List<String>, onDismiss: () -> Unit, o
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .clickable(role = androidx.compose.ui.semantics.Role.Button) {
                                     selected = if (candidateName in selected) selected - candidateName else selected + candidateName
                                 },
                         ) {

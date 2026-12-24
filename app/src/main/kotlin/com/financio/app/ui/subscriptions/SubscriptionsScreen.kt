@@ -112,7 +112,7 @@ fun SubscriptionsScreen(onBackClick: () -> Unit, viewModel: SubscriptionsViewMod
                     item { SectionLabel("KOMT NOG") }
                     itemsIndexed(state.dueThisMonth) { index, subscription ->
                         if (index > 0) androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Box(Modifier.clickable { editing = AmountEdit(subscription.counterpartyName, kotlin.math.abs(subscription.averageAmount.cents)) }) {
+                        Box(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { editing = AmountEdit(subscription.counterpartyName, kotlin.math.abs(subscription.averageAmount.cents)) }) {
                             TimelineRow(subscription, onDismiss = { viewModel.dismiss(subscription.counterpartyName) })
                         }
                     }
@@ -121,7 +121,7 @@ fun SubscriptionsScreen(onBackClick: () -> Unit, viewModel: SubscriptionsViewMod
                 if (state.upcomingLater.isNotEmpty()) {
                     item { SectionLabel("LATER DIT JAAR", topPadding = 24.dp) }
                     items(state.upcomingLater, key = { "later-${it.counterpartyName}" }) { subscription ->
-                        Box(Modifier.clickable { editing = AmountEdit(subscription.counterpartyName, kotlin.math.abs(subscription.averageAmount.cents)) }) {
+                        Box(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { editing = AmountEdit(subscription.counterpartyName, kotlin.math.abs(subscription.averageAmount.cents)) }) {
                             LaterRow(subscription, onDismiss = { viewModel.dismiss(subscription.counterpartyName) })
                         }
                     }
@@ -130,7 +130,7 @@ fun SubscriptionsScreen(onBackClick: () -> Unit, viewModel: SubscriptionsViewMod
                 if (state.manuallyConfirmed.isNotEmpty()) {
                     item { SectionLabel("HANDMATIG BEVESTIGD", topPadding = 24.dp) }
                     items(state.manuallyConfirmed, key = { "manual-${it.counterpartyName}" }) { candidate ->
-                        Box(Modifier.clickable { editing = AmountEdit(candidate.counterpartyName, kotlin.math.abs(candidate.lastAmount.cents)) }) {
+                        Box(Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { editing = AmountEdit(candidate.counterpartyName, kotlin.math.abs(candidate.lastAmount.cents)) }) {
                             ManuallyConfirmedRow(candidate, onDismiss = { viewModel.dismiss(candidate.counterpartyName) })
                         }
                     }
@@ -199,7 +199,7 @@ private fun EditAmountDialog(edit: AmountEdit, isOverridden: Boolean, onSave: (L
                         "Terug naar automatisch",
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 12.dp).clickable(onClick = onReset),
+                        modifier = Modifier.padding(top = 12.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onReset),
                     )
                 }
             }
@@ -223,7 +223,7 @@ private fun VasteLastenHeader(onBackClick: () -> Unit) {
                 .size(44.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp)),
         ) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") }
         Text("Vaste lasten", style = MaterialTheme.typography.titleLarge)
     }
@@ -274,7 +274,7 @@ private fun VasteLastenHero(state: SubscriptionsUiState, showCalendar: Boolean, 
             if (showCalendar) "Lijstweergave" else "Kalenderweergave",
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 10.dp).clickable(onClick = onToggleCalendar),
+            modifier = Modifier.padding(top = 10.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onToggleCalendar),
         )
     }
 }
@@ -307,7 +307,7 @@ private fun TimelineRow(subscription: DetectedSubscription, onDismiss: () -> Uni
                 "verwijderen",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp).clickable(onClick = onDismiss),
+                modifier = Modifier.padding(top = 4.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onDismiss),
             )
         }
     }
@@ -390,7 +390,7 @@ private fun UncertainCard(candidate: UncertainSubscription, onConfirm: () -> Uni
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
             .padding(18.dp),
     ) {
         Text("Is ${candidate.counterpartyName} een vaste last?", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
@@ -407,7 +407,7 @@ private fun UncertainCard(candidate: UncertainSubscription, onConfirm: () -> Uni
                     .height(44.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onConfirm)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onConfirm)
                     .padding(horizontal = 28.dp),
                 contentAlignment = Alignment.Center,
             ) { Text("Ja", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold) }
@@ -416,8 +416,8 @@ private fun UncertainCard(candidate: UncertainSubscription, onConfirm: () -> Uni
                     .height(44.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-                    .clickable(onClick = onDismiss)
+                    .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp))
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onDismiss)
                     .padding(horizontal = 28.dp),
                 contentAlignment = Alignment.Center,
             ) { Text("Nee", fontWeight = FontWeight.Bold) }
@@ -438,7 +438,7 @@ private fun AddSubscriptionButton(enabled: Boolean, onClick: () -> Unit, modifie
                     cornerRadius = CornerRadius(16.dp.toPx()),
                 )
             }
-            .let { if (enabled) it.clickable(onClick = onClick) else it }
+            .let { if (enabled) it.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else it }
             .padding(vertical = 18.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -605,7 +605,7 @@ private fun AddSubscriptionDialog(candidates: List<String>, onDismiss: () -> Uni
                                 name,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onPick(name) }
+                                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onPick(name) }
                                     .padding(vertical = 10.dp),
                             )
                         }

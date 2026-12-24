@@ -189,7 +189,7 @@ fun SettingsScreen(
                                         startTabLabel(state.startTab),
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.clickable { menuOpen = true },
+                                        modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { menuOpen = true },
                                     )
                                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                         StartTab.entries.forEach { tab ->
@@ -362,7 +362,7 @@ private fun SettingsHeader(onBackClick: () -> Unit) {
                 .size(44.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp)),
         ) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") }
         Text("Instellingen", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 16.dp))
     }
@@ -388,7 +388,7 @@ private fun SettingsGroup(rows: List<@Composable () -> Unit>) {
             .padding(bottom = 20.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp)),
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp)),
     ) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 18.dp))
@@ -415,7 +415,7 @@ private fun ToggleRow(title: String, subtitle: String, checked: Boolean, onCheck
 @Composable
 private fun ChevronRow(title: String, trailing: String?, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -444,8 +444,8 @@ private fun <T> SegmentedControl(options: List<Pair<String, T>>, selected: T, on
                     .weight(1f)
                     .clip(shape)
                     .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background)
-                    .then(if (isSelected) Modifier else Modifier.border(1.dp, MaterialTheme.colorScheme.outline, shape))
-                    .clickable { onSelect(value) }
+                    .then(if (isSelected) Modifier else Modifier.border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, shape))
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onSelect(value) }
                     .padding(vertical = 10.dp),
             )
         }

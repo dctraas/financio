@@ -141,8 +141,8 @@ fun NetWorthScreen(onBackClick: () -> Unit, viewModel: NetWorthViewModel = hiltV
                     .padding(top = 24.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
-                    .clickable { homeDialog = true }
+                    .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { homeDialog = true }
                     .padding(18.dp),
             ) {
                 Text("Woning", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

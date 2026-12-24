@@ -217,7 +217,7 @@ private fun CategorizeDoneContent(
     val categoriesById = categories.associateBy { it.id }
     val barSegments = topBreakdown.map { (categoryId, cents) ->
         categoryColorFor(categoriesById[categoryId]?.name) to cents.toFloat() / totalBreakdownCents
-    } + if (restCents > 0) listOf(Color(0xFFCFCBBF) to restCents.toFloat() / totalBreakdownCents) else emptyList()
+    } + if (restCents > 0) listOf(Color(0xFF8F8B7F) to restCents.toFloat() / totalBreakdownCents) else emptyList()
 
     Column(
         Modifier
@@ -262,7 +262,7 @@ private fun CategorizeDoneContent(
                     .padding(top = 24.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+                    .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
                     .padding(18.dp),
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

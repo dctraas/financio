@@ -80,7 +80,7 @@ fun FinancioTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, textSize: TextSize = 
             onError = tokens.onRose,
             errorContainer = tokens.roseSoft,
             onErrorContainer = tokens.onRoseSoft,
-            outline = tokens.line,
+            outline = tokens.lineStrong,
             outlineVariant = tokens.lineFaint,
             scrim = Color.Black,
         )
@@ -112,7 +112,7 @@ fun FinancioTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, textSize: TextSize = 
             onError = tokens.onRose,
             errorContainer = tokens.roseSoft,
             onErrorContainer = tokens.onRoseSoft,
-            outline = tokens.line,
+            outline = tokens.lineStrong,
             outlineVariant = tokens.lineFaint,
             scrim = Color.Black,
         )
@@ -181,7 +181,7 @@ private val financioTypography = Typography(
     bodySmall = TextStyle(fontFamily = sansFamily, fontSize = 12.sp, lineHeight = 16.sp, fontFeatureSettings = TABULAR_FIGURES),
     labelLarge = TextStyle(fontFamily = sansFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp, lineHeight = 18.sp),
     labelMedium = TextStyle(fontFamily = sansFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
-    labelSmall = TextStyle(fontFamily = sansFamily, fontSize = 11.sp, lineHeight = 14.sp),
+    labelSmall = TextStyle(fontFamily = sansFamily, fontSize = 12.sp, lineHeight = 14.sp),
 )
 
 val LocalBudgetStatusColors = staticCompositionLocalOf {

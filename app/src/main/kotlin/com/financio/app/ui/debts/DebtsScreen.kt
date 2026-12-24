@@ -119,7 +119,7 @@ fun DebtsScreen(onBackClick: () -> Unit, onMortgageClick: (Long) -> Unit = {}, v
                                 if (showArchived) "Gearchiveerde schulden verbergen ▴" else "${state.archivedDebts.size} gearchiveerde schuld(en) tonen ▾",
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(top = 16.dp).clickable { showArchived = !showArchived },
+                                modifier = Modifier.padding(top = 16.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { showArchived = !showArchived },
                             )
                         }
                         if (showArchived) {
@@ -175,7 +175,7 @@ private fun AddDebtLink(onClick: () -> Unit) {
         "+ Nieuwe schuld",
         color = MaterialTheme.colorScheme.primary,
         fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 12.dp),
     )
 }
 
@@ -200,8 +200,8 @@ private fun DebtCard(debt: Debt, onClick: () -> Unit, onRecordPaymentClick: () -
             .padding(vertical = 8.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(20.dp),
     ) {
         Text(debt.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -232,7 +232,7 @@ private fun DebtCard(debt: Debt, onClick: () -> Unit, onRecordPaymentClick: () -
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable(onClick = onRecordPaymentClick),
+                modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onRecordPaymentClick),
             )
         }
         if (debt.isMortgage) {
@@ -241,7 +241,7 @@ private fun DebtCard(debt: Debt, onClick: () -> Unit, onRecordPaymentClick: () -
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 12.dp).clickable(onClick = onMortgageClick),
+                modifier = Modifier.padding(top = 12.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onMortgageClick),
             )
         }
     }
@@ -298,7 +298,7 @@ private fun SettledDebtCard(debt: Debt, onArchiveClick: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = LocalFinancioColors.current.onHighlight,
-            modifier = Modifier.padding(top = 14.dp).clickable(onClick = onArchiveClick),
+            modifier = Modifier.padding(top = 14.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onArchiveClick),
         )
     }
 }
@@ -306,7 +306,7 @@ private fun SettledDebtCard(debt: Debt, onArchiveClick: () -> Unit) {
 @Composable
 private fun ArchivedDebtRow(debt: Debt, onClick: () -> Unit, onDeleteClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column {
@@ -317,7 +317,7 @@ private fun ArchivedDebtRow(debt: Debt, onClick: () -> Unit, onDeleteClick: () -
             "Verwijderen",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.clickable(onClick = onDeleteClick),
+            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onDeleteClick),
         )
     }
 }
@@ -400,7 +400,7 @@ private fun DebtDialog(
                     label = { Text("Bedrag") },
                     prefix = { Text("€") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 OutlinedTextField(
@@ -411,7 +411,7 @@ private fun DebtDialog(
                     suffix = { Text("%") },
                     singleLine = true,
                     isError = !interestValid,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 OutlinedTextField(
@@ -447,7 +447,7 @@ private fun DebtDialog(
                             prefix = { Text("€") },
                             singleLine = true,
                             isError = !monthlyValid,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         )
                     }
@@ -471,7 +471,7 @@ private fun DebtDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clickable(onClick = onRecordPaymentClick),
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onRecordPaymentClick),
                     )
                 }
                 if (onDeleteClick != null) {
@@ -480,7 +480,7 @@ private fun DebtDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalBudgetStatusColors.current.over,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable(onClick = onDeleteClick),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onDeleteClick),
                     )
                 }
             }
@@ -522,7 +522,7 @@ private fun RecordPaymentDialog(debt: Debt, onDismiss: () -> Unit, onSave: (Mone
                     onValueChange = { text = it },
                     prefix = { Text("€") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }

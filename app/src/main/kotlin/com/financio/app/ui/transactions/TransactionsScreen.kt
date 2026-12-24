@@ -137,7 +137,7 @@ fun TransactionsScreen(
                         "Speel categoriseren →",
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.fillMaxWidth().clickable(onClick = onPlayCategorize).padding(horizontal = 20.dp).padding(bottom = 12.dp),
+                        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onPlayCategorize).padding(horizontal = 20.dp).padding(bottom = 12.dp),
                     )
                 }
             }
@@ -422,7 +422,7 @@ private fun TransactionsHeader(sort: TransactionSort, onSortSelect: (Transaction
                     .size(44.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onOpenFilters),
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpenFilters),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Filled.Tune, contentDescription = "Filters", tint = MaterialTheme.colorScheme.onPrimary)
@@ -440,8 +440,8 @@ private fun SortButton(sort: TransactionSort, onSelect: (TransactionSort) -> Uni
                 .height(44.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-                .clickable { expanded = true }
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp))
+                .clickable(role = androidx.compose.ui.semantics.Role.Button) { expanded = true }
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -470,7 +470,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
             .height(48.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp))
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -633,7 +633,7 @@ private fun FilterPill(
             .clip(RoundedCornerShape(999.dp))
             .background(containerColor)
             .let { if (borderColor != null) it.border(1.dp, borderColor, RoundedCornerShape(999.dp)) else it }
-            .clickable(onClick = onClick)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Text(
@@ -731,7 +731,7 @@ private fun FilterSheet(state: TransactionsUiState, viewModel: TransactionsViewM
                 label = { Text("Min") },
                 prefix = { Text("€") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                 modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
@@ -740,7 +740,7 @@ private fun FilterSheet(state: TransactionsUiState, viewModel: TransactionsViewM
                 label = { Text("Max") },
                 prefix = { Text("€") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -776,7 +776,7 @@ private fun FilterSheet(state: TransactionsUiState, viewModel: TransactionsViewM
             "Wis filters",
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(top = 12.dp).clickable(onClick = viewModel::clearFilters),
+            modifier = Modifier.padding(top = 12.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = viewModel::clearFilters),
         )
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 20.dp))
@@ -828,7 +828,7 @@ private fun SavedFilterRow(filter: SavedTransactionFilter, viewModel: Transactio
             filter.name,
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.weight(1f, fill = false).clickable { viewModel.applySavedFilter(filter) },
+            modifier = Modifier.weight(1f, fill = false).clickable(role = androidx.compose.ui.semantics.Role.Button) { viewModel.applySavedFilter(filter) },
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
@@ -836,12 +836,12 @@ private fun SavedFilterRow(filter: SavedTransactionFilter, viewModel: Transactio
                 style = MaterialTheme.typography.labelMedium,
                 color = if (filter.pinnedOnVandaag) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = if (filter.pinnedOnVandaag) FontWeight.SemiBold else FontWeight.Normal,
-                modifier = Modifier.clickable { viewModel.setSavedFilterPinned(filter.id, !filter.pinnedOnVandaag) },
+                modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { viewModel.setSavedFilterPinned(filter.id, !filter.pinnedOnVandaag) },
             )
             Text(
                 "✕",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.clickable { viewModel.deleteSavedFilter(filter.id) },
+                modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { viewModel.deleteSavedFilter(filter.id) },
             )
         }
     }
@@ -850,7 +850,7 @@ private fun SavedFilterRow(filter: SavedTransactionFilter, viewModel: Transactio
 @Composable
 private fun CategorySheetRow(name: String, selected: Boolean, count: Int, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
+        Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -886,7 +886,7 @@ private fun CategoryPickerDialog(
                         category.label(categories),
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                         color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth().clickable { onSelect(category.id) }.padding(vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { onSelect(category.id) }.padding(vertical = 12.dp),
                     )
                 }
                 // Splitsen only makes sense for one specific transaction - the bulk-categorize
@@ -896,7 +896,7 @@ private fun CategoryPickerDialog(
                         "Splitsen over meerdere categorieën →",
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.fillMaxWidth().clickable(onClick = onSplitClick).padding(top = 8.dp, bottom = 4.dp),
+                        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onSplitClick).padding(top = 8.dp, bottom = 4.dp),
                     )
                 }
             }
@@ -939,7 +939,7 @@ private fun EmptyTransactions(padding: PaddingValues, onImportClick: () -> Unit)
             "Importeren →",
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 16.dp).clickable(onClick = onImportClick),
+            modifier = Modifier.padding(top = 16.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onImportClick),
         )
     }
 }
@@ -952,7 +952,7 @@ private fun NoFilterResults(padding: PaddingValues, onClearFilters: () -> Unit) 
             "Wis filters →",
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 12.dp).clickable(onClick = onClearFilters),
+            modifier = Modifier.padding(top = 12.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClearFilters),
         )
     }
 }
@@ -1012,7 +1012,7 @@ private fun TransactionRow(
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = LocalFinancioColors.current.onAmberSoft,
-                    modifier = Modifier.clickable(onClick = onLongClick),
+                    modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onLongClick),
                 )
                 isSplit -> Text(
                     splitSubtitle(splits, categoriesById),
@@ -1050,7 +1050,7 @@ private fun UncategorizedPill(onClick: () -> Unit) {
             .clip(RoundedCornerShape(999.dp))
             .background(MaterialTheme.colorScheme.secondaryContainer)
             .border(1.dp, MaterialTheme.colorScheme.secondary, RoundedCornerShape(999.dp))
-            .clickable(onClick = onClick)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 4.dp),
     )
 }

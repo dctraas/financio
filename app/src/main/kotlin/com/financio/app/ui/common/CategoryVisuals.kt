@@ -79,7 +79,7 @@ fun CategorySquare(categoryName: String?, isSplit: Boolean = false, size: Dp = 4
                     .size(size)
                     .clip(corner)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, corner),
+                    .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, corner),
             )
         }
         categoryName == null -> {

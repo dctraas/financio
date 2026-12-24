@@ -165,7 +165,7 @@ private fun StaleCard(mostRecent: LocalDate, onImportClick: () -> Unit) {
             .padding(bottom = 16.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(colors.amberSoft)
-            .clickable(onClick = onImportClick)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onImportClick)
             .padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -190,7 +190,7 @@ private fun SectionTitle(title: String, action: String?, onAction: () -> Unit) {
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
         if (action != null) {
-            Text(action, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable(onClick = onAction))
+            com.financio.app.ui.common.ActionText(action, onAction, MaterialTheme.colorScheme.primary, FontWeight.ExtraBold)
         }
     }
 }
@@ -208,7 +208,7 @@ private fun WeekCard(daily: List<Long>, totalCents: Long, previousCents: Long, s
             .padding(bottom = 16.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
             .padding(20.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
@@ -241,7 +241,7 @@ private fun WeekCard(daily: List<Long>, totalCents: Long, previousCents: Long, s
                             .clip(RoundedCornerShape(8.dp))
                             .background(if (cents == maxCents && cents > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)),
                     )
-                    Text(dayLetters.getOrElse(index) { "" }, fontSize = 11.sp, color = colors.inkSoft, modifier = Modifier.padding(top = 6.dp))
+                    Text(dayLetters.getOrElse(index) { "" }, fontSize = 12.sp, color = colors.inkSoft, modifier = Modifier.padding(top = 6.dp))
                 }
             }
         }
@@ -259,7 +259,7 @@ private fun AttentionBudgetCard(budget: BudgetAttention) {
             .padding(bottom = 12.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -299,7 +299,7 @@ private fun UpcomingCard(items: List<com.financio.core.usecase.DetectedSubscript
             .padding(bottom = 16.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp)),
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp)),
     ) {
         items.forEachIndexed { index, sub ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
@@ -331,8 +331,8 @@ private fun ImportButton(onClick: () -> Unit) {
             .height(44.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -353,8 +353,8 @@ private fun PinnedFiltersRow(filters: List<SavedTransactionFilter>, onOpenSavedF
                     .height(40.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(999.dp))
-                    .clickable { onOpenSavedFilter(filter.id) }
+                    .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(999.dp))
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onOpenSavedFilter(filter.id) }
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -482,7 +482,7 @@ private fun MissingBalanceNotice(onImportClick: () -> Unit) {
             "Importeren →",
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.clickable(onClick = onImportClick),
+            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onImportClick),
         )
     }
 }
@@ -520,7 +520,7 @@ private fun TaskCard(uncategorizedCount: Int, groupCount: Int, onClick: () -> Un
                 .padding(top = 14.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .background(tokens.onHighlight)
-                .clickable(onClick = onClick)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
                 .padding(vertical = 16.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -538,7 +538,7 @@ private fun ForecastCard(forecast: BalanceForecastCalculator.Result) {
             .padding(bottom = 16.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(16.dp))
             .padding(18.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -642,7 +642,7 @@ private fun ForecastChart(forecast: BalanceForecastCalculator.Result, modifier: 
 @Composable
 private fun WeekRow(transaction: Transaction, categoryName: String?, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -684,7 +684,7 @@ private fun SpikeCard(spike: com.financio.core.usecase.CategorySpike, showCents:
             .padding(bottom = 12.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(colors.amberSoft)
-            .clickable(onClick = onClick)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -711,24 +711,22 @@ private fun SpikeCard(spike: com.financio.core.usecase.CategorySpike, showCents:
     }
 }
 
-/** After an import: transfers between your own accounts - confirm the certain ones with one tap, or look at the rest. */
 @Composable
 private fun TransferSuggestionCard(suggestions: TransferSuggestionSummary, onConfirm: () -> Unit, onReview: () -> Unit, onDismiss: () -> Unit) {
-    val colors = LocalFinancioColors.current
     val total = suggestions.sureCount + suggestions.unsureCount
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(colors.amberSoft)
-            .padding(16.dp),
-    ) {
-        Text("OVERBOEKINGEN", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = colors.onAmberSoft)
+    com.financio.app.ui.common.AttentionCard(
+        title = "OVERBOEKINGEN",
+        tone = com.financio.app.ui.common.AttentionTone.AMBER,
+        actions = buildList {
+            if (suggestions.sureCount > 0) add("Bevestig ${suggestions.sureCount} zekere" to onConfirm)
+            add("Bekijk" to onReview)
+            add("Niet nu" to onDismiss)
+        },
+    ) { textColor ->
         Text(
             if (total == 1) "1 mogelijke overboeking tussen je eigen rekeningen" else "$total mogelijke overboekingen tussen je eigen rekeningen",
             fontWeight = FontWeight.ExtraBold,
-            color = colors.onAmberSoft,
+            color = textColor,
             modifier = Modifier.padding(top = 6.dp),
         )
         Text(
@@ -738,16 +736,9 @@ private fun TransferSuggestionCard(suggestions: TransferSuggestionSummary, onCon
                 else -> "Een bedrag gaat van de ene rekening af en komt op de andere binnen. Kijk even of het klopt."
             },
             fontSize = 13.sp,
-            color = colors.onAmberSoft,
+            color = textColor,
             modifier = Modifier.padding(top = 4.dp),
         )
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            if (suggestions.sureCount > 0) {
-                Text("Bevestig ${suggestions.sureCount} zekere", fontWeight = FontWeight.Bold, color = colors.onAmberSoft, modifier = Modifier.clickable(onClick = onConfirm))
-            }
-            Text("Bekijk", fontWeight = FontWeight.Bold, color = colors.onAmberSoft, modifier = Modifier.clickable(onClick = onReview))
-            Text("Niet nu", fontWeight = FontWeight.Bold, color = colors.onAmberSoft, modifier = Modifier.clickable(onClick = onDismiss))
-        }
     }
 }
 
@@ -759,8 +750,8 @@ private fun ForecastEntry(onClick: () -> Unit) {
             .fillMaxWidth()
             .padding(bottom = 12.dp)
             .clip(RoundedCornerShape(20.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(20.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -793,7 +784,7 @@ private fun BufferCard(buffer: com.financio.core.usecase.EmergencyBuffer.Status,
             .padding(bottom = 12.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
             .padding(18.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -803,7 +794,7 @@ private fun BufferCard(buffer: com.financio.core.usecase.EmergencyBuffer.Status,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable {
+                modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) {
                     val next = BUFFER_TARGETS.firstOrNull { it > buffer.targetMonths } ?: BUFFER_TARGETS.first()
                     onTargetChange(next)
                 },
@@ -832,43 +823,31 @@ private fun BufferCard(buffer: com.financio.core.usecase.EmergencyBuffer.Status,
     }
 }
 
-/** "Ongebruikelijke transactie" - a recent charge far above the counterparty's usual amount, right under the header until the user says "Klopt". */
 @Composable
 private fun UnusualCard(item: UnusualItem, showCents: Boolean, onOpen: () -> Unit, onDismiss: () -> Unit) {
-    val colors = LocalFinancioColors.current
     val transaction = item.transaction
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(colors.roseSoft)
-            .clickable(onClick = onOpen)
-            .padding(16.dp),
-    ) {
-        Text("ONGEBRUIKELIJKE TRANSACTIE", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = colors.onRoseSoft)
+    com.financio.app.ui.common.AttentionCard(
+        title = "ONGEBRUIKELIJKE TRANSACTIE",
+        tone = com.financio.app.ui.common.AttentionTone.ROSE,
+        onClick = onOpen,
+        actions = listOf("Bekijk" to onOpen, "Klopt, verberg" to onDismiss),
+    ) { textColor ->
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(transaction.counterpartyName, fontWeight = FontWeight.ExtraBold, color = colors.onRoseSoft, modifier = Modifier.weight(1f))
-            Text(Money(kotlin.math.abs(transaction.amount.cents)).toDisplayString(showCents), fontWeight = FontWeight.ExtraBold, color = colors.onRoseSoft)
+            Text(transaction.counterpartyName, fontWeight = FontWeight.ExtraBold, color = textColor, modifier = Modifier.weight(1f))
+            Text(Money(kotlin.math.abs(transaction.amount.cents)).toDisplayString(showCents), fontWeight = FontWeight.ExtraBold, color = textColor)
         }
         Text(
             "${transaction.date.toShortDisplayString()} · ongeveer ${"%.1f".format(java.util.Locale.forLanguageTag("nl"), item.timesAverage)}× je gebruikelijke " +
                 "${Money(item.averageCents).toDisplayString(showCents)} bij deze tegenpartij.",
             fontSize = 13.sp,
-            color = colors.onRoseSoft,
+            color = textColor,
             modifier = Modifier.padding(top = 4.dp),
         )
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Text("Bekijk", fontWeight = FontWeight.Bold, color = colors.onRoseSoft, modifier = Modifier.clickable(onClick = onOpen))
-            Text("Klopt, verberg", fontWeight = FontWeight.Bold, color = colors.onRoseSoft, modifier = Modifier.clickable(onClick = onDismiss))
-        }
     }
 }
 
-/** "Dubbele afschrijving?" / "Prijsverhoging" - the same charge twice in a row, or a monthly charge that went up. */
 @Composable
 private fun ChargeAlertCard(item: ChargeAlertItem, showCents: Boolean, onOpen: () -> Unit, onDismiss: () -> Unit) {
-    val colors = LocalFinancioColors.current
     val transaction = item.alert.transaction
     val amount = Money(kotlin.math.abs(transaction.amount.cents)).toDisplayString(showCents)
     val (title, body) = when (val alert = item.alert) {
@@ -877,20 +856,12 @@ private fun ChargeAlertCard(item: ChargeAlertItem, showCents: Boolean, onOpen: (
         is com.financio.core.usecase.ChargeAlerts.PriceIncrease ->
             "PRIJSVERHOGING" to "${transaction.counterpartyName} kostte ${alert.previous.toDisplayString(showCents)} per maand en nu $amount (${transaction.date.toShortDisplayString()})."
     }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(colors.roseSoft)
-            .clickable(onClick = onOpen)
-            .padding(16.dp),
-    ) {
-        Text(title, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = colors.onRoseSoft)
-        Text(body, fontSize = 14.sp, color = colors.onRoseSoft, modifier = Modifier.padding(top = 6.dp))
-        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-            Text("Bekijk", fontWeight = FontWeight.Bold, color = colors.onRoseSoft, modifier = Modifier.clickable(onClick = onOpen))
-            Text("Klopt, verberg", fontWeight = FontWeight.Bold, color = colors.onRoseSoft, modifier = Modifier.clickable(onClick = onDismiss))
-        }
+    com.financio.app.ui.common.AttentionCard(
+        title = title,
+        tone = com.financio.app.ui.common.AttentionTone.ROSE,
+        onClick = onOpen,
+        actions = listOf("Bekijk" to onOpen, "Klopt, verberg" to onDismiss),
+    ) { textColor ->
+        Text(body, fontSize = 14.sp, color = textColor, modifier = Modifier.padding(top = 6.dp))
     }
 }

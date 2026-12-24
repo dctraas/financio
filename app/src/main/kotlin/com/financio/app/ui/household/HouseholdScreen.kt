@@ -75,7 +75,7 @@ fun HouseholdScreen(onBackClick: () -> Unit, onOpenTransaction: (Long) -> Unit, 
                     }
                 }
                 item {
-                    Text("MENSEN", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("MENSEN", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         state.members.forEach { name ->
                             AssistChip(
@@ -106,7 +106,7 @@ fun HouseholdScreen(onBackClick: () -> Unit, onOpenTransaction: (Long) -> Unit, 
                 }
                 if (state.unassigned.isNotEmpty() && state.members.isNotEmpty()) {
                     item {
-                        Text("WIE BETAALDE DIT?", fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp))
+                        Text("WIE BETAALDE DIT?", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp))
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("Alles aan", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             state.members.forEach { name -> AssistChip(onClick = { viewModel.assignAll(name) }, label = { Text(name) }) }
@@ -115,7 +115,7 @@ fun HouseholdScreen(onBackClick: () -> Unit, onOpenTransaction: (Long) -> Unit, 
                     items(state.unassigned.size.coerceAtMost(60)) { index ->
                         val transaction = state.unassigned[index]
                         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                            Row(Modifier.fillMaxWidth().clickable { onOpenTransaction(transaction.id) }, verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { onOpenTransaction(transaction.id) }, verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(transaction.counterpartyName, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                     Text(transaction.date.toShortDisplayString(), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -156,7 +156,7 @@ private fun PersonCard(person: HouseholdSpending.PersonTotal, total: Money, stat
             .padding(bottom = 10.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
             .padding(16.dp),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

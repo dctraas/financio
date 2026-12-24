@@ -299,13 +299,13 @@ private fun DetailHeader(onBackClick: () -> Unit, onDeleteClick: () -> Unit) {
                 .size(44.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp)),
         ) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") }
         Text(
             "Verwijderen",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.clickable(onClick = onDeleteClick),
+            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onDeleteClick),
         )
     }
 }
@@ -361,7 +361,7 @@ private fun DetailListGroup(rows: List<@Composable () -> Unit>) {
             .padding(bottom = 16.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp)),
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp)),
     ) {
         rows.forEachIndexed { index, row ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 18.dp))
@@ -373,7 +373,7 @@ private fun DetailListGroup(rows: List<@Composable () -> Unit>) {
 @Composable
 private fun DetailListRow(label: String, onClick: () -> Unit, trailing: @Composable RowScope.() -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -446,14 +446,14 @@ private fun PaidByRow(
                 "Altijd $rule voor '$counterpartyName' · wissen",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable(onClick = onClearRule).padding(top = 8.dp),
+                modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClearRule).padding(top = 8.dp),
             )
         } else if (selected != null) {
             Text(
                 "Altijd $selected voor '$counterpartyName'",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable { onAlways(selected) }.padding(top = 8.dp),
+                modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { onAlways(selected) }.padding(top = 8.dp),
             )
         }
     }
@@ -546,7 +546,7 @@ private fun ActiveRuleCard(rule: CategoryRule?, transactionCount: Int, onManageR
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onPrimaryContainer,
             textDecoration = TextDecoration.Underline,
-            modifier = Modifier.padding(top = 12.dp).clickable(onClick = onManageRulesClick),
+            modifier = Modifier.padding(top = 12.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onManageRulesClick),
         )
     }
 }
@@ -575,7 +575,7 @@ private fun FromBankCard(description: String) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp))
                 .padding(16.dp),
         )
     }
@@ -592,7 +592,7 @@ private fun TransferCard(isTransfer: Boolean, partner: TransferPartner?, onOpenP
             .padding(bottom = 12.dp)
             .clip(shape)
             .background(if (isTransfer) LocalFinancioColors.current.amberSoft else MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, shape)
             .padding(18.dp),
     ) {
         Text(
@@ -615,7 +615,7 @@ private fun TransferCard(isTransfer: Boolean, partner: TransferPartner?, onOpenP
                     color = LocalFinancioColors.current.onAmberSoft,
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.clickable { onOpenPartner(partner.transactionId) }.padding(bottom = 8.dp),
+                    modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { onOpenPartner(partner.transactionId) }.padding(bottom = 8.dp),
                 )
             } else {
                 Text(
@@ -630,13 +630,13 @@ private fun TransferCard(isTransfer: Boolean, partner: TransferPartner?, onOpenP
             if (isTransfer) "Toch een gewone transactie" else "Dit is een overboeking",
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.clickable(onClick = onToggle).padding(vertical = 6.dp),
+            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onToggle).padding(vertical = 6.dp),
         )
         Text(
             if (isTransfer) "Ook alles van $counterpartyName terugzetten" else "Alles van $counterpartyName is een overboeking",
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Medium,
-            modifier = Modifier.clickable(onClick = onToggleAll).padding(vertical = 6.dp),
+            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onToggleAll).padding(vertical = 6.dp),
         )
     }
 }
@@ -650,8 +650,8 @@ private fun NextTransactionButton(onClick: () -> Unit) {
             .height(56.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(16.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text("Volgende transactie", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)

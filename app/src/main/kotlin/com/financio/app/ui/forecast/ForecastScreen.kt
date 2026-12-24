@@ -88,7 +88,7 @@ fun ForecastScreen(onBackClick: () -> Unit, viewModel: ForecastViewModel = hiltV
                 }
                 item {
                     val negative = result.firstNegative
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp)).padding(18.dp)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp)).padding(18.dp)) {
                         Text(
                             if (negative != null) "Rond ${negative.toShortDisplayString()} sta je onder nul" else "Je blijft boven nul",
                             fontSize = 20.sp,
@@ -162,7 +162,7 @@ fun ForecastScreen(onBackClick: () -> Unit, viewModel: ForecastViewModel = hiltV
                     items(state.incomes.size) { index ->
                         val income = state.incomes[index]
                         Row(
-                            Modifier.fillMaxWidth().clickable { editing = income }.padding(vertical = 10.dp),
+                            Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { editing = income }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f)) {
@@ -269,7 +269,7 @@ fun ForecastScreen(onBackClick: () -> Unit, viewModel: ForecastViewModel = hiltV
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+    Text(text.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
 }
 
 /** A plain line chart of the day-by-day balance with a dashed zero line when the balance crosses it. */
@@ -305,7 +305,7 @@ private fun EditIncomeDialog(income: RecurringIncome, isOverridden: Boolean, onS
                 Text("Bedrag per storting", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, prefix = { Text("€ ") }, isError = cents == null || cents <= 0, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 if (isOverridden) {
-                    Text("Terug naar automatisch", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 12.dp).clickable(onClick = onReset))
+                    com.financio.app.ui.common.ActionText("Terug naar automatisch", onReset, MaterialTheme.colorScheme.primary, FontWeight.SemiBold, Modifier.padding(top = 4.dp))
                 }
             }
         },

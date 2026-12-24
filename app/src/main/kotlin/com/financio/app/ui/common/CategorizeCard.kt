@@ -81,7 +81,7 @@ internal fun CategorizeGameHeader(index: Int, total: Int, onExit: () -> Unit) {
             "Pauze",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.clickable(onClick = onExit).padding(12.dp),
+            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onExit).padding(12.dp),
         )
     }
 }
@@ -215,7 +215,7 @@ internal fun CategorizeCard(
                     .then(swipeModifier)
                     .clip(RoundedCornerShape(24.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+                    .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
                     .padding(22.dp),
             ) {
                 Text(
@@ -242,7 +242,7 @@ internal fun CategorizeCard(
                 shown.forEachIndexed { index, transaction ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
-                        Modifier.fillMaxWidth().clickable { infoTransaction = transaction }.padding(vertical = 10.dp),
+                        Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { infoTransaction = transaction }.padding(vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -267,7 +267,7 @@ internal fun CategorizeCard(
                         "Alle $allCount bekijken",
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { expanded = true }.padding(top = 8.dp),
+                        modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { expanded = true }.padding(top = 8.dp),
                     )
                 }
             }
@@ -297,7 +297,7 @@ internal fun CategorizeCard(
                             "Alle categorieën",
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable { showAllCategories = true }.padding(end = 20.dp),
+                            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { showAllCategories = true }.padding(end = 20.dp),
                         )
                     }
                     // Only worth offering once there's more than one transaction to actually split -
@@ -308,7 +308,7 @@ internal fun CategorizeCard(
                             if (mergedNames.isEmpty()) "Samenvoegen" else "Samenvoegen (${mergedNames.size})",
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable { mergePickerOpen = true }.padding(end = 20.dp),
+                            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { mergePickerOpen = true }.padding(end = 20.dp),
                         )
                     }
                     if (onCreateCategory != null) {
@@ -316,7 +316,7 @@ internal fun CategorizeCard(
                             "+ Nieuwe categorie",
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable { newCategoryFor = null; newCategoryOpen = true }.padding(end = 20.dp),
+                            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { newCategoryFor = null; newCategoryOpen = true }.padding(end = 20.dp),
                         )
                     }
                     if (onSplitByKeyword != null && group.count > 1) {
@@ -324,7 +324,7 @@ internal fun CategorizeCard(
                             "Splitsen op trefwoord",
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.clickable { splitting = true },
+                            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { splitting = true },
                         )
                     }
                 }
@@ -389,7 +389,7 @@ internal fun CategorizeCard(
                     "Overslaan",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().clickable(onClick = onSkip).padding(top = 14.dp),
+                    modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onSkip).padding(top = 14.dp),
                 )
                 Text(
                     "← veeg om over te slaan · veeg → voor het voorstel",
@@ -448,8 +448,8 @@ private fun CategoryGridButton(category: Category, modifier: Modifier = Modifier
             .height(52.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(12.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -477,7 +477,7 @@ private fun CategorizeKeywordSplit(
             label = { Text("Woord in de omschrijving") },
             placeholder = { Text("bijv. motorrijtuigenbelasting") },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )
         if (keyword.isNotBlank()) {
@@ -508,7 +508,7 @@ private fun CategorizeKeywordSplit(
         Text(
             "Terug",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.clickable(onClick = onBack).padding(top = 8.dp),
+            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onBack).padding(top = 8.dp),
         )
     }
 }
@@ -533,7 +533,7 @@ private fun MergePickerDialog(
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 sorted.forEach { other ->
                     Row(
-                        Modifier.fillMaxWidth().clickable { onToggle(other.counterpartyName) }.padding(vertical = 6.dp),
+                        Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { onToggle(other.counterpartyName) }.padding(vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         androidx.compose.material3.Checkbox(checked = other.counterpartyName in selected, onCheckedChange = { onToggle(other.counterpartyName) })

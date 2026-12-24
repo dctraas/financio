@@ -145,7 +145,7 @@ fun SavingsGoalsScreen(viewModel: SavingsGoalsViewModel = hiltViewModel()) {
                                 if (showArchived) "Gearchiveerde doelen verbergen ▴" else "${state.archivedRows.size} gearchiveerde doel(en) tonen ▾",
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(top = 8.dp).clickable { showArchived = !showArchived },
+                                modifier = Modifier.padding(top = 8.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { showArchived = !showArchived },
                             )
                         }
                         if (showArchived) {
@@ -241,7 +241,7 @@ private fun DoelenHeader(showAddButton: Boolean, onAddClick: () -> Unit) {
                 modifier = Modifier
                     .clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.primary)
-                    .clickable(onClick = onAddClick)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onAddClick)
                     .padding(horizontal = 18.dp, vertical = 12.dp),
             ) {
                 Text("+  Nieuw doel", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
@@ -271,8 +271,8 @@ private fun SavingsGoalCard(
             .padding(vertical = 8.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(20.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
@@ -358,7 +358,7 @@ private fun SavingsGoalCard(
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.ExtraBold,
                     color = LocalFinancioColors.current.onAmberSoft,
-                    modifier = Modifier.clickable(onClick = onEditTargetDateClick),
+                    modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onEditTargetDateClick),
                 )
             }
         }
@@ -491,7 +491,7 @@ private fun AchievedGoalCard(row: SavingsGoalRow, onClick: () -> Unit, onArchive
                 .padding(vertical = 8.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(LocalFinancioColors.current.highlight)
-                .clickable(onClick = onClick)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
                 .padding(20.dp),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
@@ -512,7 +512,7 @@ private fun AchievedGoalCard(row: SavingsGoalRow, onClick: () -> Unit, onArchive
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline,
                     color = LocalFinancioColors.current.onHighlight,
-                    modifier = Modifier.clickable(onClick = onArchiveClick),
+                    modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onArchiveClick),
                 )
                 // Not in the schermontwerp mockup's own screenshot (only "Archiveren" is shown there),
                 // but a real, already-built capability - keeping it as a second, equally quiet link
@@ -523,7 +523,7 @@ private fun AchievedGoalCard(row: SavingsGoalRow, onClick: () -> Unit, onArchive
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline,
                     color = LocalFinancioColors.current.onHighlight,
-                    modifier = Modifier.clickable(onClick = onRollForwardClick),
+                    modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onRollForwardClick),
                 )
             }
         }
@@ -533,7 +533,7 @@ private fun AchievedGoalCard(row: SavingsGoalRow, onClick: () -> Unit, onArchive
 @Composable
 private fun ArchivedGoalRow(row: SavingsGoalRow, onClick: () -> Unit, onDeleteClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column {
@@ -548,7 +548,7 @@ private fun ArchivedGoalRow(row: SavingsGoalRow, onClick: () -> Unit, onDeleteCl
             "Verwijderen",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.clickable(onClick = onDeleteClick),
+            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onDeleteClick),
         )
     }
 }
@@ -675,14 +675,14 @@ private fun GoalDialog(
                     label = { Text("Doelbedrag") },
                     prefix = { Text("€") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 Box(modifier = Modifier.padding(top = 8.dp)) {
                     Text(
                         categories.firstOrNull { it.id == categoryId }?.name ?: "Kies categorie",
                         color = if (categoryId == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.fillMaxWidth().clickable { categoryMenuOpen = true }.padding(vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { categoryMenuOpen = true }.padding(vertical = 12.dp),
                     )
                     DropdownMenu(expanded = categoryMenuOpen, onDismissRequest = { categoryMenuOpen = false }) {
                         categories.pickerOrder().forEach { category ->
@@ -725,7 +725,7 @@ private fun GoalDialog(
                         Text(
                             accounts.firstOrNull { it.id == linkedAccountId }?.name ?: "Geen",
                             color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.fillMaxWidth().clickable { accountMenuOpen = true }.padding(vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button) { accountMenuOpen = true }.padding(vertical = 8.dp),
                         )
                         DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
                             DropdownMenuItem(text = { Text("Geen") }, onClick = { linkedAccountId = null; accountMenuOpen = false })
@@ -761,7 +761,7 @@ private fun GoalDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clickable(onClick = onTopUpClick),
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onTopUpClick),
                     )
                 }
                 if (onDeleteClick != null) {
@@ -770,7 +770,7 @@ private fun GoalDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = LocalBudgetStatusColors.current.over,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable(onClick = onDeleteClick),
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onDeleteClick),
                     )
                 }
             }
@@ -810,7 +810,7 @@ private fun ManualTopUpDialog(goalName: String, onDismiss: () -> Unit, onSave: (
                     onValueChange = { text = it },
                     prefix = { Text("€") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
             }

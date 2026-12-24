@@ -110,7 +110,7 @@ private fun ColorDot(hex: String, selected: Boolean, onClick: () -> Unit) {
             .clip(CircleShape)
             .background(color)
             .then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier)
-            .clickable(onClick = onClick),
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
     )
 }
 
@@ -167,7 +167,7 @@ fun TransactionInfoSheet(
                         "+ Nieuwe categorie",
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable(onClick = onNewCategory).padding(vertical = 10.dp),
+                        modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onNewCategory).padding(vertical = 10.dp),
                     )
                 }
             }
@@ -192,8 +192,8 @@ private fun SheetCategoryButton(category: Category, modifier: Modifier, onClick:
             .height(48.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(12.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

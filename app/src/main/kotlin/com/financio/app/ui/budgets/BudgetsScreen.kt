@@ -170,7 +170,7 @@ private fun BudgetHeader(monthLabel: String, onBackClick: () -> Unit) {
                 .size(44.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp)),
         ) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") }
         Text("Budget · $monthLabel", style = MaterialTheme.typography.titleLarge)
     }
@@ -346,7 +346,7 @@ private fun UnlimitedCard(entry: UnlimitedCategorySpend, average: Money?, onClic
             modifier = Modifier
                 .clip(RoundedCornerShape(14.dp))
                 .border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
-                .clickable(onClick = onClick)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
                 .padding(horizontal = 20.dp, vertical = 12.dp),
         ) {
             Text("Instellen", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -432,7 +432,7 @@ private fun BudgetLimitDialog(
                     onValueChange = { text = it },
                     singleLine = true,
                     prefix = { Text("€") },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 // Offered, never applied on its own - a plain average can be a bad limit (a
@@ -448,7 +448,7 @@ private fun BudgetLimitDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp)
-                            .clickable { text = suggestedLimit.toEuroInputString() },
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button) { text = suggestedLimit.toEuroInputString() },
                     )
                 }
                 Row(

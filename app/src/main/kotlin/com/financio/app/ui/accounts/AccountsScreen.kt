@@ -139,7 +139,7 @@ fun AccountsScreen(onBackClick: () -> Unit, onImportClick: () -> Unit, onTransfe
                         if (showHidden) "Verborgen rekeningen verbergen ▴" else "${state.hiddenAccounts.size} verborgen rekening(en) tonen ▾",
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 20.dp).clickable { showHidden = !showHidden },
+                        modifier = Modifier.padding(top = 20.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { showHidden = !showHidden },
                     )
                 }
                 if (showHidden) {
@@ -211,7 +211,7 @@ private fun AccountsHeader(onBackClick: () -> Unit) {
                 .size(44.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp)),
         ) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") }
         Text("Rekeningen", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 16.dp))
     }
@@ -246,7 +246,7 @@ private fun AccountCard(row: AccountRow, onManageClick: () -> Unit, onImportClic
             .padding(vertical = 6.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
             .padding(16.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -287,7 +287,7 @@ private fun AccountCard(row: AccountRow, onManageClick: () -> Unit, onImportClic
                         color = MaterialTheme.colorScheme.secondary,
                     )
                 }
-                Text("Nu doen", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onImportClick))
+                com.financio.app.ui.common.ActionText("Nu doen", onImportClick, MaterialTheme.colorScheme.primary, FontWeight.SemiBold)
             } else if (row.coverageStart != null && row.coverageEnd != null) {
                 Text(
                     "${coverageLabel(row.coverageStart, row.coverageEnd)} · ${row.transactionCount} transacties",
@@ -297,7 +297,7 @@ private fun AccountCard(row: AccountRow, onManageClick: () -> Unit, onImportClic
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp),
                 )
-                Text("Beheren", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onManageClick))
+                com.financio.app.ui.common.ActionText("Beheren", onManageClick, MaterialTheme.colorScheme.primary, FontWeight.SemiBold)
             } else {
                 Text(
                     "nog geen import",
@@ -307,7 +307,7 @@ private fun AccountCard(row: AccountRow, onManageClick: () -> Unit, onImportClic
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp),
                 )
-                Text("Beheren", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onManageClick))
+                com.financio.app.ui.common.ActionText("Beheren", onManageClick, MaterialTheme.colorScheme.primary, FontWeight.SemiBold)
             }
         }
     }
@@ -327,8 +327,8 @@ private fun TransfersEntry(overview: TransferOverview, onClick: () -> Unit) {
             .padding(vertical = 6.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(if (overview.needsAttention) LocalFinancioColors.current.amberSoft else MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -349,8 +349,8 @@ private fun HouseholdEntry(onClick: () -> Unit) {
             .padding(vertical = 6.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
-            .clickable(onClick = onClick)
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(24.dp))
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -367,7 +367,7 @@ private fun HouseholdEntry(onClick: () -> Unit) {
 private fun ExcludedAccountRow(row: AccountRow, onClick: () -> Unit) {
     val account = row.account
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -400,7 +400,7 @@ private fun AddAccountButton(onClick: () -> Unit, modifier: Modifier = Modifier)
                     cornerRadius = CornerRadius(16.dp.toPx()),
                 )
             }
-            .clickable(onClick = onClick)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(vertical = 18.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -444,7 +444,7 @@ private fun AccountActionsSheet(
 
 @Composable
 private fun AccountActionRow(label: String, onClick: () -> Unit, isLast: Boolean = false) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Column(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)) {
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp))
         if (!isLast) HorizontalDivider()
     }
@@ -528,7 +528,7 @@ private fun SetManualBalanceDialog(accountName: String, currentBalance: Money?, 
                 onValueChange = { text = it },
                 singleLine = true,
                 prefix = { Text("€") },
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                 modifier = Modifier.fillMaxWidth(),
             )
         },

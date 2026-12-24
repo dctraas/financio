@@ -54,7 +54,7 @@ fun TransfersScreen(onBackClick: () -> Unit, onOpenTransaction: (Long) -> Unit, 
                     .size(44.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.surface)
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+                    .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp)),
             ) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") }
             Text("Overboekingen", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 16.dp))
         }
@@ -175,8 +175,8 @@ private fun Card(onClick: (() -> Unit)? = null, content: @Composable () -> Unit)
             .padding(vertical = 5.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, shape)
+            .then(if (onClick != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) { content() }
 }

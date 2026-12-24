@@ -201,7 +201,7 @@ private fun ImportTopBar(onBackClick: () -> Unit) {
                 .size(44.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp)),
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(14.dp)),
         ) { Icon(Icons.Filled.ArrowBack, contentDescription = "Terug") }
         Text("Importeren", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 16.dp))
     }
@@ -264,7 +264,7 @@ private fun FirstLaunchContent(padding: PaddingValues, onPickFile: () -> Unit) {
                 .padding(top = 24.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
+                .border(1.dp, com.financio.app.ui.theme.LocalFinancioColors.current.line, RoundedCornerShape(16.dp))
                 .padding(18.dp),
         ) {
             listOf(
@@ -318,7 +318,7 @@ private fun AccountPicker(accounts: List<Account>, selectedAccountId: Long, onSe
             "$selectedName ▾",
             color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.clickable { menuOpen = true }.padding(vertical = 4.dp),
+            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { menuOpen = true }.padding(vertical = 4.dp),
         )
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             accounts.forEach { account ->
@@ -454,13 +454,13 @@ private fun AccountDetectedContent(
                 "Dit is eigenlijk een bestaande rekening →",
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clickable { showExistingPicker = true }.padding(top = 20.dp),
+                modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { showExistingPicker = true }.padding(top = 20.dp),
             )
         }
         Text(
             "Annuleren",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.clickable(onClick = onCancel).padding(top = 16.dp),
+            modifier = Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onCancel).padding(top = 16.dp),
         )
     }
 
@@ -475,7 +475,7 @@ private fun AccountDetectedContent(
                             account.name,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable {
+                                .clickable(role = androidx.compose.ui.semantics.Role.Button) {
                                     showExistingPicker = false
                                     onLinkToExisting(account.id)
                                 }
@@ -612,7 +612,7 @@ private fun AccountSummaryCard(preview: ImportPreview, accountName: String, acco
             color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.75f),
             modifier = Modifier
                 .padding(top = 6.dp)
-                .let { if (duplicateLabel != null) it.clickable(onClick = onDuplicateInfoClick) else it },
+                .let { if (duplicateLabel != null) it.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onDuplicateInfoClick) else it },
         )
     }
 }
