@@ -46,7 +46,20 @@ data class ForecastUiState(
     /** Savings goals with a streefdatum that still ask for money, and what each asks per month. */
     val savingsLines: List<SavingsLine> = emptyList(),
     val includeSavings: Boolean = true,
+    val scenario: Scenario = Scenario(),
+    /** The forecast with [scenario] applied; null while no scenario is on. */
+    val scenarioResult: CashflowForecast.Result? = null,
 )
+
+/** A temporary "wat als?" on top of the forecast - never saved, gone when the screen closes. */
+data class Scenario(
+    /** Change in what a normal day costs, in percent (-20 = 20% less). */
+    val dailySpendPercent: Int = 0,
+    /** Extra money set aside every month, in cents. */
+    val extraMonthlyCents: Long = 0,
+) {
+    val active: Boolean get() = dailySpendPercent != 0 || extraMonthlyCents != 0L
+}
 
 data class SavingsLine(val name: String, val monthly: Money, val targetDate: LocalDate)
 
@@ -83,9 +96,13 @@ class ForecastViewModel @Inject constructor(
         else combine(open.map { goal -> transactionRepository.observeCategoryNetAllTime(goal.categoryId).map { net -> goal to Money(net.cents + goal.manualAdjustment.cents) } }) { it.toList() }
     }
 
-    private data class Extras(val planned: List<PlannedItem>, val includeSavings: Boolean, val goals: List<Pair<SavingsGoal, Money>>)
+    private val scenario = MutableStateFlow(Scenario())
 
-    private val extras = combine(appPreferences.plannedItems, appPreferences.forecastIncludesSavings, goalProgress) { planned, include, goals -> Extras(planned, include, goals) }
+    private data class Extras(val planned: List<PlannedItem>, val includeSavings: Boolean, val goals: List<Pair<SavingsGoal, Money>>, val scenario: Scenario)
+
+    private val extras = combine(appPreferences.plannedItems, appPreferences.forecastIncludesSavings, goalProgress, scenario) { planned, include, goals, what ->
+        Extras(planned, include, goals, what)
+    }
 
     val uiState: StateFlow<ForecastUiState> = combine(
         transactionRepository.observeAllTransactions(),
@@ -118,12 +135,20 @@ class ForecastViewModel @Inject constructor(
             val date = goal.targetDate ?: return@mapNotNull null
             SavingsPlan.monthlyContribution(goal.targetAmount, saved, date, today)?.let { SavingsLine(goal.name, it, date) }
         }
+        var scenarioResult: CashflowForecast.Result? = null
         val result = start?.let {
             val fixedNames = subscriptions.map { s -> s.counterpartyName }.toSet() + manual.map { m -> m.counterpartyName }
             val daily = CashflowForecast.dailyVariableSpend(transactions, fixedNames, today)
             val recurring = CashflowForecast.recurringFrom(subscriptions, manual, incomes) +
                 extra.planned.map { item -> item.toRecurring() } +
                 if (extra.includeSavings) savingsLines.map { line -> SavingsPlan.asRecurring(line.name, line.monthly, line.targetDate, today) } else emptyList()
+            if (extra.scenario.active) {
+                val changedDaily = Money(daily.cents * (100 + extra.scenario.dailySpendPercent) / 100)
+                val aside = if (extra.scenario.extraMonthlyCents > 0) {
+                    listOf(CashflowForecast.Recurring("Wat-als: extra opzij", Money(-extra.scenario.extraMonthlyCents), today.plusMonths(1).withDayOfMonth(1), 1))
+                } else emptyList()
+                scenarioResult = CashflowForecast.project(it, today, days, recurring + aside, changedDaily)
+            }
             CashflowForecast.project(it, today, days, recurring, daily)
         }
         ForecastUiState(
@@ -138,6 +163,8 @@ class ForecastViewModel @Inject constructor(
             plannedItems = extra.planned,
             savingsLines = savingsLines,
             includeSavings = extra.includeSavings,
+            scenario = extra.scenario,
+            scenarioResult = scenarioResult,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ForecastUiState())
 
@@ -150,6 +177,12 @@ class ForecastViewModel @Inject constructor(
     }
 
     fun removePlannedItem(id: String) = appPreferences.removePlannedItem(id)
+
+    fun setScenarioDailyPercent(percent: Int) { scenario.value = scenario.value.copy(dailySpendPercent = percent) }
+
+    fun setScenarioExtraMonthly(cents: Long) { scenario.value = scenario.value.copy(extraMonthlyCents = cents) }
+
+    fun resetScenario() { scenario.value = Scenario() }
 
     fun setIncludeSavings(include: Boolean) = appPreferences.setForecastIncludesSavings(include)
 

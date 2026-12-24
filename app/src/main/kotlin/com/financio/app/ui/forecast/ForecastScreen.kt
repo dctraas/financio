@@ -117,6 +117,44 @@ fun ForecastScreen(onBackClick: () -> Unit, viewModel: ForecastViewModel = hiltV
                         modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
                     )
                 }
+                item { SectionLabel("Wat als?") }
+                item {
+                    Column {
+                        Text("Dagelijkse uitgaven", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(-30, -20, -10, 0, 10, 20).forEach { percent ->
+                                FilterChip(
+                                    selected = state.scenario.dailySpendPercent == percent,
+                                    onClick = { viewModel.setScenarioDailyPercent(percent) },
+                                    label = { Text(if (percent == 0) "Zoals nu" else if (percent > 0) "+$percent%" else "$percent%") },
+                                )
+                            }
+                        }
+                        Text("Extra opzij per maand", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(0L, 10000L, 25000L, 50000L).forEach { cents ->
+                                FilterChip(
+                                    selected = state.scenario.extraMonthlyCents == cents,
+                                    onClick = { viewModel.setScenarioExtraMonthly(cents) },
+                                    label = { Text(if (cents == 0L) "Niets" else "€ ${cents / 100}") },
+                                )
+                            }
+                        }
+                        val what = state.scenarioResult
+                        if (what != null) {
+                            val diff = what.endBalance.cents - result.endBalance.cents
+                            Text(
+                                "Over ${state.horizonDays} dagen: ${euro(what.endBalance)} in plaats van ${euro(result.endBalance)} (${if (diff >= 0) "+" else "−"} ${euro(Money(kotlin.math.abs(diff)))}). " +
+                                    "Laagste punt ${euro(what.lowest.balance)}" + (what.firstNegative?.let { ", onder nul vanaf ${it.toShortDisplayString()}" } ?: ", je blijft boven nul") + ".",
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
+                            TextButton(onClick = viewModel::resetScenario) { Text("Scenario wissen") }
+                        } else {
+                            Text("Een scenario wordt niet bewaard en verandert niets aan je gegevens.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
                 item { SectionLabel("Verwacht inkomen") }
                 if (state.incomes.isEmpty()) {
                     item { Text("Geen terugkerend inkomen herkend. Het wordt zichtbaar zodra dezelfde afzender minstens een paar keer een vergelijkbaar bedrag stort.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp) }
