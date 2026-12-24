@@ -161,6 +161,58 @@ class AppPreferences(context: Context) {
         _householdMembers.value = members
     }
 
+    /** Planned items (energy settlement, waterschap, a bonus...) - see [com.financio.core.usecase.PlannedItem]. */
+    private val _plannedItems = MutableStateFlow(
+        com.financio.core.usecase.PlannedItem.decodeAll(prefs.getStringSet(KEY_PLANNED_ITEMS, emptySet()).orEmpty()),
+    )
+    val plannedItems: StateFlow<List<com.financio.core.usecase.PlannedItem>> = _plannedItems.asStateFlow()
+
+    fun addPlannedItem(item: com.financio.core.usecase.PlannedItem) = savePlannedItems(_plannedItems.value + item)
+
+    fun removePlannedItem(id: String) = savePlannedItems(_plannedItems.value.filter { it.id != id })
+
+    private fun savePlannedItems(items: List<com.financio.core.usecase.PlannedItem>) {
+        val sorted = items.sortedBy { it.firstDate }
+        prefs.edit().putStringSet(KEY_PLANNED_ITEMS, sorted.map { com.financio.core.usecase.PlannedItem.encode(it) }.toSet()).apply()
+        _plannedItems.value = sorted
+    }
+
+    /** Whether the cashflow forecast subtracts what savings goals with a streefdatum ask per month. */
+    private val _forecastIncludesSavings = MutableStateFlow(prefs.getBoolean(KEY_FORECAST_SAVINGS, true))
+    val forecastIncludesSavings: StateFlow<Boolean> = _forecastIncludesSavings.asStateFlow()
+
+    fun setForecastIncludesSavings(include: Boolean) {
+        prefs.edit().putBoolean(KEY_FORECAST_SAVINGS, include).apply()
+        _forecastIncludesSavings.value = include
+    }
+
+    /** "Altijd Dennis voor Albert Heijn": lower-case counterparty name -> household member, applied on shared accounts. */
+    private val _householdPersonRules = MutableStateFlow(
+        prefs.getStringSet(KEY_HOUSEHOLD_RULES, emptySet()).orEmpty().mapNotNull { entry ->
+            val split = entry.indexOf(MEMBER_SEPARATOR)
+            if (split <= 0) null else entry.substring(0, split) to entry.substring(split + 1)
+        }.toMap(),
+    )
+    val householdPersonRules: StateFlow<Map<String, String>> = _householdPersonRules.asStateFlow()
+
+    /** [person] null removes the rule. */
+    fun setHouseholdPersonRule(counterpartyName: String, person: String?) {
+        val key = counterpartyName.trim().lowercase()
+        if (key.isEmpty()) return
+        val updated = if (person == null) _householdPersonRules.value - key else _householdPersonRules.value + (key to person)
+        prefs.edit().putStringSet(KEY_HOUSEHOLD_RULES, updated.map { (name, who) -> "$name$MEMBER_SEPARATOR$who" }.toSet()).apply()
+        _householdPersonRules.value = updated
+    }
+
+    /** What the house is worth, typed by hand (cents), or null. */
+    private val _homeValueCents = MutableStateFlow(prefs.getLong(KEY_HOME_VALUE, -1L).takeIf { it >= 0 })
+    val homeValueCents: StateFlow<Long?> = _homeValueCents.asStateFlow()
+
+    fun setHomeValueCents(cents: Long?) {
+        prefs.edit().putLong(KEY_HOME_VALUE, cents ?: -1L).apply()
+        _homeValueCents.value = cents
+    }
+
     /** Recurring incomes the user said are not income (a repayment from a friend, say), by counterparty name. */
     private val _dismissedIncomeNames = MutableStateFlow(prefs.getStringSet(KEY_DISMISSED_INCOME, emptySet()).orEmpty())
     val dismissedIncomeNames: StateFlow<Set<String>> = _dismissedIncomeNames.asStateFlow()
@@ -471,6 +523,10 @@ class AppPreferences(context: Context) {
         private const val KEY_ACCOUNT_GROUP_FILTER = "account_group_filter"
         private const val KEY_HOUSEHOLD_MEMBERS = "household_members"
         private const val KEY_DISMISSED_INCOME = "dismissed_income_names"
+        private const val KEY_PLANNED_ITEMS = "planned_items"
+        private const val KEY_FORECAST_SAVINGS = "forecast_includes_savings"
+        private const val KEY_HOUSEHOLD_RULES = "household_person_rules"
+        private const val KEY_HOME_VALUE = "home_value_cents"
         private const val MEMBER_SEPARATOR = '\u001F'
         private const val KEY_LAST_IMPORT_REMINDER = "last_import_reminder_date"
         private const val KEY_DISMISSED_UNUSUAL = "dismissed_unusual_transaction_ids"

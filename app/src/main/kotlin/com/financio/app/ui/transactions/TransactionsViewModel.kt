@@ -191,7 +191,15 @@ class TransactionsViewModel @Inject constructor(
             categoryFilter = base.filter,
             sort = base.sortOrder,
             hasUnfilteredTransactions = base.transactions.isNotEmpty(),
-            safeToSpend = safeToSpendFor(base.transactions, accounts.value.size, singleAccountSelected = selectedAccountId.value != null),
+            safeToSpend = safeToSpendFor(
+                base.transactions, accounts.value.size, singleAccountSelected = selectedAccountId.value != null,
+                inputs = com.financio.app.usecase.SafeToSpendInputs(
+                    appPreferences.dismissedSubscriptionNames.value,
+                    appPreferences.dismissedIncomeNames.value,
+                    appPreferences.fixedCostOverrides.value,
+                    appPreferences.plannedItems.value,
+                ),
+            ),
             selectedAccountId = selectedAccountId.value,
             totalCount = searchMatched.size,
             uncategorizedCount = searchMatched.count { it.categoryId == null && !it.isTransfer },

@@ -408,6 +408,14 @@ private fun SafeToSpendHero(
             color = onHero.copy(alpha = 0.85f),
             modifier = Modifier.padding(top = 6.dp),
         )
+        if (result.expectedIncome.cents > 0) {
+            Text(
+                "Inclusief ${result.expectedIncome.toDisplayString(showCentsEnabled)} verwacht inkomen dat nog moet binnenkomen",
+                style = MaterialTheme.typography.bodySmall,
+                color = onHero.copy(alpha = 0.7f),
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
         if (forecast != null && forecast.points.size > 1) {
             val bars = sampledForecastBars(forecast.points, 12)
             val maxBalance = bars.maxOf { it.balance.cents }.coerceAtLeast(1L)

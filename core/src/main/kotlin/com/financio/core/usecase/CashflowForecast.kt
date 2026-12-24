@@ -74,9 +74,9 @@ object CashflowForecast {
     }
 
     /** Dates after [today] up to and including [end]; always computed from the first date, so a 31st does not drift to the 28th for good. */
-    fun occurrences(item: Recurring, today: LocalDate, end: LocalDate): List<Event> {
+    fun occurrences(item: Recurring, today: LocalDate, horizonEnd: LocalDate): List<Event> {
         if (item.amount.cents == 0L) return emptyList()
-        val end = item.lastDate?.let { minOf(it, end) } ?: end
+        val end = item.lastDate?.let { minOf(it, horizonEnd) } ?: horizonEnd
         if (item.everyMonths <= 0) {
             return if (item.firstDate.isAfter(today) && !item.firstDate.isAfter(end)) listOf(Event(item.firstDate, item.label, item.amount)) else emptyList()
         }

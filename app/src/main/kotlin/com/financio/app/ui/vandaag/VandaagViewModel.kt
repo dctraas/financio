@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.financio.app.data.local.AppPreferences
 import com.financio.app.data.local.WeekStartDay
+import com.financio.app.usecase.SafeToSpendInputs
 import com.financio.app.usecase.safeToSpendFor
 import com.financio.app.ui.common.observeRolledUpSpent
 import com.financio.core.model.Category
@@ -137,6 +138,8 @@ class VandaagViewModel @Inject constructor(
         val fixedCostOverrides: Map<String, Long>,
         val dismissedTransferSuggestions: Set<Long>,
         val accountGroup: com.financio.core.model.AccountGroup?,
+        val dismissedIncome: Set<String>,
+        val plannedItems: List<com.financio.core.usecase.PlannedItem>,
     )
 
     private val vandaagPrefs: Flow<VandaagPrefs> = combine(
@@ -144,11 +147,25 @@ class VandaagViewModel @Inject constructor(
         appPreferences.showCentsEnabled,
         appPreferences.confirmedSubscriptionNames,
         appPreferences.dismissedSubscriptionNames,
-        combine(appPreferences.fixedCostOverrides, appPreferences.dismissedTransferSuggestionIds, appPreferences.accountGroupFilter) { overrides, dismissed, group ->
-            Triple(overrides, dismissed, group)
+        combine(
+            appPreferences.fixedCostOverrides,
+            appPreferences.dismissedTransferSuggestionIds,
+            appPreferences.accountGroupFilter,
+            appPreferences.dismissedIncomeNames,
+            appPreferences.plannedItems,
+        ) { overrides, dismissedTransfers, group, dismissedIncome, planned ->
+            listOf(overrides, dismissedTransfers, group, dismissedIncome, planned)
         },
-    ) { weekStartDay, showCents, confirmed, dismissed, (overrides, dismissedTransfers, group) ->
-        VandaagPrefs(weekStartDay, showCents, confirmed, dismissed, overrides, dismissedTransfers, group)
+    ) { weekStartDay, showCents, confirmed, dismissed, extra ->
+        @Suppress("UNCHECKED_CAST")
+        VandaagPrefs(
+            weekStartDay, showCents, confirmed, dismissed,
+            fixedCostOverrides = extra[0] as Map<String, Long>,
+            dismissedTransferSuggestions = extra[1] as Set<Long>,
+            accountGroup = extra[2] as com.financio.core.model.AccountGroup?,
+            dismissedIncome = extra[3] as Set<String>,
+            plannedItems = extra[4] as List<com.financio.core.usecase.PlannedItem>,
+        )
     }
 
     val uiState: StateFlow<VandaagUiState> = combine(
@@ -245,7 +262,10 @@ class VandaagViewModel @Inject constructor(
             bufferAvailable = bufferAvailable,
             fixedCostsPerMonth = FixedCosts.monthlyTotal(subscriptions, manualFixed),
             transferSuggestions = transferSuggestions,
-            safeToSpend = safeToSpendFor(allTransactions, accountCount, singleAccountSelected = false),
+            safeToSpend = safeToSpendFor(
+                allTransactions, accountCount, singleAccountSelected = false,
+                inputs = SafeToSpendInputs(prefs.dismissedSubscriptions, prefs.dismissedIncome, prefs.fixedCostOverrides, prefs.plannedItems),
+            ),
             forecast = forecastFor(allTransactions, transactions, accountCount, today, subscriptions),
             uncategorizedCount = uncategorizedCount,
             uncategorizedGroupCount = uncategorizedGroupCount,
