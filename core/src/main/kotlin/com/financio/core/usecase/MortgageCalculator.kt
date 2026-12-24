@@ -114,9 +114,31 @@ object MortgageCalculator {
         }
 
     /** What paying [extraMonthly] more every month would save, compared with the plain projection. Null when either projection never pays off. */
-    fun extraEffect(balance: Money, annualRateBasisPoints: Int, monthlyPayment: Money, firstMonth: YearMonth, extraMonthly: Money): ExtraEffect? {
-        val base = project(balance, annualRateBasisPoints, monthlyPayment, firstMonth)
-        val faster = project(balance, annualRateBasisPoints, monthlyPayment, firstMonth, extraMonthly)
+    fun extraEffect(
+        balance: Money,
+        annualRateBasisPoints: Int,
+        monthlyPayment: Money,
+        firstMonth: YearMonth,
+        extraMonthly: Money,
+        rateChange: RateChange? = null,
+    ): ExtraEffect? {
+        val base = project(balance, annualRateBasisPoints, monthlyPayment, firstMonth, rateChange = rateChange)
+        val faster = project(balance, annualRateBasisPoints, monthlyPayment, firstMonth, extraMonthly, rateChange)
+        if (!base.paysOff || !faster.paysOff) return null
+        return ExtraEffect(base.monthsRemaining - faster.monthsRemaining, base.totalInterest - faster.totalInterest)
+    }
+
+    /** What a single extra repayment of [oneOff] saves, compared with the plain projection. Null when either never pays off. */
+    fun oneOffEffect(
+        balance: Money,
+        annualRateBasisPoints: Int,
+        monthlyPayment: Money,
+        firstMonth: YearMonth,
+        oneOff: OneOffPayment,
+        rateChange: RateChange? = null,
+    ): ExtraEffect? {
+        val base = project(balance, annualRateBasisPoints, monthlyPayment, firstMonth, rateChange = rateChange)
+        val faster = project(balance, annualRateBasisPoints, monthlyPayment, firstMonth, rateChange = rateChange, oneOff = oneOff)
         if (!base.paysOff || !faster.paysOff) return null
         return ExtraEffect(base.monthsRemaining - faster.monthsRemaining, base.totalInterest - faster.totalInterest)
     }

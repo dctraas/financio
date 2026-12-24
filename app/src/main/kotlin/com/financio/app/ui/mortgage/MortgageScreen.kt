@@ -55,6 +55,7 @@ private val EXTRA_OPTIONS = listOf(0L, 5_000L, 10_000L, 25_000L, 50_000L)
 fun MortgageScreen(onBackClick: () -> Unit, viewModel: MortgageViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
     var updatingBalance by remember { mutableStateOf(false) }
+    var editingRate by remember { mutableStateOf(false) }
     if (!state.loaded) return
     val debt = state.debt
 
@@ -95,6 +96,31 @@ fun MortgageScreen(onBackClick: () -> Unit, viewModel: MortgageViewModel = hiltV
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable { updatingBalance = true }.padding(top = 12.dp),
+                    )
+                }
+            }
+            item {
+                Card {
+                    Text("Rentevastperiode", fontWeight = FontWeight.Bold)
+                    val until = state.rateFixedUntil
+                    val after = state.rateAfterBasisPoints
+                    Text(
+                        when {
+                            until == null -> "Wanneer loopt je rentevastperiode af? Vul het in en de prognose rekent met het nieuwe percentage."
+                            after == null -> "Rente vast tot ${monthLabel(YearMonth.from(until))}. Vul de verwachte rente daarna in."
+                            state.rateChange == null -> "Rente was vast tot ${monthLabel(YearMonth.from(until))}; dat is voorbij."
+                            else -> "Rente vast tot ${monthLabel(YearMonth.from(until))}, daarna ${formatPercent(after)}." +
+                                (state.paymentAfterRateChange?.let { " Je maandbedrag wordt dan ongeveer ${it.toDisplayString()}." } ?: "")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                    Text(
+                        if (until == null) "Instellen" else "Aanpassen",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { editingRate = true }.padding(top = 10.dp),
                     )
                 }
             }
@@ -215,6 +241,46 @@ fun MortgageScreen(onBackClick: () -> Unit, viewModel: MortgageViewModel = hiltV
                     }
                 }
 
+                if (projection.paysOff) {
+                    item {
+                        Card {
+                            Text("Eenmalig extra aflossen", fontWeight = FontWeight.Bold)
+                            Text(
+                                "Bijvoorbeeld een bonus of erfenis. Het maandbedrag blijft gelijk, de looptijd wordt korter.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ONE_OFF_OPTIONS.forEach { cents ->
+                                    FilterChip(
+                                        selected = state.oneOffAmount.cents == cents,
+                                        onClick = { viewModel.setOneOff(Money(cents), state.oneOffInMonths) },
+                                        label = { Text(if (cents == 0L) "Geen" else "€ ${cents / 100}") },
+                                    )
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+                                ONE_OFF_TIMING.forEach { (months, label) ->
+                                    FilterChip(
+                                        selected = state.oneOffInMonths == months,
+                                        onClick = { viewModel.setOneOff(state.oneOffAmount, months) },
+                                        label = { Text(label) },
+                                    )
+                                }
+                            }
+                            state.oneOffEffect?.let { effect ->
+                                Text(
+                                    "${durationLabel(effect.monthsSaved)} eerder klaar en ${effect.interestSaved.toDisplayString()} minder rente.",
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(top = 10.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
                 if (state.years.isNotEmpty()) {
                     item {
                         Card {
@@ -248,6 +314,15 @@ fun MortgageScreen(onBackClick: () -> Unit, viewModel: MortgageViewModel = hiltV
                 Spacer(Modifier.height(16.dp))
             }
         }
+    }
+
+    if (editingRate && debt != null) {
+        RatePeriodDialog(
+            fixedUntil = state.rateFixedUntil,
+            rateAfterBasisPoints = state.rateAfterBasisPoints,
+            onDismiss = { editingRate = false },
+            onSave = { until, after -> viewModel.setRatePeriod(until, after); editingRate = false },
+        )
     }
 
     if (updatingBalance && debt != null) {
@@ -339,4 +414,58 @@ private fun UpdateBalanceDialog(current: Money, onDismiss: () -> Unit, onSave: (
         confirmButton = { TextButton(enabled = cents != null, onClick = { onSave(Money(cents!!)) }) { Text("Opslaan") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuleren") } },
     )
+}
+
+private val ONE_OFF_OPTIONS = listOf(0L, 500_000L, 1_000_000L, 2_500_000L, 5_000_000L)
+private val ONE_OFF_TIMING = listOf(0 to "Nu", 6 to "Over 6 mnd", 12 to "Over 1 jaar", 24 to "Over 2 jaar")
+
+private fun formatPercent(basisPoints: Int): String = String.format(Locale("nl"), "%.2f%%", basisPoints / 100.0)
+
+/** "Rente vast tot" as mm-jjjj plus the percentage expected afterwards; leaving both empty clears it. */
+@Composable
+private fun RatePeriodDialog(fixedUntil: java.time.LocalDate?, rateAfterBasisPoints: Int?, onDismiss: () -> Unit, onSave: (java.time.LocalDate?, Int?) -> Unit) {
+    var untilText by remember { mutableStateOf(fixedUntil?.let { String.format(Locale.ROOT, "%02d-%d", it.monthValue, it.year) }.orEmpty()) }
+    var rateText by remember { mutableStateOf(rateAfterBasisPoints?.let { String.format(Locale("nl"), "%.2f", it / 100.0) }.orEmpty()) }
+    val until = parseMonthYear(untilText)
+    val after = rateText.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..25.0 }?.let { Math.round(it * 100).toInt() }
+    val clearing = untilText.isBlank() && rateText.isBlank()
+    val valid = clearing || (until != null && (rateText.isBlank() || after != null))
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Rentevastperiode") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = untilText,
+                    onValueChange = { untilText = it },
+                    singleLine = true,
+                    label = { Text("Rente vast tot (mm-jjjj)") },
+                    isError = untilText.isNotBlank() && until == null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = rateText,
+                    onValueChange = { rateText = it },
+                    singleLine = true,
+                    label = { Text("Verwachte rente daarna (%)") },
+                    suffix = { Text("%") },
+                    isError = rateText.isNotBlank() && after == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Text("Laat beide leeg om het te wissen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            }
+        },
+        confirmButton = { TextButton(enabled = valid, onClick = { if (clearing) onSave(null, null) else onSave(until, after) }) { Text("Opslaan") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuleren") } },
+    )
+}
+
+/** "03-2031" or "3-2031" -> the last day of that month (the rate stays fixed through it); anything else is null. */
+private fun parseMonthYear(text: String): java.time.LocalDate? {
+    val parts = text.trim().split('-', '/')
+    if (parts.size != 2) return null
+    val month = parts[0].toIntOrNull()?.takeIf { it in 1..12 } ?: return null
+    val year = parts[1].toIntOrNull()?.takeIf { it in 2000..2100 } ?: return null
+    return YearMonth.of(year, month).atEndOfMonth()
 }
