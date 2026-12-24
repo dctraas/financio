@@ -333,14 +333,14 @@ private fun AddPlannedDialog(onDismiss: () -> Unit, onSave: (String, Long, Local
     var isIncome by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var every by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
     val cents = parseEuroToCents(amountText)
-    val date = parseDate(dateText)
+    val date = runCatching { LocalDate.parse(dateText) }.getOrNull()
     val valid = label.isNotBlank() && cents != null && cents > 0 && date != null
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Geplande post") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(value = label, onValueChange = { label = it }, singleLine = true, label = { Text("Omschrijving") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = label, onValueChange = { label = it }, singleLine = true, label = { Text("Omschrijving") }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Next), modifier = Modifier.fillMaxWidth())
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = !isIncome, onClick = { isIncome = false }, label = { Text("Uitgave") })
                     FilterChip(selected = isIncome, onClick = { isIncome = true }, label = { Text("Inkomen") })
@@ -349,10 +349,7 @@ private fun AddPlannedDialog(onDismiss: () -> Unit, onSave: (String, Long, Local
                     value = amountText, onValueChange = { amountText = it }, singleLine = true, prefix = { Text("€ ") }, label = { Text("Bedrag") },
                     isError = amountText.isNotBlank() && (cents == null || cents <= 0), modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
-                OutlinedTextField(
-                    value = dateText, onValueChange = { dateText = it }, singleLine = true, label = { Text("Datum (dd-mm-jjjj)") },
-                    isError = dateText.isNotBlank() && date == null, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                )
+                com.financio.app.ui.common.DateField("Datum", date, { dateText = it.toString() }, Modifier.padding(top = 8.dp))
                 Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PlannedItem.REPEAT_OPTIONS.forEach { (months, name) ->
                         FilterChip(selected = every == months, onClick = { every = months }, label = { Text(name) })

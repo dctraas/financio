@@ -1,5 +1,6 @@
 package com.financio.app.ui.transactions
 
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
@@ -114,7 +115,15 @@ fun TransactionsScreen(
     var filterSheetOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var bulkCategoryPickerOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
+    var addingTransaction by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (addingTransaction) com.financio.app.ui.common.AddTransactionSheet(onDismiss = { addingTransaction = false })
+
     Scaffold(
+        floatingActionButton = {
+            androidx.compose.material3.FloatingActionButton(onClick = { addingTransaction = true }) {
+                Icon(androidx.compose.material.icons.Icons.Filled.Add, contentDescription = "Transactie toevoegen")
+            }
+        },
         topBar = {
             Column(Modifier.background(MaterialTheme.colorScheme.background)) {
                 TransactionsHeader(sort = state.sort, onSortSelect = viewModel::setSort, onOpenFilters = { filterSheetOpen = true })

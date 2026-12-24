@@ -2,7 +2,8 @@ package com.financio.core.model
 
 import java.time.LocalDate
 
-enum class SourceFormat { CSV, MT940 }
+/** [MANUAL] = typed in by hand (contant betaald, of nog niet in een bankbestand). */
+enum class SourceFormat { CSV, MT940, MANUAL }
 
 /**
  * A transaction as parsed straight out of a bank export, before it has an id, a category,

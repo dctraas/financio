@@ -1,5 +1,8 @@
 package com.financio.app.ui.vandaag
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.foundation.layout.Box
@@ -74,9 +77,11 @@ fun VandaagScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     if (!state.loaded) return
+    var addingTransaction by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (addingTransaction) com.financio.app.ui.common.AddTransactionSheet(onDismiss = { addingTransaction = false })
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        item { Header(state.mostRecentTransactionDate, state.dataIsStale, onImportClick) }
+        item { Header(state.mostRecentTransactionDate, state.dataIsStale, onImportClick, onAddClick = { addingTransaction = true }) }
         item { com.financio.app.ui.common.AccountGroupChips() }
         state.transferSuggestions?.let { suggestions ->
             item {
@@ -134,7 +139,7 @@ fun VandaagScreen(
 }
 
 @Composable
-private fun Header(mostRecentDate: LocalDate?, isStale: Boolean, onImportClick: () -> Unit) {
+private fun Header(mostRecentDate: LocalDate?, isStale: Boolean, onImportClick: () -> Unit, onAddClick: () -> Unit) {
     val today = LocalDate.now()
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 20.dp),
@@ -150,7 +155,25 @@ private fun Header(mostRecentDate: LocalDate?, isStale: Boolean, onImportClick: 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        ImportButton(onClick = onImportClick)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ImportButton(onClick = onImportClick)
+            AddButton(onClick = onAddClick)
+        }
+    }
+}
+
+@Composable
+private fun AddButton(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Add, contentDescription = "Transactie toevoegen", tint = MaterialTheme.colorScheme.onPrimary)
     }
 }
 
