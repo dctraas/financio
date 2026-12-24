@@ -314,6 +314,19 @@ interface TransactionDao {
     )
     fun observeCategorySpent(categoryId: Long, yearMonth: String): Flow<Long>
 
+    /** [observeCategorySpent] limited to some accounts - Inzicht's Privé / Gezamenlijk / Zakelijk filter. */
+    @Query(
+        """
+        SELECT ABS(COALESCE(SUM(amt), 0)) FROM (
+            SELECT amountCents AS amt, date AS d FROM transactions WHERE categoryId = :categoryId AND accountId IN (:accountIds)
+            UNION ALL
+            SELECT s.amountCents AS amt, t.date AS d FROM transaction_splits s
+                JOIN transactions t ON t.id = s.transactionId WHERE s.categoryId = :categoryId AND t.accountId IN (:accountIds)
+        ) WHERE d LIKE :yearMonth || '-%'
+        """
+    )
+    fun observeCategorySpentForAccounts(categoryId: Long, yearMonth: String, accountIds: List<Long>): Flow<Long>
+
     /** Signed net (debits minus credits), unscoped by month — a savings goal's all-time progress, where the sign itself (not just the magnitude) matters. */
     @Query(
         """

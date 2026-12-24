@@ -108,6 +108,7 @@ fun ChartsScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp),
             ) {
+                com.financio.app.ui.common.AccountGroupChips()
                 if (selectedCategoryName == null) {
                     ModeSwitch(mode = state.mode, onModeChange = viewModel::selectMode)
                     PeriodNavigator(

@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.YearMonth
@@ -36,12 +37,28 @@ data class HouseholdUiState(
 @HiltViewModel
 class HouseholdViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
-    accountRepository: AccountRepository,
+    private val accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     private val appPreferences: AppPreferences,
 ) : ViewModel() {
 
     private val month = MutableStateFlow(YearMonth.now())
+
+    init {
+        // "Altijd Dennis voor Albert Heijn": name what arrived since the rule was made, once per visit.
+        viewModelScope.launch {
+            val rules = appPreferences.householdPersonRules.value
+            val members = appPreferences.householdMembers.value.toSet()
+            if (rules.isEmpty()) return@launch
+            val sharedIds = accountRepository.observeAccounts().first().filter { it.group == AccountGroup.GEZAMENLIJK }.map { it.id }.toSet()
+            transactionRepository.observeAllTransactions().first()
+                .filter { it.accountId in sharedIds && !it.isTransfer && it.amount.cents < 0 && (it.person == null || it.person !in members) }
+                .forEach { transaction ->
+                    val person = rules[transaction.counterpartyName.trim().lowercase()]
+                    if (person != null && person in members) transactionRepository.setPerson(transaction.id, person)
+                }
+        }
+    }
 
     val uiState: StateFlow<HouseholdUiState> = combine(
         transactionRepository.observeAllTransactions(),

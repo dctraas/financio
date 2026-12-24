@@ -92,6 +92,9 @@ class RoomTransactionRepository @Inject constructor(
     override fun observeCategorySpent(categoryId: Long, yearMonth: YearMonth): Flow<Money> =
         dao.observeCategorySpent(categoryId, yearMonth.toString()).map { Money(it) }
 
+    override fun observeCategorySpentForAccounts(categoryId: Long, yearMonth: YearMonth, accountIds: Set<Long>): Flow<Money> =
+        dao.observeCategorySpentForAccounts(categoryId, yearMonth.toString(), accountIds.toList()).map { Money(it) }
+
     override fun observeCategoryNetAllTime(categoryId: Long): Flow<Money> =
         dao.observeCategoryNetAllTime(categoryId).map { Money(it) }
 

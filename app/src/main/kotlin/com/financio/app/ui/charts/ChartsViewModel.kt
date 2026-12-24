@@ -166,7 +166,25 @@ class ChartsViewModel @Inject constructor(
     private val budgetRepository: BudgetRepository,
     private val transactionRepository: TransactionRepository,
     private val appPreferences: AppPreferences,
+    accountRepository: com.financio.core.repository.AccountRepository,
 ) : ViewModel() {
+
+    /** The account ids the Privé / Gezamenlijk / Zakelijk chip limits Inzicht to; null = every account. */
+    private val accountScope: Flow<Set<Long>?> = combine(accountRepository.observeAccounts(), appPreferences.accountGroupFilter) { accounts, group ->
+        group?.let { selected -> accounts.filter { it.group == selected }.map { it.id }.toSet() }
+    }
+
+    /** [TransactionRepository.observeCategorySpent], through the account-group chip. */
+    private fun spentFlow(categoryId: Long, month: YearMonth): Flow<Money> = accountScope.flatMapLatest { scope ->
+        if (scope == null) transactionRepository.observeCategorySpent(categoryId, month)
+        else transactionRepository.observeCategorySpentForAccounts(categoryId, month, scope)
+    }
+
+    /** [TransactionRepository.observeSpendingTransactions], through the same chip. */
+    private fun scopedSpendingTransactions(): Flow<List<Transaction>> =
+        combine(transactionRepository.observeSpendingTransactions(), accountScope) { transactions, scope ->
+            if (scope == null) transactions else transactions.filter { it.accountId in scope }
+        }
 
     /** Null = overview (donut + top-4). Deliberately never auto-resolved to "the first category" any more - the overview is a real default view now, not a placeholder before one gets picked. */
     private val selectedCategoryId = MutableStateFlow<Long?>(null)
@@ -271,7 +289,7 @@ class ChartsViewModel @Inject constructor(
                     }
                 }
         }
-        return base.combine(transactionRepository.observeSpendingTransactions()) { state, transactions ->
+        return base.combine(scopedSpendingTransactions()) { state, transactions ->
             state.copy(
                 categoryTransactionCounts = transactions
                     .filter { t -> t.categoryId != null && matchesPeriod(t.date, anchor, m) }
@@ -296,7 +314,7 @@ class ChartsViewModel @Inject constructor(
         val previousMonths = if (year) monthsOfYear(anchor.minusYears(1)) else listOf(anchor.minusMonths(1))
         val expenseCategories = cats.filterNot { it.name.equals("Inkomsten", ignoreCase = true) }
         if (expenseCategories.isEmpty()) return flowOf(Money.ZERO)
-        return combine(expenseCategories.flatMap { cat -> previousMonths.map { month -> transactionRepository.observeCategorySpent(cat.id, month) } }) { amounts ->
+        return combine(expenseCategories.flatMap { cat -> previousMonths.map { month -> spentFlow(cat.id, month) } }) { amounts ->
             Money(amounts.sumOf { it.cents })
         }
     }
@@ -304,7 +322,7 @@ class ChartsViewModel @Inject constructor(
     private fun monthsOfYear(anchor: YearMonth): List<YearMonth> = (1..12).map { YearMonth.of(anchor.year, it) }
 
     private fun sumSpent(categoryId: Long, months: List<YearMonth>): Flow<Money> =
-        combine(months.map { month -> transactionRepository.observeCategorySpent(categoryId, month) }) { amounts -> Money(amounts.sumOf { it.cents }) }
+        combine(months.map { month -> spentFlow(categoryId, month) }) { amounts -> Money(amounts.sumOf { it.cents }) }
 
     /** One category's spend this month plus its own trailing 3-month average, which is all [CategorySpend.isAnomaly] needs. */
     private fun categorySpendFlow(cat: Category, anchor: YearMonth, year: Boolean): Flow<CategorySpend> {
@@ -316,8 +334,8 @@ class ChartsViewModel @Inject constructor(
         }
         val trailingMonths = (1..3).map { anchor.minusMonths(it.toLong()) }
         return combine(
-            transactionRepository.observeCategorySpent(cat.id, anchor),
-            combine(trailingMonths.map { m -> transactionRepository.observeCategorySpent(cat.id, m) }) { it.toList() },
+            spentFlow(cat.id, anchor),
+            combine(trailingMonths.map { m -> spentFlow(cat.id, m) }) { it.toList() },
         ) { current, trailing ->
             val trailingAverage = trailing.takeIf { amounts -> amounts.any { it.cents > 0 } }
                 ?.let { amounts -> Money(amounts.sumOf { it.cents } / amounts.size) }
@@ -330,7 +348,7 @@ class ChartsViewModel @Inject constructor(
 
     private fun savingsTipsFor(anchor: YearMonth, spends: List<CategorySpend>): Flow<List<SavingsTip>> =
         combine(
-            transactionRepository.observeSpendingTransactions(),
+            scopedSpendingTransactions(),
             appPreferences.confirmedSubscriptionNames,
             appPreferences.dismissedSubscriptionNames,
             budgetRepository.observeBudgets(anchor),
@@ -479,11 +497,11 @@ class ChartsViewModel @Inject constructor(
         // observeCategorySpent - the same "spent" number Budget's progress bars use, see that
         // method's doc comment for why a single unified calculation replaced the two this screen
         // and Budget each used to compute separately.
-        return combine(periods.map { period -> transactionRepository.observeCategorySpent(categoryId, period) }) { it.toList() }
+        return combine(periods.map { period -> spentFlow(categoryId, period) }) { it.toList() }
             .flatMapLatest { amounts ->
                 combine(
                     budgetRepository.observeBudgets(anchor),
-                    transactionRepository.observeSpendingTransactions(),
+                    scopedSpendingTransactions(),
                     transactionRepository.observeAllSplits(),
                     appPreferences.confirmedMerchantAliases,
                     appPreferences.dismissedMerchantGroups,

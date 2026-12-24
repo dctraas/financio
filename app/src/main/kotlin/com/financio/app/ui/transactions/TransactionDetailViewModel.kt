@@ -51,6 +51,12 @@ data class TransactionDetailUiState(
     val categorizationConflict: CategorizationConflict? = null,
     /** Non-null right after setCategory() actually persists - the screen turns this into its "ook toepassen op de rest?" follow-up, then clears it via [TransactionDetailViewModel.consumeAppliedCategorization]. */
     val appliedCategorization: AppliedCategorization? = null,
+    /** The people on the shared accounts - empty until the user adds some under Huishouden. */
+    val householdMembers: List<String> = emptyList(),
+    /** True for a debit on a gezamenlijke rekening - the only place "Betaald door" makes sense. */
+    val canAssignPerson: Boolean = false,
+    /** Who is set to always pay for this counterparty ("Altijd Dennis voor Albert Heijn"), if anyone. */
+    val personRule: String? = null,
 )
 
 /**
@@ -63,7 +69,7 @@ class TransactionDetailViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val categoryRepository: CategoryRepository,
     private val budgetThresholdNotifier: BudgetThresholdNotifier,
-    accountRepository: AccountRepository,
+    private val accountRepository: AccountRepository,
     private val appPreferences: com.financio.app.data.local.AppPreferences,
 ) : ViewModel() {
 
@@ -77,11 +83,17 @@ class TransactionDetailViewModel @Inject constructor(
         categoryRepository.observeCategories(),
         categoryRepository.observeRules(),
         accountRepository.observeAccounts(),
-        combine(transactionRepository.observeSplits(transactionId), categorizationConflict, appliedCategorization) { splits, conflict, applied ->
-            Triple(splits, conflict, applied)
+        combine(
+            transactionRepository.observeSplits(transactionId),
+            categorizationConflict,
+            appliedCategorization,
+            appPreferences.householdMembers,
+            appPreferences.householdPersonRules,
+        ) { splits, conflict, applied, members, personRules ->
+            DetailExtras(splits, conflict, applied, members, personRules)
         },
     ) { transactions, categories, rules, accounts, extra ->
-        val (splits, conflict, applied) = extra
+        val (splits, conflict, applied, members, personRules) = extra
         val transaction = transactions.firstOrNull { it.id == transactionId }
         val categoriesById = categories.associateBy { it.id }
         val otherWithSameCounterparty = transaction?.let { t ->
@@ -120,8 +132,47 @@ class TransactionDetailViewModel @Inject constructor(
             matchingRuleTransactionCount = matchingRuleTransactionCount,
             otherTransactionsWithSameCounterparty = otherWithSameCounterparty,
             nextTransactionId = nextTransactionId,
+            householdMembers = members,
+            canAssignPerson = transaction != null && !transaction.isTransfer && transaction.amount.cents < 0 &&
+                accounts.firstOrNull { it.id == transaction.accountId }?.group == com.financio.core.model.AccountGroup.GEZAMENLIJK,
+            personRule = transaction?.let { personRules[it.counterpartyName.trim().lowercase()] },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionDetailUiState())
+
+    private data class DetailExtras(
+        val splits: List<TransactionSplit>,
+        val conflict: CategorizationConflict?,
+        val applied: AppliedCategorization?,
+        val members: List<String>,
+        val personRules: Map<String, String>,
+    )
+
+    /** "Betaald door" on a shared account. */
+    fun setPerson(person: String) {
+        viewModelScope.launch { transactionRepository.setPerson(transactionId, person) }
+    }
+
+    /**
+     * "Altijd [person] voor deze tegenpartij": remembers it for future transactions (applied when Huishouden
+     * opens) and names every other not-yet-assigned debit of this counterparty on the shared accounts now.
+     */
+    fun alwaysPersonForCounterparty(person: String) {
+        val transaction = uiState.value.transaction ?: return
+        viewModelScope.launch {
+            appPreferences.setHouseholdPersonRule(transaction.counterpartyName, person)
+            val sharedIds = accountRepository.observeAccounts().first()
+                .filter { it.group == com.financio.core.model.AccountGroup.GEZAMENLIJK }.map { it.id }.toSet()
+            transactionRepository.observeAllTransactions().first()
+                .filter { it.accountId in sharedIds && !it.isTransfer && it.person == null && it.counterpartyName.trim().equals(transaction.counterpartyName.trim(), ignoreCase = true) }
+                .forEach { transactionRepository.setPerson(it.id, person) }
+            transactionRepository.setPerson(transaction.id, person)
+        }
+    }
+
+    fun clearPersonRule() {
+        val transaction = uiState.value.transaction ?: return
+        appPreferences.setHouseholdPersonRule(transaction.counterpartyName, null)
+    }
 
     /**
      * Same "remember the choice as a rule" behavior as Transacties' own categorize() - this

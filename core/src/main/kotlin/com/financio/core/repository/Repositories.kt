@@ -58,6 +58,9 @@ interface TransactionRepository {
      */
     fun observeCategorySpent(categoryId: Long, yearMonth: YearMonth): Flow<Money>
 
+    /** Same as [observeCategorySpent], counting only transactions on [accountIds]. */
+    fun observeCategorySpentForAccounts(categoryId: Long, yearMonth: YearMonth, accountIds: Set<Long>): Flow<Money>
+
     /** Net amount ever "spent" (debits minus credits) into a category, unscoped by month — a savings goal's progress. */
     fun observeCategoryNetAllTime(categoryId: Long): Flow<Money>
 

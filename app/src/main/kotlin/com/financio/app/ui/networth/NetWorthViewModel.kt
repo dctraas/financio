@@ -33,6 +33,8 @@ data class NetWorthUiState(
     val deltaLabel: String? = null,
     /** Green for a gain, red for a drop - unlike a spend category, "up" is always the good direction for net worth. */
     val deltaIsGood: Boolean = false,
+    /** The manually entered home value, if any - when set, the overwaarde (value minus hypotheek) is part of [current]. */
+    val homeEquity: com.financio.core.usecase.HomeEquity.Result? = null,
 )
 
 /**
@@ -54,17 +56,26 @@ class NetWorthViewModel @Inject constructor(
     accountRepository: AccountRepository,
     transactionRepository: TransactionRepository,
     savingsGoalRepository: SavingsGoalRepository,
+    debtRepository: com.financio.core.repository.DebtRepository,
+    private val appPreferences: com.financio.app.data.local.AppPreferences,
 ) : ViewModel() {
+
+    fun setHomeValue(cents: Long?) = appPreferences.setHomeValueCents(cents)
 
     val uiState: StateFlow<NetWorthUiState> = combine(
         accountRepository.observeAccounts(),
         transactionRepository.observeAllTransactions(),
         savingsGoalRepository.observeGoals(),
-    ) { accounts, transactions, goals -> buildState(accounts, transactions, goals) }
+        combine(debtRepository.observeDebts(), appPreferences.homeValueCents) { debts, homeValue -> debts to homeValue },
+    ) { accounts, transactions, goals, (debts, homeValue) -> buildState(accounts, transactions, goals, debts, homeValue) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NetWorthUiState())
 
-    private fun buildState(accounts: List<Account>, transactions: List<Transaction>, goals: List<SavingsGoal>): NetWorthUiState {
-        if (accounts.isEmpty() && goals.isEmpty()) return NetWorthUiState(loaded = true, hasAnyData = false)
+    private fun buildState(accounts: List<Account>, transactions: List<Transaction>, goals: List<SavingsGoal>, debts: List<com.financio.core.model.Debt>, homeValueCents: Long?): NetWorthUiState {
+        val mortgages = debts.filter { it.isMortgage && !it.archived && it.direction == com.financio.core.model.DebtDirection.I_OWE }.map { it.currentBalance }
+        val homeEquity = homeValueCents?.let { com.financio.core.usecase.HomeEquity.of(Money(it), mortgages) }
+        // The equity is today's: older bars would need the past home value, so it is added flat to every month.
+        val equityCents = homeEquity?.equity?.cents ?: 0L
+        if (accounts.isEmpty() && goals.isEmpty() && homeEquity == null) return NetWorthUiState(loaded = true, hasAnyData = false)
 
         val transactionsByAccount = transactions.groupBy { it.accountId }
         val transactionsByCategory = transactions.groupBy { it.categoryId }
@@ -81,7 +92,7 @@ class NetWorthViewModel @Inject constructor(
             val savingsAsOf = goals.sumOf { goal ->
                 transactionsByCategory[goal.categoryId]?.filter { !it.date.isAfter(cutoff) }?.sumOf { it.amount.cents } ?: 0L
             }
-            NetWorthPoint(labelFor(month), Money(accountsAsOf + savingsAsOf), isCurrent = index == months.lastIndex)
+            NetWorthPoint(labelFor(month), Money(accountsAsOf + savingsAsOf + equityCents), isCurrent = index == months.lastIndex)
         }
 
         val current = points.last().amount
@@ -98,6 +109,7 @@ class NetWorthViewModel @Inject constructor(
             points = points,
             deltaLabel = deltaLabel,
             deltaIsGood = diff.cents >= 0,
+            homeEquity = homeEquity,
         )
     }
 

@@ -4,6 +4,7 @@ import com.financio.app.ui.common.toShortDisplayString
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -100,6 +101,19 @@ fun TransactionDetailScreen(
                                 add { CategoryDetailRow(state.categoryName, state.categories.filter { !it.hidden }, onSelect = viewModel::setCategory) }
                             }
                             add { SplitDetailRow(isSplit, state.splits.size, onClick = { splitting = true }) }
+                            if (state.canAssignPerson && state.householdMembers.isNotEmpty()) {
+                                add {
+                                    PaidByRow(
+                                        members = state.householdMembers,
+                                        selected = transaction.person,
+                                        rule = state.personRule,
+                                        counterpartyName = transaction.counterpartyName,
+                                        onSelect = viewModel::setPerson,
+                                        onAlways = viewModel::alwaysPersonForCounterparty,
+                                        onClearRule = viewModel::clearPersonRule,
+                                    )
+                                }
+                            }
                             add { LabelDetailRow(transaction.note, onClick = { labelEditorOpen = true }) }
                         },
                     )
@@ -403,6 +417,45 @@ private fun SplitDetailRow(isSplit: Boolean, splitCount: Int, onClick: () -> Uni
             fontWeight = FontWeight.SemiBold,
         )
         Chevron()
+    }
+}
+
+/** "Betaald door" for a debit on a gezamenlijke rekening, with the "altijd" shortcut that also names the rest of this counterparty. */
+@Composable
+private fun PaidByRow(
+    members: List<String>,
+    selected: String?,
+    rule: String?,
+    counterpartyName: String,
+    onSelect: (String) -> Unit,
+    onAlways: (String) -> Unit,
+    onClearRule: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)) {
+        Text("Betaald door", style = MaterialTheme.typography.bodyLarge)
+        Row(
+            Modifier.padding(top = 8.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            members.forEach { name ->
+                androidx.compose.material3.FilterChip(selected = selected == name, onClick = { onSelect(name) }, label = { Text(name) })
+            }
+        }
+        if (rule != null) {
+            Text(
+                "Altijd $rule voor '$counterpartyName' · wissen",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable(onClick = onClearRule).padding(top = 8.dp),
+            )
+        } else if (selected != null) {
+            Text(
+                "Altijd $selected voor '$counterpartyName'",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clickable { onAlways(selected) }.padding(top = 8.dp),
+            )
+        }
     }
 }
 

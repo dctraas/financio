@@ -5,6 +5,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,7 +81,8 @@ fun NetWorthScreen(onBackClick: () -> Unit, viewModel: NetWorthViewModel = hiltV
             return@Scaffold
         }
 
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp, vertical = 16.dp)) {
+        var homeDialog by remember { mutableStateOf(false) }
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -121,6 +132,44 @@ fun NetWorthScreen(onBackClick: () -> Unit, viewModel: NetWorthViewModel = hiltV
             ) {
                 BreakdownStat("Rekeningen", state.accountsTotal)
                 BreakdownStat("Spaardoelen", state.savingsTotal)
+            }
+
+            val home = state.homeEquity
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 24.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+                    .clickable { homeDialog = true }
+                    .padding(18.dp),
+            ) {
+                Text("Woning", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                if (home == null) {
+                    Text(
+                        "Vul de waarde van je huis in, dan telt de overwaarde (waarde min hypotheek) mee in je vermogen.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        BreakdownStat("Waarde", home.homeValue)
+                        BreakdownStat("Hypotheek", home.mortgageBalance)
+                        BreakdownStat("Overwaarde", home.equity)
+                    }
+                    home.loanToValuePercent?.let { ltv ->
+                        Text("Hypotheek is $ltv% van de woningwaarde · tik om de waarde aan te passen", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 10.dp))
+                    }
+                }
+            }
+            if (homeDialog) {
+                HomeValueDialog(
+                    initialCents = state.homeEquity?.homeValue?.cents,
+                    onDismiss = { homeDialog = false },
+                    onSave = { viewModel.setHomeValue(it); homeDialog = false },
+                )
             }
         }
     }
@@ -189,4 +238,27 @@ private fun NetWorthBarChart(points: List<NetWorthPoint>, modifier: Modifier = M
             )
         }
     }
+}
+
+@Composable
+private fun HomeValueDialog(initialCents: Long?, onDismiss: () -> Unit, onSave: (Long?) -> Unit) {
+    var text by remember { mutableStateOf(initialCents?.let { (it / 100).toString() } ?: "") }
+    val cents = com.financio.app.ui.common.parseEuroToCents(text)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Woningwaarde") },
+        text = {
+            OutlinedTextField(
+                value = text, onValueChange = { text = it }, singleLine = true, prefix = { Text("€ ") },
+                label = { Text("Geschatte waarde") }, isError = text.isNotBlank() && (cents == null || cents <= 0),
+            )
+        },
+        confirmButton = { TextButton(enabled = cents != null && cents > 0, onClick = { onSave(cents) }) { Text("Opslaan") } },
+        dismissButton = {
+            Row {
+                if (initialCents != null) TextButton(onClick = { onSave(null) }) { Text("Verwijderen") }
+                TextButton(onClick = onDismiss) { Text("Annuleren") }
+            }
+        },
+    )
 }
