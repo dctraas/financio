@@ -46,6 +46,8 @@ data class YearReviewUiState(
     val previousYearComparisonLabel: String? = null,
     /** Spending less than the year before is the good direction, same convention as Inzicht's delta coloring. */
     val previousYearComparisonIsGood: Boolean = false,
+    /** Spending per category per month, for the table and the CSV export. */
+    val table: com.financio.core.usecase.YearTable.Result? = null,
 )
 
 /**
@@ -134,6 +136,7 @@ class YearReviewViewModel @Inject constructor(
             busiestMonth = busiestMonth,
             previousYearComparisonLabel = comparison?.first,
             previousYearComparisonIsGood = comparison?.second ?: false,
+            table = com.financio.core.usecase.YearTable.build(y, transactions, splitsByTransaction, categories),
         )
     }
 

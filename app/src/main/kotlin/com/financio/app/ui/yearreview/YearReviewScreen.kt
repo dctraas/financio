@@ -18,6 +18,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.financio.core.model.Money
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -35,6 +42,16 @@ import com.financio.app.ui.theme.LocalBudgetStatusColors
 @Composable
 fun YearReviewScreen(onBackClick: () -> Unit, viewModel: YearReviewViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var pendingCsv by remember { mutableStateOf("") }
+    val csvLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv")) { uri: android.net.Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        context.contentResolver.openOutputStream(uri)?.use { it.write(pendingCsv.toByteArray()) }
+    }
+    fun exportCsv(content: String, name: String) {
+        pendingCsv = content
+        csvLauncher.launch(name)
+    }
 
     Scaffold(
         topBar = {
@@ -49,7 +66,7 @@ fun YearReviewScreen(onBackClick: () -> Unit, viewModel: YearReviewViewModel = h
     ) { padding ->
         if (!state.loaded) return@Scaffold
 
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp, vertical = 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {
             YearNavigator(
                 year = state.year,
                 canGoToNextYear = state.canGoToNextYear,
@@ -123,6 +140,24 @@ fun YearReviewScreen(onBackClick: () -> Unit, viewModel: YearReviewViewModel = h
                 }
                 state.busiestMonth?.let { stat ->
                     StatCard("Duurste maand", stat.label, stat.amount.toDisplayString())
+                }
+            }
+
+            state.table?.takeIf { it.rows.isNotEmpty() }?.let { table ->
+                Text("Per categorie", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+                table.rows.forEach { row ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(row.name, fontWeight = FontWeight.SemiBold)
+                            if (row.previousTotal > 0) {
+                                Text("vorig jaar ${Money(row.previousTotal).toDisplayString()}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Text(Money(row.total).toDisplayString(), fontWeight = FontWeight.Bold)
+                    }
+                }
+                TextButton(onClick = { exportCsv(com.financio.core.usecase.YearTable.toCsv(table), "financio-jaaroverzicht-${state.year}.csv") }) {
+                    Text("Exporteren als CSV (per maand)")
                 }
             }
         }
