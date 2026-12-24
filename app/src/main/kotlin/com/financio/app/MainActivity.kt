@@ -61,6 +61,15 @@ class MainActivity : FragmentActivity() {
             val settingsViewModel: SettingsViewModel = hiltViewModel()
             val settingsState by settingsViewModel.uiState.collectAsState()
 
+            // With the lock on, no screenshots and a blank thumbnail in Recente apps.
+            androidx.compose.runtime.LaunchedEffect(settingsState.biometricLockEnabled) {
+                if (settingsState.biometricLockEnabled) {
+                    window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+
             FinancioTheme(themeMode = settingsState.themeMode, textSize = settingsState.textSize) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     AppLockGate(
@@ -80,12 +89,22 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun requestBiometricAuth(onSuccess: () -> Unit, onError: (String) -> Unit) {
-        // Biometric + screen lock together is only supported from Android 11; before that, biometrics alone.
-        val allowedAuthenticators = if (android.os.Build.VERSION.SDK_INT >= 30) BIOMETRIC_WEAK or DEVICE_CREDENTIAL else BIOMETRIC_WEAK
-        val canAuthenticate = BiometricManager.from(this).canAuthenticate(allowedAuthenticators)
-        if (canAuthenticate != BiometricManager.BIOMETRIC_SUCCESS) {
-            // No biometrics and no PIN/pattern enrolled — don't lock the user out of their own
-            // app over a device configuration Financio can't fix from here.
+        val manager = BiometricManager.from(this)
+        val builder = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.app_name))
+            .setSubtitle("Ontgrendel om je transacties te bekijken")
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val allowed = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+            // Nothing enrolled and no screen lock: the phone itself is open, so there is nothing to ask. Settings warns about this.
+            if (manager.canAuthenticate(allowed) != BiometricManager.BIOMETRIC_SUCCESS) { onSuccess(); return }
+            builder.setAllowedAuthenticators(allowed)
+        } else if (manager.canAuthenticate(BIOMETRIC_WEAK) == BiometricManager.BIOMETRIC_SUCCESS) {
+            builder.setAllowedAuthenticators(BIOMETRIC_WEAK).setNegativeButtonText("Annuleren")
+        } else if (getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure == true) {
+            // Android 8-10 cannot combine biometrics and the screen lock: a PIN-only phone used to get no lock at all.
+            @Suppress("DEPRECATION")
+            builder.setDeviceCredentialAllowed(true)
+        } else {
             onSuccess()
             return
         }
@@ -96,13 +115,7 @@ class MainActivity : FragmentActivity() {
                 onError(errString.toString())
             }
         }
-        val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(getString(R.string.app_name))
-            .setSubtitle("Ontgrendel om je transacties te bekijken")
-            .setAllowedAuthenticators(allowedAuthenticators)
-            .build()
-
-        BiometricPrompt(this, ContextCompat.getMainExecutor(this), callback).authenticate(promptInfo)
+        BiometricPrompt(this, ContextCompat.getMainExecutor(this), callback).authenticate(builder.build())
     }
 
     private companion object {

@@ -10,6 +10,18 @@ import java.time.LocalDate
 
 class TransactionCsvExporterTest {
 
+    @Test
+    fun `text starting like a spreadsheet formula gets an apostrophe, the amount stays numeric`() {
+        val csv = TransactionCsvExporter.export(
+            listOf(transaction(counterpartyName = "=HYPERLINK(\"http://x\")", description = "+31 bel mij", amount = Money(-500))),
+            emptyMap(),
+        )
+        val row = csv.lines()[1]
+        assert(row.contains("'=HYPERLINK")) { row }
+        assert(row.contains("'+31 bel mij")) { row }
+        assert(row.contains("-5,00")) { row }
+    }
+
     private fun transaction(
         id: Long = 1,
         date: LocalDate = LocalDate.of(2026, 9, 4),

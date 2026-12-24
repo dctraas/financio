@@ -48,12 +48,20 @@ data class SettingsUiState(
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
+    private val dataWiper: com.financio.app.data.local.DataWiper,
     private val appPreferences: AppPreferences,
     private val categoryRepository: CategoryRepository,
     private val budgetRepository: BudgetRepository,
 ) : ViewModel() {
 
     private val currentMonth = YearMonth.now()
+
+    fun wipeAllData() {
+        viewModelScope.launch { dataWiper.wipeAndExit() }
+    }
+
+    val notificationDetailsOnLockScreen = appPreferences.notificationDetailsOnLockScreen
+    fun setNotificationDetailsOnLockScreen(show: Boolean) = appPreferences.setNotificationDetailsOnLockScreen(show)
 
     private val coreState: Flow<SettingsUiState> = combine(
         appPreferences.biometricLockEnabled,

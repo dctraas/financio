@@ -1,5 +1,8 @@
 package com.financio.app.ui.settings
 
+import kotlinx.coroutines.launch
+import com.financio.app.ui.common.readTextLimited
+import com.financio.core.backup.BackupEncryption
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import android.net.Uri
@@ -47,6 +50,10 @@ import java.io.InputStreamReader
 fun BackupExportScreen(onBackClick: () -> Unit, viewModel: BackupExportViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
     val importResult by viewModel.importResult.collectAsState()
+    val passwordNeeded by viewModel.passwordNeeded.collectAsState()
+    val passwordError by viewModel.passwordError.collectAsState()
+    var showExportPassword by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val context = LocalContext.current
 
     // Set right before launching an export picker, read back in its callback once the user picks
@@ -71,10 +78,8 @@ fun BackupExportScreen(onBackClick: () -> Unit, viewModel: BackupExportViewModel
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val content = context.contentResolver.openInputStream(uri)?.use { stream ->
-            BufferedReader(InputStreamReader(stream)).readText()
-        }
-        if (content != null) viewModel.importBackup(content)
+        val content = context.contentResolver.openInputStream(uri)?.use { it.readTextLimited() }
+        if (content != null) viewModel.importBackup(content) else viewModel.importTooLarge()
     }
 
     Scaffold(
@@ -123,6 +128,7 @@ fun BackupExportScreen(onBackClick: () -> Unit, viewModel: BackupExportViewModel
                     "financio-backup.json",
                 )
             }
+            ExportLink("Volledige back-up met wachtwoord exporteren") { showExportPassword = true }
             ExportLink("Alleen categorieën exporteren") {
                 exportJson(BackupSerializer.exportCategories(state.categories), "financio-categorieen.json")
             }
@@ -138,6 +144,45 @@ fun BackupExportScreen(onBackClick: () -> Unit, viewModel: BackupExportViewModel
         }
     }
 
+    if (showExportPassword) {
+        PasswordDialog(
+            title = "Back-up met wachtwoord",
+            message = "Kies een wachtwoord van minstens 8 tekens. Zonder dit wachtwoord is de back-up niet meer te openen - Financio kan het niet herstellen.",
+            confirmWithRepeat = true,
+            error = null,
+            onConfirm = { password ->
+                showExportPassword = false
+                scope.launch {
+                    val encrypted = viewModel.encryptBackup(
+                        BackupSerializer.exportAll(
+                            accounts = state.accounts,
+                            categories = state.categories,
+                            rules = state.rules,
+                            transactions = state.transactions,
+                            splitsByTransactionId = state.splitsByTransactionId,
+                            budgets = state.budgets,
+                            savingsGoals = state.savingsGoals,
+                            debts = state.debts,
+                            settings = viewModel.settingsExport(),
+                        ),
+                        password,
+                    )
+                    exportJson(encrypted, "financio-backup-versleuteld.json")
+                }
+            },
+            onDismiss = { showExportPassword = false },
+        )
+    }
+    if (passwordNeeded) {
+        PasswordDialog(
+            title = "Wachtwoord nodig",
+            message = "Dit back-upbestand is versleuteld. Vul het wachtwoord in dat je bij het exporteren koos.",
+            confirmWithRepeat = false,
+            error = passwordError,
+            onConfirm = viewModel::submitPassword,
+            onDismiss = viewModel::cancelPassword,
+        )
+    }
     importResult?.let { result ->
         ImportResultDialog(result = result, onDismiss = viewModel::clearImportResult)
     }
@@ -175,5 +220,61 @@ private fun ImportResultDialog(result: ImportResult, onDismiss: () -> Unit) {
             )
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+    )
+}
+
+@Composable
+private fun PasswordDialog(
+    title: String,
+    message: String,
+    confirmWithRepeat: Boolean,
+    error: String?,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var password by remember { mutableStateOf("") }
+    var repeat by remember { mutableStateOf("") }
+    val tooShort = confirmWithRepeat && password.isNotEmpty() && !BackupEncryption.isPasswordAcceptable(password)
+    val mismatch = confirmWithRepeat && repeat.isNotEmpty() && repeat != password
+    val valid = if (confirmWithRepeat) BackupEncryption.isPasswordAcceptable(password) && password == repeat else password.isNotEmpty()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                Text(message, style = MaterialTheme.typography.bodyMedium)
+                androidx.compose.material3.OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Wachtwoord") },
+                    singleLine = true,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
+                    isError = tooShort || error != null,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                )
+                if (confirmWithRepeat) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = repeat,
+                        onValueChange = { repeat = it },
+                        label = { Text("Herhaal wachtwoord") },
+                        singleLine = true,
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
+                        isError = mismatch,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
+                }
+                val hint = when {
+                    error != null -> error
+                    tooShort -> "Minstens 8 tekens."
+                    mismatch -> "De wachtwoorden komen niet overeen."
+                    else -> null
+                }
+                if (hint != null) Text(hint, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(password) }, enabled = valid) { Text("OK") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuleren") } },
     )
 }

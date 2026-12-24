@@ -1,5 +1,6 @@
 package com.financio.app.ui.importing
 
+import com.financio.app.ui.common.readTextLimited
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -92,10 +93,9 @@ fun ImportScreen(
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val content = context.contentResolver.openInputStream(uri)?.use { stream ->
-            BufferedReader(InputStreamReader(stream)).readText()
-        }
+        val content = context.contentResolver.openInputStream(uri)?.use { it.readTextLimited() }
         if (content != null) viewModel.onFilePicked(content)
+        else android.widget.Toast.makeText(context, "Dit bestand is te groot om te importeren (max. 25 MB).", android.widget.Toast.LENGTH_LONG).show()
     }
 
     LaunchedEffect(state) {

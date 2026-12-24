@@ -27,13 +27,10 @@ class FinancioApplication : Application() {
         // first frame, only before the first import — which needs at least a file pick first.
         // Caught rather than left to crash the process: worst case of a failed seed is an empty
         // category list (today's behavior), which is recoverable, not a reason to crash on launch.
-        // The auto-backup restore runs right after, same reasoning, and deliberately after the
-        // seeder - see AutoBackupManager.restoreIfEmpty for why running it twice is still safe.
+        // A snapshot found on disk is no longer restored silently: the first-run card offers it.
         CoroutineScope(Dispatchers.IO).launch {
             runCatching { databaseSeeder.seedIfEmpty() }
                 .onFailure { Log.e("FinancioApplication", "Kon standaardcategorieën niet aanmaken", it) }
-            runCatching { autoBackupManager.restoreIfEmpty() }
-                .onFailure { Log.e("FinancioApplication", "Kon automatische back-up niet terugzetten", it) }
         }
 
         // Both no-ops with no visible effect until the user turns notifications on in

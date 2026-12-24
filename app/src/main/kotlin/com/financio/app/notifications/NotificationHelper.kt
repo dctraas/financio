@@ -125,7 +125,17 @@ object NotificationHelper {
                 PackageManager.PERMISSION_GRANTED
             if (!granted) return
         }
+        val showDetails = com.financio.app.data.local.AppPreferences.readNotificationDetailsOnLockScreen(context)
+        // On a locked screen only this neutral version shows, unless the user opted in to details:
+        // merchant names and amounts should not be readable without unlocking the phone.
+        val publicVersion = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher)
+            .setContentTitle("Financio")
+            .setContentText("Nieuwe melding - ontgrendel om te lezen")
+            .build()
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setVisibility(if (showDetails) NotificationCompat.VISIBILITY_PUBLIC else NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
             .setSmallIcon(R.drawable.ic_launcher)
             .setContentTitle(title)
             .setContentText(text)

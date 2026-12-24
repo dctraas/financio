@@ -51,17 +51,31 @@ class DatabasePassphraseProvider(context: Context) {
 
     private fun getOrCreateKeystoreKey() =
         (keyStore.getEntry(KEYSTORE_ALIAS, null) as? KeyStore.SecretKeyEntry)?.secretKey ?: run {
-            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-            generator.init(
-                KeyGenParameterSpec.Builder(KEYSTORE_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    // No setUserAuthenticationRequired(true): the biometric prompt gates the app's
-                    // UI, not this key, so an interrupted import job can still finish in the background.
-                    .build()
-            )
-            generator.generateKey()
+            // Dedicated security chip (StrongBox) where the phone has one, ordinary Keystore otherwise.
+            // Only applies to a key created now; an existing key stays as it is.
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                try {
+                    return@run generateKey(strongBox = true)
+                } catch (e: android.security.keystore.StrongBoxUnavailableException) {
+                    // fall through to the normal key
+                } catch (e: java.security.ProviderException) {
+                    // some devices report StrongBox problems this way
+                }
+            }
+            generateKey(strongBox = false)
         }
+
+    private fun generateKey(strongBox: Boolean): javax.crypto.SecretKey {
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        val builder = KeyGenParameterSpec.Builder(KEYSTORE_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+        // No setUserAuthenticationRequired(true) or setUnlockedDeviceRequired(true): the biometric
+        // prompt gates the app's UI, not this key, so imports and workers can finish in the background.
+        if (strongBox && android.os.Build.VERSION.SDK_INT >= 28) builder.setIsStrongBoxBacked(true)
+        generator.init(builder.build())
+        return generator.generateKey()
+    }
 
     companion object {
         private const val PREFS_NAME = "financio_db_key"

@@ -81,6 +81,33 @@ fun VandaagScreen(
     if (!state.loaded) return
     var addingTransaction by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var attentionExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val restoreOffer by viewModel.restoreOffer.collectAsState()
+    val restoreResult by viewModel.restoreResult.collectAsState()
+    var confirmRestore by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (confirmRestore) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmRestore = false },
+            title = { Text("Back-up terugzetten?") },
+            text = { Text("De gegevens uit de back-up van ${restoreOffer ?: ""} worden toegevoegd aan deze lege installatie.") },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmRestore = false; viewModel.restoreSnapshot() }) { Text("Terugzetten") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmRestore = false }) { Text("Annuleren") } },
+        )
+    }
+    restoreResult?.let { result ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = viewModel::dismissRestoreResult,
+            title = { Text(if (result is com.financio.app.backup.ImportResult.Failed) "Terugzetten mislukt" else "Back-up teruggezet") },
+            text = {
+                Text(
+                    when (result) {
+                        is com.financio.app.backup.ImportResult.Failed -> result.message
+                        is com.financio.app.backup.ImportResult.Success -> "${result.transactionsAdded} transacties en ${result.accountsAdded} rekeningen teruggezet."
+                    },
+                )
+            },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = viewModel::dismissRestoreResult) { Text("OK") } },
+        )
+    }
     if (addingTransaction) com.financio.app.ui.common.AddTransactionSheet(onDismiss = { addingTransaction = false })
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
@@ -88,7 +115,7 @@ fun VandaagScreen(
         item { com.financio.app.ui.common.AccountGroupChips() }
         item {
             if (state.mostRecentTransactionDate == null) {
-                FirstRunCard(onImportClick = onImportClick, onAddClick = { addingTransaction = true })
+                FirstRunCard(onImportClick = onImportClick, onAddClick = { addingTransaction = true }, restoreDate = restoreOffer, onRestoreClick = { confirmRestore = true })
             } else if (state.safeToSpend != null) {
                 SafeToSpendHero(state.safeToSpend!!, showCentsEnabled = state.showCentsEnabled, balance = state.balance, commitments = state.subscriptionMonthlyTotal, forecast = state.forecast)
             } else {
@@ -914,7 +941,7 @@ private fun ChargeAlertCard(item: ChargeAlertItem, showCents: Boolean, onOpen: (
 
 /** First run: no transactions yet, so the one thing to do is the first import. */
 @Composable
-private fun FirstRunCard(onImportClick: () -> Unit, onAddClick: () -> Unit) {
+private fun FirstRunCard(onImportClick: () -> Unit, onAddClick: () -> Unit, restoreDate: java.time.LocalDate?, onRestoreClick: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -933,5 +960,8 @@ private fun FirstRunCard(onImportClick: () -> Unit, onAddClick: () -> Unit) {
         ).forEach { step -> Text(step, modifier = Modifier.padding(top = 10.dp)) }
         androidx.compose.material3.Button(onClick = onImportClick, modifier = Modifier.fillMaxWidth().padding(top = 18.dp)) { Text("Importeer je eerste bestand") }
         com.financio.app.ui.common.ActionText("Of voeg zelf een transactie toe", onAddClick, MaterialTheme.colorScheme.primary)
+        if (restoreDate != null) {
+            com.financio.app.ui.common.ActionText("Back-up van $restoreDate terugzetten", onRestoreClick, MaterialTheme.colorScheme.primary)
+        }
     }
 }

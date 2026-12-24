@@ -65,6 +65,29 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    var confirmWipe by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (confirmWipe) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmWipe = false },
+            title = { Text("Alle gegevens wissen?") },
+            text = {
+                Text(
+                    "Alle rekeningen, transacties, budgetten, doelen, regels en instellingen op dit toestel worden " +
+                        "definitief verwijderd, ook de automatische back-up. Zelf geëxporteerde bestanden blijven staan. " +
+                        "Dit kan niet ongedaan worden gemaakt; de app sluit daarna af.",
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmWipe = false; viewModel.wipeAllData() }) {
+                    Text("Alles wissen", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmWipe = false }) { Text("Annuleren") } },
+        )
+    }
+    val notificationDetails by viewModel.notificationDetailsOnLockScreen.collectAsState()
+    val lockContext = androidx.compose.ui.platform.LocalContext.current
+    val deviceIsSecure = remember { lockContext.getSystemService(android.app.KeyguardManager::class.java)?.isDeviceSecure == true }
 
     // Both notification kinds need the same Android 13+ runtime permission before they can ever
     // actually show anything - see the doc comment on SettingsViewModel.setBudgetThresholdNotificationsEnabled.
@@ -264,12 +287,13 @@ fun SettingsScreen(
                         {
                             ToggleRow(
                                 title = "Vergrendelen met vingerafdruk",
-                                subtitle = "bij openen",
+                                subtitle = if (deviceIsSecure) "bij openen, blokkeert ook schermafbeeldingen" else "werkt pas na het instellen van een schermvergrendeling",
                                 checked = state.biometricLockEnabled,
                                 onCheckedChange = viewModel::setBiometricLockEnabled,
                             )
                         },
                         { ChevronRow(title = "Back-up & export", trailing = null, onClick = onBackupExportClick) },
+                        { ChevronRow(title = "Alle gegevens wissen", trailing = null, onClick = { confirmWipe = true }) },
                     ),
                 )
             }
@@ -319,6 +343,14 @@ fun SettingsScreen(
                         },
                         {
                             ToggleRow(
+                                title = "Details op vergrendelscherm",
+                                subtitle = "namen en bedragen tonen zonder te ontgrendelen",
+                                checked = notificationDetails,
+                                onCheckedChange = viewModel::setNotificationDetailsOnLockScreen,
+                            )
+                        },
+                        {
+                            ToggleRow(
                                 title = "Ongewone transactie",
                                 subtitle = "veel meer dan gebruikelijk bij een tegenpartij",
                                 checked = state.unusualTransactionNotificationsEnabled,
@@ -331,8 +363,9 @@ fun SettingsScreen(
 
             item {
                 Text(
-                    "Al je gegevens staan versleuteld op dit toestel. Financio heeft geen server, geen " +
-                        "account en geen internettoegang.",
+                    "De database staat versleuteld op dit toestel. Let op: de automatische back-up is een " +
+                        "leesbare kopie die Android meekopieert. Financio heeft geen server, geen account " +
+                        "en geen internettoegang.",
                     fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
@@ -347,7 +380,7 @@ private fun startTabLabel(tab: StartTab): String = when (tab) {
     StartTab.TRANSACTIES -> "Transacties"
     StartTab.INZICHT -> "Inzicht"
     StartTab.DOELEN -> "Doelen"
-    StartTab.MEER -> "Beheer"
+    StartTab.MEER -> "Meer"
 }
 
 @Composable

@@ -18,12 +18,12 @@ object TransactionCsvExporter {
         val rows = transactions.sortedByDescending { it.date }.map { transaction ->
             listOf(
                 transaction.date.toString(),
-                transaction.counterpartyName,
-                transaction.counterpartyIban ?: "",
-                transaction.description,
+                CsvSafety.neutralize(transaction.counterpartyName),
+                CsvSafety.neutralize(transaction.counterpartyIban ?: ""),
+                CsvSafety.neutralize(transaction.description),
                 transaction.amount.toRawDecimalString(),
-                categoriesById[transaction.categoryId]?.name ?: "",
-                transaction.tag ?: "",
+                CsvSafety.neutralize(categoriesById[transaction.categoryId]?.name ?: ""),
+                CsvSafety.neutralize(transaction.tag ?: ""),
             ).joinToString(DELIMITER) { escapeCsvField(it) }
         }
         return (listOf(HEADER.joinToString(DELIMITER)) + rows).joinToString("\n")

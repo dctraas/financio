@@ -30,7 +30,7 @@ import javax.inject.Inject
  * the raw database file without it would just leave an undecryptable file. So instead, this
  * writes the exact same portable JSON [BackupSerializer.exportAll] already produces for the
  * manual "Volledige back-up exporteren" button to its own whitelisted file, and
- * [restoreIfEmpty] - run once at every app startup - loads that snapshot back in through the same
+ * [restoreSnapshot] - offered on the first-run card, never silent - loads that snapshot back in through the same
  * additive-only [BackupRestoreUseCase] the manual "Bestand importeren" flow uses, the first time
  * this install has no real data of its own yet.
  */
@@ -65,20 +65,31 @@ class AutoBackupManager @Inject constructor(
         BackupManager(context).dataChanged()
     }
 
-    /**
-     * Only ever restores into a genuinely empty install - accounts and transactions are the two
-     * things every real usage of this app has, so both being empty is "nothing to lose" even in
-     * the unlikely case this runs more than once. Never touches an install that already has its
-     * own data, even if Android also restored an older snapshot alongside it.
-     */
-    suspend fun restoreIfEmpty() {
-        if (!snapshotFile.exists()) return
-        val hasOwnData = accountRepository.observeAccounts().first().isNotEmpty() || transactionRepository.observeAllTransactions().first().isNotEmpty()
-        if (hasOwnData) return
-        backupRestoreUseCase.restore(snapshotFile.readText())
+    /** Date of the snapshot on disk (maybe put there by Android's own restore), or null when there is none. Never restored silently: the user chooses. */
+    fun snapshotDate(): java.time.LocalDate? {
+        val file = snapshotFile
+        if (!file.exists() || file.length() == 0L) return null
+        return java.time.Instant.ofEpochMilli(file.lastModified()).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+    }
+
+    /** True only on an install without data of its own: the only moment a restore offer makes sense. */
+    suspend fun hasOwnData(): Boolean =
+        accountRepository.observeAccounts().first().isNotEmpty() || transactionRepository.observeAllTransactions().first().isNotEmpty()
+
+    /** Explicit, user-confirmed restore of the snapshot (same additive logic as a manual import). */
+    suspend fun restoreSnapshot(): ImportResult {
+        val file = snapshotFile
+        if (!file.exists()) return ImportResult.Failed("Geen back-up gevonden.")
+        if (file.length() > MAX_SNAPSHOT_BYTES) return ImportResult.Failed("De back-up is te groot.")
+        return backupRestoreUseCase.restore(file.readText())
+    }
+
+    fun deleteSnapshot() {
+        snapshotFile.delete()
     }
 
     companion object {
+        private const val MAX_SNAPSHOT_BYTES = 50L * 1024 * 1024
         private const val AUTO_BACKUP_DIR = "auto_backup"
         private const val SNAPSHOT_FILE_NAME = "financio-backup.json"
     }

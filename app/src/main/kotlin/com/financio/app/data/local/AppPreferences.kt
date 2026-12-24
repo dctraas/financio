@@ -37,10 +37,42 @@ class AppPreferences(context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /** Sets of financial values are stored entry by entry encrypted ([PrefsCipher]); legacy plaintext entries are read as is and upgraded on the first write. */
+    private fun readSecretSet(key: String): Set<String> {
+        val stored = prefs.getStringSet(key, emptySet()).orEmpty()
+        val plain = stored.mapNotNull(PrefsCipher::decryptOrLegacy).toSet()
+        if (stored.any { !PrefsCipher.isEncrypted(it) }) writeSecretSet(key, plain)
+        return plain
+    }
+
+    private fun writeSecretSet(key: String, values: Set<String>) {
+        prefs.edit().putStringSet(key, values.map(PrefsCipher::encryptOrPlain).toSet()).apply()
+    }
+
+    private fun readHomeValue(): Long? {
+        prefs.getString(KEY_HOME_VALUE_ENC, null)?.let { stored ->
+            return PrefsCipher.decryptOrLegacy(stored)?.toLongOrNull()?.takeIf { it >= 0 }
+        }
+        val legacy = prefs.getLong(KEY_HOME_VALUE, -1L)
+        if (legacy >= 0) {
+            prefs.edit().remove(KEY_HOME_VALUE).putString(KEY_HOME_VALUE_ENC, PrefsCipher.encryptOrPlain(legacy.toString())).apply()
+        }
+        return legacy.takeIf { it >= 0 }
+    }
+
     /** Set once the categories added after the first release (Kind, Hond, Supplementen, ...) have been offered to this install - so one the user deletes later doesn't come back. */
     var addedDefaultCategoriesSeeded: Boolean
         get() = prefs.getBoolean(KEY_ADDED_DEFAULT_CATEGORIES, false)
         set(value) { prefs.edit().putBoolean(KEY_ADDED_DEFAULT_CATEGORIES, value).apply() }
+
+    /** Whether notifications show merchant names and amounts on the lock screen. Off by default: a locked phone shows a neutral text instead. */
+    private val _notificationDetailsOnLockScreen = MutableStateFlow(prefs.getBoolean(KEY_NOTIFICATION_DETAILS, false))
+    val notificationDetailsOnLockScreen: StateFlow<Boolean> = _notificationDetailsOnLockScreen.asStateFlow()
+
+    fun setNotificationDetailsOnLockScreen(show: Boolean) {
+        prefs.edit().putBoolean(KEY_NOTIFICATION_DETAILS, show).apply()
+        _notificationDetailsOnLockScreen.value = show
+    }
 
     private val _biometricLockEnabled = MutableStateFlow(prefs.getBoolean(KEY_BIOMETRIC_LOCK, DEFAULT_BIOMETRIC_LOCK))
     val biometricLockEnabled: StateFlow<Boolean> = _biometricLockEnabled.asStateFlow()
@@ -163,7 +195,7 @@ class AppPreferences(context: Context) {
 
     /** Planned items (energy settlement, waterschap, a bonus...) - see [com.financio.core.usecase.PlannedItem]. */
     private val _plannedItems = MutableStateFlow(
-        com.financio.core.usecase.PlannedItem.decodeAll(prefs.getStringSet(KEY_PLANNED_ITEMS, emptySet()).orEmpty()),
+        com.financio.core.usecase.PlannedItem.decodeAll(readSecretSet(KEY_PLANNED_ITEMS)),
     )
     val plannedItems: StateFlow<List<com.financio.core.usecase.PlannedItem>> = _plannedItems.asStateFlow()
 
@@ -173,7 +205,7 @@ class AppPreferences(context: Context) {
 
     private fun savePlannedItems(items: List<com.financio.core.usecase.PlannedItem>) {
         val sorted = items.sortedBy { it.firstDate }
-        prefs.edit().putStringSet(KEY_PLANNED_ITEMS, sorted.map { com.financio.core.usecase.PlannedItem.encode(it) }.toSet()).apply()
+        writeSecretSet(KEY_PLANNED_ITEMS, sorted.map { com.financio.core.usecase.PlannedItem.encode(it) }.toSet())
         _plannedItems.value = sorted
     }
 
@@ -188,7 +220,7 @@ class AppPreferences(context: Context) {
 
     /** "Altijd Dennis voor Albert Heijn": lower-case counterparty name -> household member, applied on shared accounts. */
     private val _householdPersonRules = MutableStateFlow(
-        prefs.getStringSet(KEY_HOUSEHOLD_RULES, emptySet()).orEmpty().mapNotNull { entry ->
+        readSecretSet(KEY_HOUSEHOLD_RULES).mapNotNull { entry ->
             val split = entry.indexOf(MEMBER_SEPARATOR)
             if (split <= 0) null else entry.substring(0, split) to entry.substring(split + 1)
         }.toMap(),
@@ -200,7 +232,7 @@ class AppPreferences(context: Context) {
         val key = counterpartyName.trim().lowercase()
         if (key.isEmpty()) return
         val updated = if (person == null) _householdPersonRules.value - key else _householdPersonRules.value + (key to person)
-        prefs.edit().putStringSet(KEY_HOUSEHOLD_RULES, updated.map { (name, who) -> "$name$MEMBER_SEPARATOR$who" }.toSet()).apply()
+        writeSecretSet(KEY_HOUSEHOLD_RULES, updated.map { (name, who) -> "$name$MEMBER_SEPARATOR$who" }.toSet())
         _householdPersonRules.value = updated
     }
 
@@ -232,11 +264,11 @@ class AppPreferences(context: Context) {
     }
 
     /** What the house is worth, typed by hand (cents), or null. */
-    private val _homeValueCents = MutableStateFlow(prefs.getLong(KEY_HOME_VALUE, -1L).takeIf { it >= 0 })
+    private val _homeValueCents = MutableStateFlow(readHomeValue())
     val homeValueCents: StateFlow<Long?> = _homeValueCents.asStateFlow()
 
     fun setHomeValueCents(cents: Long?) {
-        prefs.edit().putLong(KEY_HOME_VALUE, cents ?: -1L).apply()
+        prefs.edit().remove(KEY_HOME_VALUE).putString(KEY_HOME_VALUE_ENC, PrefsCipher.encryptOrPlain((cents ?: -1L).toString())).apply()
         _homeValueCents.value = cents
     }
 
@@ -542,6 +574,10 @@ class AppPreferences(context: Context) {
     }
 
     companion object {
+        /** For code without an [AppPreferences] instance (workers, [com.financio.app.notifications.NotificationHelper]). */
+        fun readNotificationDetailsOnLockScreen(context: Context): Boolean =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_NOTIFICATION_DETAILS, false)
+
         private const val PREFS_NAME = "financio_settings"
         private const val KEY_ADDED_DEFAULT_CATEGORIES = "added_default_categories_seeded"
         private const val KEY_TRANSFER_COUNTERPARTIES = "transfer_counterparties"
@@ -554,10 +590,12 @@ class AppPreferences(context: Context) {
         private const val KEY_FORECAST_SAVINGS = "forecast_includes_savings"
         private const val KEY_HOUSEHOLD_RULES = "household_person_rules"
         private const val KEY_HOME_VALUE = "home_value_cents"
+        private const val KEY_HOME_VALUE_ENC = "home_value_enc"
         private const val MEMBER_SEPARATOR = '\u001F'
         private const val KEY_LAST_IMPORT_REMINDER = "last_import_reminder_date"
         private const val KEY_DISMISSED_UNUSUAL = "dismissed_unusual_transaction_ids"
         private const val KEY_BIOMETRIC_LOCK = "biometric_lock_enabled"
+        private const val KEY_NOTIFICATION_DETAILS = "notification_details_lock_screen"
         /** Legacy combined flag, kept only as a one-time upgrade fallback - see [budgetThresholdNotificationsEnabled]/[weeklyDigestEnabled]. */
         private const val KEY_NOTIFICATIONS = "notifications_enabled"
         private const val KEY_BUDGET_THRESHOLD_NOTIFICATIONS = "budget_threshold_notifications_enabled"

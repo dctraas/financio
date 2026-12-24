@@ -1,0 +1,11 @@
+# Weekly pull requests for newer GitHub Actions (pinned by commit SHA) and Gradle dependencies.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"

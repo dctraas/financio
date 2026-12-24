@@ -62,7 +62,7 @@ object YearTable {
         return buildString {
             appendLine((listOf("Categorie") + MONTHS + listOf("Totaal ${result.year}", "Totaal ${result.year - 1}")).joinToString(";"))
             result.rows.forEach { row ->
-                appendLine((listOf(field(row.name)) + row.months.map(::euro) + listOf(euro(row.total), euro(row.previousTotal))).joinToString(";"))
+                appendLine((listOf(field(com.financio.core.backup.CsvSafety.neutralize(row.name))) + row.months.map(::euro) + listOf(euro(row.total), euro(row.previousTotal))).joinToString(";"))
             }
             appendLine((listOf("Uitgaven totaal") + result.spentPerMonth.map(::euro) + listOf(euro(result.spentTotal), "")).joinToString(";"))
             appendLine((listOf("Inkomen totaal") + result.incomePerMonth.map(::euro) + listOf(euro(result.incomeTotal), "")).joinToString(";"))

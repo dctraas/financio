@@ -1,5 +1,7 @@
 package com.financio.app.ui.vandaag
 
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.financio.app.data.local.AppPreferences
@@ -110,7 +112,30 @@ class VandaagViewModel @Inject constructor(
     categoryRepository: CategoryRepository,
     budgetRepository: BudgetRepository,
     private val appPreferences: AppPreferences,
+    private val autoBackupManager: com.financio.app.backup.AutoBackupManager,
 ) : ViewModel() {
+
+    private val _restoreOffer = MutableStateFlow<java.time.LocalDate?>(null)
+    /** Date of a back-up snapshot that can be restored; only set on an install without data. */
+    val restoreOffer: StateFlow<java.time.LocalDate?> = _restoreOffer.asStateFlow()
+    private val _restoreResult = MutableStateFlow<com.financio.app.backup.ImportResult?>(null)
+    val restoreResult: StateFlow<com.financio.app.backup.ImportResult?> = _restoreResult.asStateFlow()
+
+    init {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val date = autoBackupManager.snapshotDate()
+            if (date != null && !autoBackupManager.hasOwnData()) _restoreOffer.value = date
+        }
+    }
+
+    fun restoreSnapshot() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            _restoreResult.value = autoBackupManager.restoreSnapshot()
+            _restoreOffer.value = null
+        }
+    }
+
+    fun dismissRestoreResult() { _restoreResult.value = null }
 
     private val attentionBudgets: Flow<List<BudgetAttention>> = combine(
         categoryRepository.observeCategories(),

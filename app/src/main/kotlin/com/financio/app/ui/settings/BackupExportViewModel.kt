@@ -1,5 +1,9 @@
 package com.financio.app.ui.settings
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import com.financio.core.backup.BackupDecryptionException
+import com.financio.core.backup.BackupEncryption
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.financio.app.backup.BackupRestoreUseCase
@@ -82,9 +86,51 @@ class BackupExportViewModel @Inject constructor(
     private val _importResult = MutableStateFlow<ImportResult?>(null)
     val importResult: StateFlow<ImportResult?> = _importResult.asStateFlow()
 
+    /** Set while an encrypted back-up waits for its password. */
+    private var pendingEncrypted: String? = null
+    private val _passwordNeeded = MutableStateFlow(false)
+    val passwordNeeded: StateFlow<Boolean> = _passwordNeeded.asStateFlow()
+    private val _passwordError = MutableStateFlow<String?>(null)
+    val passwordError: StateFlow<String?> = _passwordError.asStateFlow()
+
     fun importBackup(content: String) {
+        if (BackupEncryption.isEncrypted(content)) {
+            pendingEncrypted = content
+            _passwordError.value = null
+            _passwordNeeded.value = true
+            return
+        }
         viewModelScope.launch { _importResult.value = backupRestoreUseCase.restore(content) }
     }
+
+    fun importTooLarge() {
+        _importResult.value = ImportResult.Failed("Dit bestand is te groot om te importeren (max. 25 MB).")
+    }
+
+    fun submitPassword(password: String) {
+        val content = pendingEncrypted ?: return
+        viewModelScope.launch {
+            val plain = try {
+                withContext(Dispatchers.Default) { BackupEncryption.decrypt(content, password) }
+            } catch (e: BackupDecryptionException) {
+                _passwordError.value = e.message
+                return@launch
+            }
+            pendingEncrypted = null
+            _passwordNeeded.value = false
+            _importResult.value = backupRestoreUseCase.restore(plain)
+        }
+    }
+
+    fun cancelPassword() {
+        pendingEncrypted = null
+        _passwordNeeded.value = false
+        _passwordError.value = null
+    }
+
+    /** Key derivation is deliberately slow (about a second), so it runs off the main thread. */
+    suspend fun encryptBackup(plain: String, password: String): String =
+        withContext(Dispatchers.Default) { BackupEncryption.encrypt(plain, password) }
 
     fun clearImportResult() {
         _importResult.value = null

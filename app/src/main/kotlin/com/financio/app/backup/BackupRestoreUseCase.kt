@@ -64,7 +64,13 @@ class BackupRestoreUseCase @Inject constructor(
     private val appPreferences: com.financio.app.data.local.AppPreferences,
 ) {
     suspend fun restore(content: String): ImportResult = runCatching {
+        require(content.length <= MAX_RESTORE_CHARS) { "Het bestand is te groot om te importeren." }
         val bundle = BackupSerializer.parse(content)
+        require(
+            bundle.accounts.size <= MAX_ACCOUNTS && bundle.categories.size <= MAX_CATEGORIES &&
+                bundle.rules.size <= MAX_RULES && bundle.budgets.size <= MAX_BUDGETS &&
+                bundle.savingsGoals.size <= MAX_SMALL_LISTS && bundle.debts.size <= MAX_SMALL_LISTS,
+        ) { "Het bestand bevat onwaarschijnlijk veel gegevens en is niet geïmporteerd." }
 
         val accountPlan = AccountImport.plan(bundle.accounts, accountRepository.observeAccounts().first())
         accountPlan.toCreate.forEach { export ->
@@ -177,5 +183,14 @@ class BackupRestoreUseCase @Inject constructor(
             val splits = planned.splits.map { TransactionSplit(transactionId = transactionId, categoryId = it.categoryId, amount = Money(it.amountCents)) }
             transactionRepository.setSplits(transactionId, splits, fallbackCategoryId = null)
         }
+    }
+
+    private companion object {
+        const val MAX_RESTORE_CHARS = 50_000_000
+        const val MAX_ACCOUNTS = 500
+        const val MAX_CATEGORIES = 2_000
+        const val MAX_RULES = 20_000
+        const val MAX_BUDGETS = 50_000
+        const val MAX_SMALL_LISTS = 5_000
     }
 }
