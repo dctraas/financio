@@ -12,15 +12,27 @@ import java.time.LocalDate
  * Budgetten screen, not subtracted here too: doing both would double-count the same money.
  */
 object SafeToSpendCalculator {
-    data class Result(val safeToSpendTotal: Money, val safeToSpendPerDay: Money, val daysRemaining: Int)
+    /** [expectedIncome] is already inside [safeToSpendTotal]; it is kept apart only so the screen can say so. */
+    data class Result(
+        val safeToSpendTotal: Money,
+        val safeToSpendPerDay: Money,
+        val daysRemaining: Int,
+        val expectedIncome: Money = Money.ZERO,
+    )
 
-    fun calculate(currentBalance: Money, upcomingCommitments: Money, today: LocalDate): Result {
+    /**
+     * [expectedIncome] is recurring income (salary, say) still expected before the month ends. It
+     * counts in full, but it is an expectation rather than money in hand - which is why the result
+     * keeps it apart and the screen says how much of the total it is.
+     */
+    fun calculate(currentBalance: Money, upcomingCommitments: Money, today: LocalDate, expectedIncome: Money = Money.ZERO): Result {
         val daysRemaining = (today.lengthOfMonth() - today.dayOfMonth + 1).coerceAtLeast(1)
-        val safeTotal = Money((currentBalance.cents - upcomingCommitments.cents).coerceAtLeast(0))
+        val safeTotal = Money((currentBalance.cents + expectedIncome.cents - upcomingCommitments.cents).coerceAtLeast(0))
         return Result(
             safeToSpendTotal = safeTotal,
             safeToSpendPerDay = Money(safeTotal.cents / daysRemaining),
             daysRemaining = daysRemaining,
+            expectedIncome = expectedIncome,
         )
     }
 }

@@ -29,7 +29,7 @@ object CashflowForecast {
     }
 
     /** One recurring item to place on the calendar: [firstDate] is its next expected date, [everyMonths] 0 means once. */
-    data class Recurring(val label: String, val amount: Money, val firstDate: LocalDate, val everyMonths: Int)
+    data class Recurring(val label: String, val amount: Money, val firstDate: LocalDate, val everyMonths: Int, /** Last date it can still happen, e.g. a savings goal's streefdatum. */ val lastDate: LocalDate? = null)
 
     fun recurringFrom(
         subscriptions: List<DetectedSubscription>,
@@ -74,8 +74,9 @@ object CashflowForecast {
     }
 
     /** Dates after [today] up to and including [end]; always computed from the first date, so a 31st does not drift to the 28th for good. */
-    private fun occurrences(item: Recurring, today: LocalDate, end: LocalDate): List<Event> {
+    fun occurrences(item: Recurring, today: LocalDate, end: LocalDate): List<Event> {
         if (item.amount.cents == 0L) return emptyList()
+        val end = item.lastDate?.let { minOf(it, end) } ?: end
         if (item.everyMonths <= 0) {
             return if (item.firstDate.isAfter(today) && !item.firstDate.isAfter(end)) listOf(Event(item.firstDate, item.label, item.amount)) else emptyList()
         }

@@ -49,4 +49,16 @@ class SafeToSpendCalculatorTest {
         )
         assertEquals(1, result.daysRemaining)
     }
+
+    @Test
+    fun `expected income raises the total and is reported separately`() {
+        val result = SafeToSpendCalculator.calculate(
+            currentBalance = Money(50_000),
+            upcomingCommitments = Money(20_000),
+            today = LocalDate.of(2026, 9, 20),
+            expectedIncome = Money(300_000),
+        )
+        assertEquals(Money(330_000), result.safeToSpendTotal)
+        assertEquals(Money(300_000), result.expectedIncome)
+    }
 }
