@@ -82,6 +82,7 @@ object TransactionImport {
                 balanceAfter = parsed.balanceAfter,
                 tag = export.tag,
                 note = export.note,
+                person = export.person,
                 isTransfer = export.isTransfer,
             )
             toInsert += PlannedTransaction(transaction, resolvedSplits)

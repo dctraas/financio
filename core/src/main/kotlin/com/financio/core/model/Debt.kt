@@ -30,6 +30,10 @@ data class Debt(
     val monthlyPayment: Money? = null,
     /** "Dit is een hypotheek": gets its own overview with rente/aflossing split, looptijd and an extra-aflossen simulation. Added in schema v10. */
     val isMortgage: Boolean = false,
+    /** Until when [interestRateBasisPoints] is fixed (rentevastperiode). After that month [rateAfterBasisPoints] applies, if known. Added in schema v11. */
+    val rateFixedUntil: LocalDate? = null,
+    /** The rate expected once the fixed period ends - a guess the user can correct. Added in schema v11. */
+    val rateAfterBasisPoints: Int? = null,
 ) {
     val paidOff: Money get() = principal - currentBalance
 

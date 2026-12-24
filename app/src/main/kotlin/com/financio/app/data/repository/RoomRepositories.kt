@@ -123,6 +123,10 @@ class RoomTransactionRepository @Inject constructor(
         dao.setNote(transactionId, note)
     }
 
+    override suspend fun setPerson(transactionId: Long, person: String?) {
+        dao.setPerson(transactionId, person)
+    }
+
     override suspend fun reassignCategory(oldCategoryId: Long, newCategoryId: Long?) {
         dao.reassignCategory(oldCategoryId, newCategoryId)
     }
@@ -375,6 +379,10 @@ class RoomDebtRepository @Inject constructor(
 
     override suspend fun deleteDebt(debtId: Long) {
         dao.delete(debtId)
+    }
+
+    override suspend fun setMortgageRate(debtId: Long, fixedUntil: java.time.LocalDate?, rateAfterBasisPoints: Int?) {
+        dao.setMortgageRate(debtId, fixedUntil?.toString(), rateAfterBasisPoints)
     }
 
     override suspend fun setMortgage(debtId: Long, isMortgage: Boolean, monthlyPayment: Money?) {

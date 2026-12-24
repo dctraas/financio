@@ -80,4 +80,33 @@ class MortgageCalculatorTest {
         assertTrue(effect!!.monthsSaved > 0)
         assertTrue(effect.interestSaved.cents > 0)
     }
+
+    @Test
+    fun `a rate change recalculates the payment but keeps the end date`() {
+        val start = YearMonth.of(2026, 12)
+        val plain = MortgageCalculator.project(Money(20_000_000), 300, Money(100_000), start)
+        val changed = MortgageCalculator.project(
+            Money(20_000_000), 300, Money(100_000), start,
+            rateChange = MortgageCalculator.RateChange(start.plusMonths(24), 500),
+        )
+        // rounding the new payment to a cent can leave a few cents for one extra month
+        assertTrue(kotlin.math.abs(plain.monthsRemaining - changed.monthsRemaining) <= 1)
+        // a higher rate with the same end date means more interest paid in total
+        assertTrue(changed.totalInterest.cents > plain.totalInterest.cents)
+        // the payment goes up when the rate goes up
+        assertTrue(changed.months[30].payment.cents > changed.months[0].payment.cents)
+    }
+
+    @Test
+    fun `a one-off repayment shortens the loan and saves interest`() {
+        val start = YearMonth.of(2026, 12)
+        val plain = MortgageCalculator.project(Money(20_000_000), 300, Money(100_000), start)
+        val withOneOff = MortgageCalculator.project(
+            Money(20_000_000), 300, Money(100_000), start,
+            oneOff = MortgageCalculator.OneOffPayment(start.plusMonths(6), Money(2_000_000)),
+        )
+        assertTrue(withOneOff.monthsRemaining < plain.monthsRemaining)
+        assertTrue(withOneOff.totalInterest.cents < plain.totalInterest.cents)
+        assertEquals(0L, withOneOff.months.last().balanceAfter.cents)
+    }
 }

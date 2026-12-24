@@ -135,6 +135,9 @@ class BackupRestoreUseCase @Inject constructor(
             if (export.isMortgage || export.monthlyPaymentCents != null) {
                 debtRepository.setMortgage(id, export.isMortgage, export.monthlyPaymentCents?.let { Money(it) })
             }
+            if (export.rateFixedUntil != null || export.rateAfterBasisPoints != null) {
+                debtRepository.setMortgageRate(id, export.rateFixedUntil?.let(LocalDate::parse), export.rateAfterBasisPoints)
+            }
         }
 
         val existingHashesByAccount = accountIdsByIban.values.associateWith { transactionRepository.existingDedupHashes(it) }

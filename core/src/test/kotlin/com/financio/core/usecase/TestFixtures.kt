@@ -15,8 +15,9 @@ internal fun tx(
     categoryId: Long? = null,
     iban: String? = null,
     isTransfer: Boolean = false,
+    person: String? = null,
 ) = Transaction(
     id = id, accountId = accountId, date = date, amount = Money(cents), counterpartyIban = iban,
     counterpartyName = name, description = description, categoryId = categoryId,
-    sourceFormat = SourceFormat.CSV, dedupHash = "h$id", isTransfer = isTransfer,
+    sourceFormat = SourceFormat.CSV, dedupHash = "h$id", isTransfer = isTransfer, person = person,
 )

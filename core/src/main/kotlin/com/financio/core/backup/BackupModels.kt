@@ -78,6 +78,8 @@ data class TransactionExport(
     val splits: List<TransactionSplitExport> = emptyList(),
     /** Overboeking tussen eigen rekeningen; older backups simply lack it (false). */
     val isTransfer: Boolean = false,
+    /** Household member who paid; older backups lack it. */
+    val person: String? = null,
 )
 
 @Serializable
@@ -122,6 +124,9 @@ data class DebtExport(
     val archived: Boolean = false,
     val monthlyPaymentCents: Long? = null,
     val isMortgage: Boolean = false,
+    /** ISO "yyyy-MM-dd"; older backups lack it. */
+    val rateFixedUntil: String? = null,
+    val rateAfterBasisPoints: Int? = null,
 )
 
 /**

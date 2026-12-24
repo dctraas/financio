@@ -47,6 +47,8 @@ data class Transaction(
     val isTransfer: Boolean = false,
     /** The import this transaction arrived with ([ImportBatch.id]), or null for older rows and restored backups. Added in schema v9. */
     val importBatchId: Long? = null,
+    /** Who paid, for a shared household account ("Huishouden") - a free name from the household list, or null. Added in schema v11. */
+    val person: String? = null,
 )
 
 /** One confirmed import - "Importgeschiedenis" lists these so a whole import can be undone. */

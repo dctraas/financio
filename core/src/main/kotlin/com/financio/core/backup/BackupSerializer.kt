@@ -91,6 +91,8 @@ object BackupSerializer {
         archived = archived,
         monthlyPaymentCents = monthlyPayment?.cents,
         isMortgage = isMortgage,
+        rateFixedUntil = rateFixedUntil?.toString(),
+        rateAfterBasisPoints = rateAfterBasisPoints,
     )
 
     private fun Account.toExport() = AccountExport(
@@ -137,6 +139,7 @@ object BackupSerializer {
             balanceAfterCents = transaction.balanceAfter?.cents,
             tag = transaction.tag,
             note = transaction.note,
+            person = transaction.person,
             isTransfer = transaction.isTransfer,
             splits = splitsByTransactionId[transaction.id].orEmpty().mapNotNull { split ->
                 categoriesById[split.categoryId]?.let { category -> TransactionSplitExport(category.name, split.amount.cents) }

@@ -103,6 +103,8 @@ data class TransactionEntity(
     @ColumnInfo(defaultValue = "0") val isTransfer: Boolean = false,
     /** Which import brought this row in. Added in schema v9. */
     @ColumnInfo(defaultValue = "NULL") val importBatchId: Long? = null,
+    /** Household member who paid. Added in schema v11. */
+    @ColumnInfo(defaultValue = "NULL") val person: String? = null,
 )
 
 /** See [com.financio.core.model.ImportBatch]. Added in schema v9. */
@@ -183,4 +185,8 @@ data class DebtEntity(
     @ColumnInfo(defaultValue = "NULL") val monthlyPaymentCents: Long? = null,
     /** Added in schema v10. */
     @ColumnInfo(defaultValue = "0") val isMortgage: Boolean = false,
+    /** ISO "yyyy-MM-dd" - end of the rentevastperiode. Added in schema v11. */
+    @ColumnInfo(defaultValue = "NULL") val rateFixedUntil: String? = null,
+    /** Added in schema v11. */
+    @ColumnInfo(defaultValue = "NULL") val rateAfterBasisPoints: Int? = null,
 )

@@ -175,3 +175,12 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         db.execSQL("ALTER TABLE debts ADD COLUMN isMortgage INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+/** v10 -> v11: who paid on a transaction (Huishouden) and the rentevastperiode of a hypotheek. All additive. */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE transactions ADD COLUMN person TEXT DEFAULT NULL")
+        db.execSQL("ALTER TABLE debts ADD COLUMN rateFixedUntil TEXT DEFAULT NULL")
+        db.execSQL("ALTER TABLE debts ADD COLUMN rateAfterBasisPoints INTEGER DEFAULT NULL")
+    }
+}

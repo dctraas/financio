@@ -32,6 +32,7 @@ fun TransactionEntity.toDomain() = Transaction(
     note = note,
     isTransfer = isTransfer,
     importBatchId = importBatchId,
+    person = person,
 )
 
 fun Transaction.toEntity() = TransactionEntity(
@@ -50,6 +51,7 @@ fun Transaction.toEntity() = TransactionEntity(
     note = note,
     isTransfer = isTransfer,
     importBatchId = importBatchId,
+    person = person,
 )
 
 fun AccountEntity.toDomain() = Account(
@@ -132,4 +134,6 @@ fun DebtEntity.toDomain() = Debt(
     archived = archived,
     monthlyPayment = monthlyPaymentCents?.let { Money(it) },
     isMortgage = isMortgage,
+    rateFixedUntil = rateFixedUntil?.let(java.time.LocalDate::parse),
+    rateAfterBasisPoints = rateAfterBasisPoints,
 )

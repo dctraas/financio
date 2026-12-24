@@ -50,24 +50,49 @@ object MortgageCalculator {
         return Money(round(balance.cents * factor).toLong())
     }
 
+    /** From [month] on the rate is [newRateBasisPoints] (the end of the rentevastperiode). */
+    data class RateChange(val month: YearMonth, val newRateBasisPoints: Int)
+
+    /** A one-time extra repayment of [amount] in [month], on top of the regular payment. */
+    data class OneOffPayment(val month: YearMonth, val amount: Money)
+
+    /**
+     * With a [rateChange] the lender recalculates the payment so the loan still ends on the same
+     * month as before the change (an annuity over the remaining term); [extraMonthly] keeps being
+     * paid on top. A [oneOff] repayment shortens the term instead, because the payment stays.
+     */
     fun project(
         balance: Money,
         annualRateBasisPoints: Int,
         monthlyPayment: Money,
         firstMonth: YearMonth,
         extraMonthly: Money = Money.ZERO,
+        rateChange: RateChange? = null,
+        oneOff: OneOffPayment? = null,
     ): Projection {
         val months = mutableListOf<Month>()
         var remaining = balance.cents
         var totalInterest = 0L
         var month = firstMonth
-        val pay = monthlyPayment.cents + extraMonthly.cents
+        var rate = annualRateBasisPoints
+        var pay = monthlyPayment.cents + extraMonthly.cents
+        var rateApplied = false
         while (remaining > 0 && months.size < MAX_MONTHS) {
-            val interest = monthlyInterest(Money(remaining), annualRateBasisPoints).cents
+            if (rateChange != null && !rateApplied && month >= rateChange.month) {
+                rateApplied = true
+                // Months this loan would still have run under the old terms -> the new annuity keeps that end date.
+                val oldTerm = project(Money(remaining), rate, monthlyPayment, month)
+                rate = rateChange.newRateBasisPoints
+                if (oldTerm.paysOff) {
+                    pay = annuityPayment(Money(remaining), rate, oldTerm.monthsRemaining).cents + extraMonthly.cents
+                }
+            }
+            val interest = monthlyInterest(Money(remaining), rate).cents
             if (pay <= interest) {
                 return Projection(months, Money(totalInterest), paysOff = false)
             }
-            val payment = minOf(pay, remaining + interest)
+            val oneOffNow = if (oneOff != null && oneOff.month == month) oneOff.amount.cents else 0L
+            val payment = minOf(pay + oneOffNow, remaining + interest)
             val principal = payment - interest
             remaining -= principal
             totalInterest += interest

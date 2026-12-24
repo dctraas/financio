@@ -233,6 +233,9 @@ interface DebtDao {
     @Query("UPDATE debts SET isMortgage = :isMortgage, monthlyPaymentCents = :monthlyPaymentCents WHERE id = :debtId")
     suspend fun setMortgage(debtId: Long, isMortgage: Boolean, monthlyPaymentCents: Long?)
 
+    @Query("UPDATE debts SET rateFixedUntil = :fixedUntil, rateAfterBasisPoints = :rateAfterBasisPoints WHERE id = :debtId")
+    suspend fun setMortgageRate(debtId: Long, fixedUntil: String?, rateAfterBasisPoints: Int?)
+
     @Query("UPDATE debts SET currentBalanceCents = MAX(:balanceCents, 0) WHERE id = :debtId")
     suspend fun setCurrentBalance(debtId: Long, balanceCents: Long)
 
@@ -335,6 +338,9 @@ interface TransactionDao {
 
     @Query("UPDATE transactions SET note = :note WHERE id = :transactionId")
     suspend fun setNote(transactionId: Long, note: String?)
+
+    @Query("UPDATE transactions SET person = :person WHERE id = :transactionId")
+    suspend fun setPerson(transactionId: Long, person: String?)
 
     /** The transaction detail screen's "Verwijderen" action - its transaction_splits, if any, cascade-delete via the FK on transactionId (see Entities.kt), so this never leaves orphaned split rows behind. */
     @Query("DELETE FROM transactions WHERE id = :transactionId")

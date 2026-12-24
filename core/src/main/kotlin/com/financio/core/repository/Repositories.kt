@@ -84,6 +84,9 @@ interface TransactionRepository {
     /** The transaction detail screen's free-text note field. Pass null to clear it. */
     suspend fun setNote(transactionId: Long, note: String?)
 
+    /** "Betaald door" on a shared account; null clears it. */
+    suspend fun setPerson(transactionId: Long, person: String?)
+
     /** Every whole transaction currently in [oldCategoryId] moves to [newCategoryId] (or null) - the "kies waar deze transacties naartoe gaan" step before deleting a category. */
     suspend fun reassignCategory(oldCategoryId: Long, newCategoryId: Long?)
 
@@ -212,6 +215,9 @@ interface DebtRepository {
 
     /** Marks a debt as hypotheek (or not) and stores its fixed monthly payment. */
     suspend fun setMortgage(debtId: Long, isMortgage: Boolean, monthlyPayment: Money?)
+
+    /** The end of the rentevastperiode and the rate expected after it; both null clears it. */
+    suspend fun setMortgageRate(debtId: Long, fixedUntil: LocalDate?, rateAfterBasisPoints: Int?)
 
     /** Sets the restschuld to exactly [balance] - a hypotheek's balance is corrected from the lender's statement, not by recording single payments. */
     suspend fun setCurrentBalance(debtId: Long, balance: Money)
