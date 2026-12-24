@@ -4,6 +4,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,7 +47,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.financio.app.ui.common.parseEuroToCents
 import com.financio.app.ui.common.toShortDisplayString
 import com.financio.core.model.Money
+import com.financio.core.usecase.PlannedItem
 import com.financio.core.usecase.RecurringIncome
+import java.time.LocalDate
 import java.util.Locale
 
 private val HORIZONS = listOf(30, 60, 90)
@@ -54,6 +58,7 @@ private val HORIZONS = listOf(30, 60, 90)
 fun ForecastScreen(onBackClick: () -> Unit, viewModel: ForecastViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
     var editing by remember { mutableStateOf<RecurringIncome?>(null) }
+    var addingPlanned by remember { mutableStateOf(false) }
 
     Scaffold { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -135,6 +140,53 @@ fun ForecastScreen(onBackClick: () -> Unit, viewModel: ForecastViewModel = hiltV
                         }
                     }
                 }
+                item { SectionLabel("Geplande posten") }
+                if (state.plannedItems.isEmpty()) {
+                    item {
+                        Text(
+                            "Rekeningen zonder vast ritme, zoals de energie-afrekening, waterschap of een bonus. Voeg ze toe en de prognose telt ze mee.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp,
+                        )
+                    }
+                } else {
+                    items(state.plannedItems.size) { index ->
+                        val planned = state.plannedItems[index]
+                        val repeat = PlannedItem.REPEAT_OPTIONS.firstOrNull { it.first == planned.everyMonths }?.second ?: "Elke ${planned.everyMonths} maanden"
+                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(planned.label, fontWeight = FontWeight.SemiBold)
+                                Text("${planned.firstDate.toShortDisplayString()} · $repeat", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(
+                                (if (planned.isIncome) "+ " else "− ") + euro(Money(kotlin.math.abs(planned.amount.cents))),
+                                fontWeight = FontWeight.Bold,
+                                color = if (planned.isIncome) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                            )
+                            IconButton(onClick = { viewModel.removePlannedItem(planned.id) }) { Icon(Icons.Filled.Close, contentDescription = "Verwijderen") }
+                        }
+                    }
+                }
+                item { TextButton(onClick = { addingPlanned = true }) { Text("+ Geplande post toevoegen") } }
+                if (state.savingsLines.isNotEmpty()) {
+                    item { SectionLabel("Spaardoelen") }
+                    item {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Maandelijkse inleg meenemen", modifier = Modifier.weight(1f))
+                            com.financio.app.ui.common.FinancioSwitch(checked = state.includeSavings, onCheckedChange = viewModel::setIncludeSavings)
+                        }
+                    }
+                    items(state.savingsLines.size) { index ->
+                        val line = state.savingsLines[index]
+                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(line.name)
+                                Text("tot ${line.targetDate.toShortDisplayString()}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text("− ${euro(line.monthly)} p/m", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
                 item { SectionLabel("Komende posten") }
                 val events = result.events.take(12)
                 if (events.isEmpty()) {
@@ -157,6 +209,13 @@ fun ForecastScreen(onBackClick: () -> Unit, viewModel: ForecastViewModel = hiltV
                 item { Spacer(Modifier.height(32.dp)) }
             }
         }
+    }
+
+    if (addingPlanned) {
+        AddPlannedDialog(
+            onDismiss = { addingPlanned = false },
+            onSave = { label, cents, date, every -> viewModel.addPlannedItem(label, cents, date, every); addingPlanned = false },
+        )
     }
 
     editing?.let { income ->
@@ -213,6 +272,58 @@ private fun EditIncomeDialog(income: RecurringIncome, isOverridden: Boolean, onS
             }
         },
         confirmButton = { TextButton(enabled = cents != null && cents > 0, onClick = { onSave(cents!!) }) { Text("Opslaan") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuleren") } },
+    )
+}
+
+/** "dd-mm-jjjj" (also with / or a single digit) -> a date, or null. */
+private fun parseDate(text: String): LocalDate? {
+    val parts = text.trim().split('-', '/', '.')
+    if (parts.size != 3) return null
+    val day = parts[0].toIntOrNull() ?: return null
+    val month = parts[1].toIntOrNull() ?: return null
+    val year = parts[2].toIntOrNull()?.takeIf { it in 2000..2100 } ?: return null
+    return runCatching { LocalDate.of(year, month, day) }.getOrNull()
+}
+
+@Composable
+private fun AddPlannedDialog(onDismiss: () -> Unit, onSave: (String, Long, LocalDate, Int) -> Unit) {
+    var label by remember { mutableStateOf("") }
+    var amountText by remember { mutableStateOf("") }
+    var dateText by remember { mutableStateOf("") }
+    var isIncome by remember { mutableStateOf(false) }
+    var every by remember { mutableStateOf(0) }
+    val cents = parseEuroToCents(amountText)
+    val date = parseDate(dateText)
+    val valid = label.isNotBlank() && cents != null && cents > 0 && date != null
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Geplande post") },
+        text = {
+            Column {
+                OutlinedTextField(value = label, onValueChange = { label = it }, singleLine = true, label = { Text("Omschrijving") }, modifier = Modifier.fillMaxWidth())
+                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !isIncome, onClick = { isIncome = false }, label = { Text("Uitgave") })
+                    FilterChip(selected = isIncome, onClick = { isIncome = true }, label = { Text("Inkomen") })
+                }
+                OutlinedTextField(
+                    value = amountText, onValueChange = { amountText = it }, singleLine = true, prefix = { Text("€ ") }, label = { Text("Bedrag") },
+                    isError = amountText.isNotBlank() && (cents == null || cents <= 0), modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                OutlinedTextField(
+                    value = dateText, onValueChange = { dateText = it }, singleLine = true, label = { Text("Datum (dd-mm-jjjj)") },
+                    isError = dateText.isNotBlank() && date == null, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PlannedItem.REPEAT_OPTIONS.forEach { (months, name) ->
+                        FilterChip(selected = every == months, onClick = { every = months }, label = { Text(name) })
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = valid, onClick = { onSave(label, if (isIncome) cents!! else -cents!!, date!!, every) }) { Text("Toevoegen") }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuleren") } },
     )
 }

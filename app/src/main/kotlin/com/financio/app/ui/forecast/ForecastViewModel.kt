@@ -5,7 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.financio.app.data.local.AppPreferences
 import com.financio.core.model.AccountGroup
 import com.financio.core.model.Money
+import com.financio.core.model.SavingsGoal
 import com.financio.core.repository.AccountRepository
+import com.financio.core.repository.SavingsGoalRepository
+import com.financio.core.usecase.PlannedItem
+import com.financio.core.usecase.SavingsPlan
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import java.util.UUID
 import com.financio.core.repository.TransactionRepository
 import com.financio.core.usecase.AccountBalance
 import com.financio.core.usecase.AccountBalanceResolver
@@ -34,12 +42,19 @@ data class ForecastUiState(
     val overriddenIncomeNames: Set<String> = emptySet(),
     val fixedCostsPerMonth: Money = Money.ZERO,
     val showCents: Boolean = true,
+    val plannedItems: List<PlannedItem> = emptyList(),
+    /** Savings goals with a streefdatum that still ask for money, and what each asks per month. */
+    val savingsLines: List<SavingsLine> = emptyList(),
+    val includeSavings: Boolean = true,
 )
+
+data class SavingsLine(val name: String, val monthly: Money, val targetDate: LocalDate)
 
 @HiltViewModel
 class ForecastViewModel @Inject constructor(
     transactionRepository: TransactionRepository,
     accountRepository: AccountRepository,
+    savingsGoalRepository: SavingsGoalRepository,
     private val appPreferences: AppPreferences,
 ) : ViewModel() {
 
@@ -61,12 +76,24 @@ class ForecastViewModel @Inject constructor(
         appPreferences.showCentsEnabled,
     ) { confirmed, dismissed, overrides, dismissedIncome, showCents -> Inputs(confirmed, dismissed, overrides, dismissedIncome, showCents) }
 
+    /** Each open goal with what has been saved so far (category net + manual top-up) - the same progress the Spaardoelen screen shows. */
+    private val goalProgress = savingsGoalRepository.observeGoals().flatMapLatest { goals ->
+        val open = goals.filter { !it.archived && it.targetDate != null }
+        if (open.isEmpty()) flowOf(emptyList())
+        else combine(open.map { goal -> transactionRepository.observeCategoryNetAllTime(goal.categoryId).map { net -> goal to Money(net.cents + goal.manualAdjustment.cents) } }) { it.toList() }
+    }
+
+    private data class Extras(val planned: List<PlannedItem>, val includeSavings: Boolean, val goals: List<Pair<SavingsGoal, Money>>)
+
+    private val extras = combine(appPreferences.plannedItems, appPreferences.forecastIncludesSavings, goalProgress) { planned, include, goals -> Extras(planned, include, goals) }
+
     val uiState: StateFlow<ForecastUiState> = combine(
         transactionRepository.observeAllTransactions(),
         accountRepository.observeAccounts(),
         inputs,
         horizonDays,
-    ) { allTransactions, accounts, input, days ->
+        extras,
+    ) { allTransactions, accounts, input, days, extra ->
         val today = LocalDate.now()
         val transactions = allTransactions.filter { !it.isTransfer }
 
@@ -87,10 +114,17 @@ class ForecastViewModel @Inject constructor(
         val balances = counted.mapNotNull { (AccountBalanceResolver.resolve(it, allTransactions) as? AccountBalance.Known)?.amount }
         val start = if (balances.isEmpty()) null else Money(balances.sumOf { it.cents })
 
+        val savingsLines = extra.goals.mapNotNull { (goal, saved) ->
+            val date = goal.targetDate ?: return@mapNotNull null
+            SavingsPlan.monthlyContribution(goal.targetAmount, saved, date, today)?.let { SavingsLine(goal.name, it, date) }
+        }
         val result = start?.let {
             val fixedNames = subscriptions.map { s -> s.counterpartyName }.toSet() + manual.map { m -> m.counterpartyName }
             val daily = CashflowForecast.dailyVariableSpend(transactions, fixedNames, today)
-            CashflowForecast.project(it, today, days, CashflowForecast.recurringFrom(subscriptions, manual, incomes), daily)
+            val recurring = CashflowForecast.recurringFrom(subscriptions, manual, incomes) +
+                extra.planned.map { item -> item.toRecurring() } +
+                if (extra.includeSavings) savingsLines.map { line -> SavingsPlan.asRecurring(line.name, line.monthly, line.targetDate, today) } else emptyList()
+            CashflowForecast.project(it, today, days, recurring, daily)
         }
         ForecastUiState(
             loaded = true,
@@ -101,12 +135,23 @@ class ForecastViewModel @Inject constructor(
             overriddenIncomeNames = incomes.map { it.counterpartyName }.filter { incomeKey(it) in input.overrides }.toSet(),
             fixedCostsPerMonth = FixedCosts.monthlyTotal(subscriptions, manual),
             showCents = input.showCents,
+            plannedItems = extra.planned,
+            savingsLines = savingsLines,
+            includeSavings = extra.includeSavings,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ForecastUiState())
 
     fun setHorizon(days: Int) {
         horizonDays.value = days
     }
+
+    fun addPlannedItem(label: String, amountCents: Long, date: LocalDate, everyMonths: Int) {
+        appPreferences.addPlannedItem(PlannedItem(UUID.randomUUID().toString(), label.trim(), Money(amountCents), date, everyMonths))
+    }
+
+    fun removePlannedItem(id: String) = appPreferences.removePlannedItem(id)
+
+    fun setIncludeSavings(include: Boolean) = appPreferences.setForecastIncludesSavings(include)
 
     fun dismissIncome(name: String) = appPreferences.dismissIncome(name)
 
