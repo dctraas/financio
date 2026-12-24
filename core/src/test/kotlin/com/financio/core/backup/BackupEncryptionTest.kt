@@ -21,7 +21,11 @@ class BackupEncryptionTest {
     fun `wrong password and a tampered file are rejected`() {
         val encrypted = BackupEncryption.encrypt(plain, "correct horse battery", iterations = 1000)
         assertThrows(BackupDecryptionException::class.java) { BackupEncryption.decrypt(encrypted, "wrong password!") }
-        val tampered = encrypted.replace("\"data\": \"", "\"data\": \"AAAA")
+        val marker = "\"data\":\""
+        val at = encrypted.indexOf(marker) + marker.length
+        val flipped = if (encrypted[at] == 'A') 'B' else 'A'
+        val tampered = encrypted.substring(0, at) + flipped + encrypted.substring(at + 1)
+        assertTrue(tampered != encrypted)
         assertThrows(BackupDecryptionException::class.java) { BackupEncryption.decrypt(tampered, "correct horse battery") }
     }
 
