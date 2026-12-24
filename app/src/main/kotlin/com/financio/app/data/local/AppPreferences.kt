@@ -204,6 +204,33 @@ class AppPreferences(context: Context) {
         _householdPersonRules.value = updated
     }
 
+    /** Everything below that is not in the database, for the back-up file. */
+    fun toSettingsExport() = com.financio.core.backup.SettingsExport(
+        plannedItems = _plannedItems.value.map { com.financio.core.backup.PlannedItemExport(it.id, it.label, it.amount.cents, it.firstDate.toString(), it.everyMonths) },
+        householdMembers = _householdMembers.value,
+        householdPersonRules = _householdPersonRules.value,
+        homeValueCents = _homeValueCents.value,
+        forecastIncludesSavings = _forecastIncludesSavings.value,
+        fixedCostOverrides = _fixedCostOverrides.value,
+        dismissedSubscriptionNames = _dismissedSubscriptionNames.value.toList(),
+        dismissedIncomeNames = _dismissedIncomeNames.value.toList(),
+    )
+
+    /** Additive, like the rest of the restore: whatever is already set here wins, the file only fills gaps. */
+    fun mergeSettings(settings: com.financio.core.backup.SettingsExport) {
+        settings.householdMembers.forEach { addHouseholdMember(it) }
+        val knownIds = _plannedItems.value.map { it.id }.toSet()
+        settings.plannedItems.filter { it.id !in knownIds }.forEach { export ->
+            val date = runCatching { java.time.LocalDate.parse(export.firstDate) }.getOrNull() ?: return@forEach
+            addPlannedItem(com.financio.core.usecase.PlannedItem(export.id, export.label, com.financio.core.model.Money(export.amountCents), date, export.everyMonths))
+        }
+        settings.householdPersonRules.forEach { (name, person) -> if (name !in _householdPersonRules.value) setHouseholdPersonRule(name, person) }
+        settings.fixedCostOverrides.forEach { (name, cents) -> if (name !in _fixedCostOverrides.value) setFixedCostOverride(name, cents) }
+        settings.dismissedSubscriptionNames.filter { it !in _dismissedSubscriptionNames.value }.forEach { dismissSubscription(it) }
+        settings.dismissedIncomeNames.filter { it !in _dismissedIncomeNames.value }.forEach { dismissIncome(it) }
+        if (_homeValueCents.value == null && settings.homeValueCents != null) setHomeValueCents(settings.homeValueCents)
+    }
+
     /** What the house is worth, typed by hand (cents), or null. */
     private val _homeValueCents = MutableStateFlow(prefs.getLong(KEY_HOME_VALUE, -1L).takeIf { it >= 0 })
     val homeValueCents: StateFlow<Long?> = _homeValueCents.asStateFlow()

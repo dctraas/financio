@@ -169,4 +169,18 @@ class BackupSerializerTest {
         )
         assertEquals("Boodschappen", bundle.categories.single().name)
     }
+
+    @org.junit.jupiter.api.Test
+    fun `settings survive a round trip and old backups without them still parse`() {
+        val settings = SettingsExport(
+            plannedItems = listOf(PlannedItemExport("a", "Energie", -45000, "2027-03-01", 12)),
+            householdMembers = listOf("Dennis"),
+            householdPersonRules = mapOf("albert heijn" to "Dennis"),
+            homeValueCents = 40000000,
+            fixedCostOverrides = mapOf("Netflix" to 1399),
+        )
+        val json = BackupSerializer.exportAll(emptyList(), emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), emptyList(), emptyList(), settings)
+        org.junit.jupiter.api.Assertions.assertEquals(settings, BackupSerializer.parse(json).settings)
+        org.junit.jupiter.api.Assertions.assertNull(BackupSerializer.parse("{}").settings)
+    }
 }

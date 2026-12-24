@@ -129,6 +129,27 @@ data class DebtExport(
     val rateAfterBasisPoints: Int? = null,
 )
 
+@Serializable
+data class PlannedItemExport(val id: String, val label: String, val amountCents: Long, val firstDate: String, val everyMonths: Int)
+
+/**
+ * App settings that live outside the database (Huishouden, geplande posten, woningwaarde...).
+ * Every field has a default so older backups, which lack the whole block, still parse.
+ */
+@Serializable
+data class SettingsExport(
+    val plannedItems: List<PlannedItemExport> = emptyList(),
+    val householdMembers: List<String> = emptyList(),
+    /** Lower-cased counterparty name -> household member. */
+    val householdPersonRules: Map<String, String> = emptyMap(),
+    val homeValueCents: Long? = null,
+    val forecastIncludesSavings: Boolean = true,
+    /** Corrected vaste-lasten amounts by name (income overrides carry the "inkomen:" prefix). */
+    val fixedCostOverrides: Map<String, Long> = emptyMap(),
+    val dismissedSubscriptionNames: List<String> = emptyList(),
+    val dismissedIncomeNames: List<String> = emptyList(),
+)
+
 /**
  * The on-disk shape for "alles" or "losse onderdelen": every list may be empty (or absent in the
  * JSON, via its default value) so the same format covers a categories-only export, a full
@@ -143,4 +164,6 @@ data class BackupBundle(
     val budgets: List<BudgetExport> = emptyList(),
     val savingsGoals: List<SavingsGoalExport> = emptyList(),
     val debts: List<DebtExport> = emptyList(),
+    /** Null in backups made before settings were included. */
+    val settings: SettingsExport? = null,
 )

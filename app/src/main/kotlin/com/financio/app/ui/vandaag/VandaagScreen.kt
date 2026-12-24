@@ -88,6 +88,9 @@ fun VandaagScreen(
                 )
             }
         }
+        items(state.chargeAlerts.take(2)) { item ->
+            ChargeAlertCard(item, state.showCentsEnabled, onOpen = { onOpenDetail(item.alert.transaction.id) }, onDismiss = { viewModel.dismissUnusual(item.alert.transaction.id) })
+        }
         items(state.unusualTransactions) { item ->
             UnusualCard(item, state.showCentsEnabled, onOpen = { onOpenDetail(item.transaction.id) }, onDismiss = { viewModel.dismissUnusual(item.transaction.id) })
         }
@@ -855,6 +858,36 @@ private fun UnusualCard(item: UnusualItem, showCents: Boolean, onOpen: () -> Uni
             color = colors.onRoseSoft,
             modifier = Modifier.padding(top = 4.dp),
         )
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Text("Bekijk", fontWeight = FontWeight.Bold, color = colors.onRoseSoft, modifier = Modifier.clickable(onClick = onOpen))
+            Text("Klopt, verberg", fontWeight = FontWeight.Bold, color = colors.onRoseSoft, modifier = Modifier.clickable(onClick = onDismiss))
+        }
+    }
+}
+
+/** "Dubbele afschrijving?" / "Prijsverhoging" - the same charge twice in a row, or a monthly charge that went up. */
+@Composable
+private fun ChargeAlertCard(item: ChargeAlertItem, showCents: Boolean, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    val colors = LocalFinancioColors.current
+    val transaction = item.alert.transaction
+    val amount = Money(kotlin.math.abs(transaction.amount.cents)).toDisplayString(showCents)
+    val (title, body) = when (val alert = item.alert) {
+        is com.financio.core.usecase.ChargeAlerts.Duplicate ->
+            "DUBBELE AFSCHRIJVING?" to "${transaction.counterpartyName} schreef $amount af op ${alert.earlier.date.toShortDisplayString()} en nog eens op ${transaction.date.toShortDisplayString()}."
+        is com.financio.core.usecase.ChargeAlerts.PriceIncrease ->
+            "PRIJSVERHOGING" to "${transaction.counterpartyName} kostte ${alert.previous.toDisplayString(showCents)} per maand en nu $amount (${transaction.date.toShortDisplayString()})."
+    }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(colors.roseSoft)
+            .clickable(onClick = onOpen)
+            .padding(16.dp),
+    ) {
+        Text(title, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = colors.onRoseSoft)
+        Text(body, fontSize = 14.sp, color = colors.onRoseSoft, modifier = Modifier.padding(top = 6.dp))
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Text("Bekijk", fontWeight = FontWeight.Bold, color = colors.onRoseSoft, modifier = Modifier.clickable(onClick = onOpen))
             Text("Klopt, verberg", fontWeight = FontWeight.Bold, color = colors.onRoseSoft, modifier = Modifier.clickable(onClick = onDismiss))

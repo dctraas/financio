@@ -43,6 +43,7 @@ class AutoBackupManager @Inject constructor(
     private val savingsGoalRepository: SavingsGoalRepository,
     private val debtRepository: DebtRepository,
     private val backupRestoreUseCase: BackupRestoreUseCase,
+    private val appPreferences: com.financio.app.data.local.AppPreferences,
 ) {
     private val snapshotFile: File
         get() = File(context.filesDir, "$AUTO_BACKUP_DIR/$SNAPSHOT_FILE_NAME").also { it.parentFile?.mkdirs() }
@@ -58,6 +59,7 @@ class AutoBackupManager @Inject constructor(
             budgets = budgetRepository.observeAllBudgets().first(),
             savingsGoals = savingsGoalRepository.observeGoals().first(),
             debts = debtRepository.observeDebts().first(),
+            settings = appPreferences.toSettingsExport(),
         )
         snapshotFile.writeText(json)
         BackupManager(context).dataChanged()

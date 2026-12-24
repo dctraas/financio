@@ -44,6 +44,9 @@ data class BudgetAttention(val categoryName: String, val spentCents: Long, val l
 }
 
 /** [timesAverage] is how many times the counterparty's usual (average) charge this one is. */
+/** A [com.financio.core.usecase.ChargeAlerts] hit for the Vandaag card. */
+data class ChargeAlertItem(val alert: com.financio.core.usecase.ChargeAlerts.Alert)
+
 data class UnusualItem(val transaction: Transaction, val averageCents: Long, val timesAverage: Double)
 
 data class VandaagUiState(
@@ -77,6 +80,7 @@ data class VandaagUiState(
     /** Categories clearly above their usual level this month, each with the reason Inzicht shows (see [SpendingSpikeAnalyzer]). */
     /** Recent debits far above what that counterparty normally charges - shown at the very top until dismissed with "Klopt". */
     val unusualTransactions: List<UnusualItem> = emptyList(),
+    val chargeAlerts: List<ChargeAlertItem> = emptyList(),
     val categorySpikes: List<com.financio.core.usecase.CategorySpike> = emptyList(),
     /** Money on the user's own accounts that could cover vaste lasten (privé/gezamenlijk, counted in Samen); null when no balance is known. */
     val bufferAvailable: Money? = null,
@@ -185,7 +189,10 @@ class VandaagViewModel @Inject constructor(
     }.combine(appPreferences.savedTransactionFilters) { state, filters ->
         state.copy(pinnedFilters = filters.filter { it.pinnedOnVandaag })
     }.combine(appPreferences.dismissedUnusualIds) { state, dismissed ->
-        state.copy(unusualTransactions = state.unusualTransactions.filter { it.transaction.id !in dismissed })
+        state.copy(
+            unusualTransactions = state.unusualTransactions.filter { it.transaction.id !in dismissed },
+            chargeAlerts = state.chargeAlerts.filter { it.alert.transaction.id !in dismissed },
+        )
     }.combine(attentionBudgets) { state, attention ->
         state.copy(attentionBudgets = attention)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VandaagUiState())
@@ -287,6 +294,7 @@ class VandaagViewModel @Inject constructor(
                 .filter { it.date in weekStart.minusDays(7)..weekStart.minusDays(1) && it.amount.cents < 0 }
                 .sumOf { kotlin.math.abs(it.amount.cents) },
             unusualTransactions = unusualRecent(transactions, today),
+            chargeAlerts = com.financio.core.usecase.ChargeAlerts.find(transactions, today).take(4).map { ChargeAlertItem(it) },
             categorySpikes = com.financio.core.usecase.SpendingSpikeAnalyzer.find(transactions, categories, java.time.YearMonth.now()),
             upcomingSubscriptions = subscriptions.filter { it.estimatedNextDate >= today }.sortedBy { it.estimatedNextDate }.take(3),
         )

@@ -44,6 +44,7 @@ object BackupSerializer {
         budgets: List<Budget>,
         savingsGoals: List<SavingsGoal>,
         debts: List<Debt>,
+        settings: SettingsExport? = null,
     ): String {
         val categoriesById = categories.associateBy { it.id }
         val ibanByAccountId = accounts.associate { it.id to it.ibanMasked }
@@ -56,6 +57,7 @@ object BackupSerializer {
                 budgets = budgets.toBudgetExports(categoriesById),
                 savingsGoals = savingsGoals.toSavingsGoalExports(categoriesById, ibanByAccountId),
                 debts = debts.map { it.toExport() },
+                settings = settings,
             ),
         )
     }

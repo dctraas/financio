@@ -55,7 +55,10 @@ class BackupExportViewModel @Inject constructor(
     private val savingsGoalRepository: SavingsGoalRepository,
     private val debtRepository: DebtRepository,
     private val backupRestoreUseCase: BackupRestoreUseCase,
+    private val appPreferences: com.financio.app.data.local.AppPreferences,
 ) : ViewModel() {
+
+    fun settingsExport() = appPreferences.toSettingsExport()
 
     val uiState: StateFlow<BackupExportUiState> = combine(
         accountRepository.observeAccounts(),

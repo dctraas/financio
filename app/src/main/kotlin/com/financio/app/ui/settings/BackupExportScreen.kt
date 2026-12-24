@@ -116,6 +116,7 @@ fun BackupExportScreen(onBackClick: () -> Unit, viewModel: BackupExportViewModel
                         budgets = state.budgets,
                         savingsGoals = state.savingsGoals,
                         debts = state.debts,
+                        settings = viewModel.settingsExport(),
                     ),
                     "financio-backup.json",
                 )

@@ -61,6 +61,7 @@ class BackupRestoreUseCase @Inject constructor(
     private val budgetRepository: BudgetRepository,
     private val savingsGoalRepository: SavingsGoalRepository,
     private val debtRepository: DebtRepository,
+    private val appPreferences: com.financio.app.data.local.AppPreferences,
 ) {
     suspend fun restore(content: String): ImportResult = runCatching {
         val bundle = BackupSerializer.parse(content)
@@ -144,6 +145,8 @@ class BackupRestoreUseCase @Inject constructor(
         val transactionPlan = TransactionImport.plan(bundle.transactions, accountIdsByIban, categoryIdsByName, existingHashesByAccount)
         transactionRepository.insertAll(transactionPlan.toInsert.map { it.transaction })
         applySplits(transactionPlan.toInsert)
+
+        bundle.settings?.let { appPreferences.mergeSettings(it) }
 
         ImportResult.Success(
             accountsAdded = accountPlan.toCreate.size,
