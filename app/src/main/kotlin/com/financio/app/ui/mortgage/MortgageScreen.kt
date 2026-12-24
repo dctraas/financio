@@ -417,7 +417,7 @@ private fun UpdateBalanceDialog(current: Money, onDismiss: () -> Unit, onSave: (
 }
 
 private val ONE_OFF_OPTIONS = listOf(0L, 500_000L, 1_000_000L, 2_500_000L, 5_000_000L)
-private val ONE_OFF_TIMING = listOf(0 to "Nu", 6 to "Over 6 mnd", 12 to "Over 1 jaar", 24 to "Over 2 jaar")
+private val ONE_OFF_TIMING = listOf(0 to "Nu", 6 to "6 mnd", 12 to "1 jaar", 24 to "2 jaar")
 
 private fun formatPercent(basisPoints: Int): String = String.format(Locale("nl"), "%.2f%%", basisPoints / 100.0)
 
