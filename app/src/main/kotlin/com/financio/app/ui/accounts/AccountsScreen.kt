@@ -57,7 +57,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun AccountsScreen(onBackClick: () -> Unit, onImportClick: () -> Unit, onTransfersClick: () -> Unit = {}, viewModel: AccountsViewModel = hiltViewModel()) {
+fun AccountsScreen(onBackClick: () -> Unit, onImportClick: () -> Unit, onTransfersClick: () -> Unit = {}, onHouseholdClick: () -> Unit = {}, viewModel: AccountsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
     var adding by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Account?>(null) }
@@ -116,6 +116,9 @@ fun AccountsScreen(onBackClick: () -> Unit, onImportClick: () -> Unit, onTransfe
 
                 if (!state.transfers.isEmpty || state.visibleAccounts.size > 1) {
                     item(key = "transfers") { TransfersEntry(state.transfers, onClick = onTransfersClick) }
+                    if (state.visibleAccounts.any { it.account.group == com.financio.core.model.AccountGroup.GEZAMENLIJK }) {
+                        item(key = "household") { HouseholdEntry(onClick = onHouseholdClick) }
+                    }
                 }
 
                 if (excludedRows.isNotEmpty()) {
@@ -332,6 +335,28 @@ private fun TransfersEntry(overview: TransferOverview, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text("Overboekingen", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(summary, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+        }
+        Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Opens Huishouden: who paid what on the shared accounts. */
+@Composable
+private fun HouseholdEntry(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(24.dp))
+            .clickable(onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Huishouden", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text("Wie gaf wat uit op de gezamenlijke rekeningen", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
         }
         Text("›", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

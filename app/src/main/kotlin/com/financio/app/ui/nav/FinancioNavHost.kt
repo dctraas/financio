@@ -312,6 +312,7 @@ fun FinancioNavHost(startTab: StartTab = StartTab.VANDAAG, openImportRequest: Bo
                     onBackClick = { navController.popBackStack() },
                     onImportClick = { navController.navigate(Destination.Import.route) },
                     onTransfersClick = { navController.navigate(Destination.Transfers.route) },
+                    onHouseholdClick = { navController.navigate(Destination.Household.route) },
                 )
             }
             composable(Destination.Settings.route) {
