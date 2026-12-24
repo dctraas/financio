@@ -43,7 +43,7 @@ import com.financio.app.ui.theme.LocalBudgetStatusColors
 fun YearReviewScreen(onBackClick: () -> Unit, viewModel: YearReviewViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
-    var pendingCsv by remember { mutableStateOf("") }
+    var pendingCsv by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val csvLauncher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv")) { uri: android.net.Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         context.contentResolver.openOutputStream(uri)?.use { it.write(pendingCsv.toByteArray()) }

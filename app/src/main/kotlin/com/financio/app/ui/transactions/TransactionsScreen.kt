@@ -110,9 +110,9 @@ fun TransactionsScreen(
     var categorizing by remember { mutableStateOf<Transaction?>(null) }
     var splitting by remember { mutableStateOf<Transaction?>(null) }
     var bulkApplyPrompt by remember { mutableStateOf<BulkApplyPrompt?>(null) }
-    var categorySheetOpen by remember { mutableStateOf(false) }
-    var filterSheetOpen by remember { mutableStateOf(false) }
-    var bulkCategoryPickerOpen by remember { mutableStateOf(false) }
+    var categorySheetOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var filterSheetOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var bulkCategoryPickerOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -433,7 +433,7 @@ private fun TransactionsHeader(sort: TransactionSort, onSortSelect: (Transaction
 
 @Composable
 private fun SortButton(sort: TransactionSort, onSelect: (TransactionSort) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     Box {
         Row(
             modifier = Modifier
@@ -713,7 +713,7 @@ private fun FilterSheet(state: TransactionsUiState, viewModel: TransactionsViewM
     var maxText by remember(state.maxAmountCents) { mutableStateOf(state.maxAmountCents?.let(::formatEuroInputCents) ?: "") }
     var fromText by remember(state.dateFrom) { mutableStateOf(state.dateFrom?.toString() ?: "") }
     var toText by remember(state.dateTo) { mutableStateOf(state.dateTo?.toString() ?: "") }
-    var newFilterName by remember { mutableStateOf("") }
+    var newFilterName by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
 
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
         Text("Filters", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

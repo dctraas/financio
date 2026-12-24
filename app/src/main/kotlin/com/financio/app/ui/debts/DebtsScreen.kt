@@ -1,5 +1,7 @@
 package com.financio.app.ui.debts
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.financio.app.ui.theme.LocalFinancioColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,7 +66,7 @@ fun DebtsScreen(onBackClick: () -> Unit, onMortgageClick: (Long) -> Unit = {}, v
     var dialogMode by remember { mutableStateOf<DebtDialogMode?>(null) }
     var payingOff by remember { mutableStateOf<Debt?>(null) }
     var deleting by remember { mutableStateOf<Debt?>(null) }
-    var showArchived by remember { mutableStateOf(false) }
+    var showArchived by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     if (!state.loaded) return
 
@@ -346,17 +348,17 @@ private fun DebtDialog(
     onRecordPaymentClick: (() -> Unit)?,
     onDeleteClick: (() -> Unit)?,
 ) {
-    var name by remember { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.name else "") }
-    var direction by remember { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.direction else DebtDirection.I_OWE) }
-    var counterpartyName by remember { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.counterpartyName else "") }
-    var principalText by remember { mutableStateOf(if (mode is DebtDialogMode.Edit) formatEuroInput(mode.debt.principal) else "") }
+    var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.name else "") }
+    var direction by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.direction else DebtDirection.I_OWE) }
+    var counterpartyName by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.counterpartyName else "") }
+    var principalText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (mode is DebtDialogMode.Edit) formatEuroInput(mode.debt.principal) else "") }
     var interestText by remember {
         mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.interestRateBasisPoints?.let { formatBasisPointsInput(it) } ?: "" else "")
     }
-    var targetDateText by remember { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.targetPayoffDate?.toString() ?: "" else "") }
-    var notes by remember { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.notes ?: "" else "") }
-    var isMortgage by remember { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.isMortgage else false) }
-    var monthlyText by remember { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.monthlyPayment?.let { formatEuroInput(it) } ?: "" else "") }
+    var targetDateText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.targetPayoffDate?.toString() ?: "" else "") }
+    var notes by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.notes ?: "" else "") }
+    var isMortgage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.isMortgage else false) }
+    var monthlyText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (mode is DebtDialogMode.Edit) mode.debt.monthlyPayment?.let { formatEuroInput(it) } ?: "" else "") }
 
     val principal = parseEuroInput(principalText)
     val interestBasisPoints = parseBasisPointsInput(interestText)
@@ -371,7 +373,7 @@ private fun DebtDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (mode is DebtDialogMode.Edit) "Schuld bewerken" else "Nieuwe schuld") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 if (mode is DebtDialogMode.Add) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                         FilterChip(selected = direction == DebtDirection.I_OWE, onClick = { direction = DebtDirection.I_OWE }, label = { Text("Ik ben dit schuldig") })
@@ -502,7 +504,7 @@ private fun DebtDialog(
 
 @Composable
 private fun RecordPaymentDialog(debt: Debt, onDismiss: () -> Unit, onSave: (Money) -> Unit) {
-    var text by remember { mutableStateOf("") }
+    var text by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val parsed = parseEuroInput(text)
     val isValid = parsed != null && parsed.cents > 0
 
@@ -510,7 +512,7 @@ private fun RecordPaymentDialog(debt: Debt, onDismiss: () -> Unit, onSave: (Mone
         onDismissRequest = onDismiss,
         title = { Text("Betaling registreren") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     "Voor '${debt.name}' - het bedrag gaat van het openstaande saldo af " +
                         "(nu ${debt.currentBalance.toDisplayString()}).",

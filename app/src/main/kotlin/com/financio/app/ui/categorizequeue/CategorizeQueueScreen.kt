@@ -84,7 +84,7 @@ private fun CategorizeQueueBody(
     val scope = rememberCoroutineScope()
     // Session-local streak, same "spelletje" mechanic as the import flow's own card game - see
     // CategorizeScreen.CategorizeContent for why this doesn't need to be persisted.
-    var streak by remember { mutableStateOf(0) }
+    var streak by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
 
     fun categoryName(categoryId: Long): String =
         viewModel.uiState.value.categories.firstOrNull { it.id == categoryId }?.name ?: "nieuwe categorie"

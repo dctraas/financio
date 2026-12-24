@@ -102,7 +102,7 @@ fun CategorizeContent(
     // by a skip or a manual-alternative pick (see the onAssign/onSkip wiring below). Not persisted:
     // it resets naturally whenever this composable leaves composition (categorizing=false in
     // ImportScreen), which is exactly "per play session", not "per app install".
-    var streak by remember { mutableStateOf(0) }
+    var streak by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
 
     fun categoryName(categoryId: Long): String =
         (categories + viewModel.categories.value).firstOrNull { it.id == categoryId }?.name ?: "nieuwe categorie"

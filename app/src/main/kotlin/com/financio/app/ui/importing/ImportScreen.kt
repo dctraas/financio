@@ -309,7 +309,7 @@ private fun FirstLaunchContent(padding: PaddingValues, onPickFile: () -> Unit) {
 
 @Composable
 private fun AccountPicker(accounts: List<Account>, selectedAccountId: Long, onSelect: (Long) -> Unit) {
-    var menuOpen by remember { mutableStateOf(false) }
+    var menuOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val selectedName = accounts.firstOrNull { it.id == selectedAccountId }?.name ?: "Kies rekening"
 
     Column(modifier = Modifier.padding(bottom = 16.dp)) {
@@ -397,9 +397,9 @@ private fun AccountDetectedContent(
     // under "IBAN" would just be wrong, so the field (and its label) follow what was actually
     // detected instead of always assuming an IBAN.
     val isIban = remember(state.rawIdentifier) { looksLikeIban(state.rawIdentifier) }
-    var name by remember { mutableStateOf(state.suggestedName) }
-    var accountNumber by remember { mutableStateOf(state.rawIdentifier) }
-    var showExistingPicker by remember { mutableStateOf(false) }
+    var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.suggestedName) }
+    var accountNumber by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(state.rawIdentifier) }
+    var showExistingPicker by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val isValid = name.isNotBlank() && accountNumber.isNotBlank()
 
     Column(
@@ -469,7 +469,7 @@ private fun AccountDetectedContent(
             onDismissRequest = { showExistingPicker = false },
             title = { Text("Aan welke rekening horen deze transacties?") },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     state.existingAccounts.forEach { account ->
                         Text(
                             account.name,
@@ -508,7 +508,7 @@ private fun ReadyContent(
     val preview = state.preview
     val groups = preview.needsCategoryGrouped
     val remainingGroups = computeRemainingGroups(groups, state.manualCategoryChoices, state.skippedGroups)
-    var showDuplicateInfo by remember { mutableStateOf(false) }
+    var showDuplicateInfo by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(padding)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {

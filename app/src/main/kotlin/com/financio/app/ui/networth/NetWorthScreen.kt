@@ -81,7 +81,7 @@ fun NetWorthScreen(onBackClick: () -> Unit, viewModel: NetWorthViewModel = hiltV
             return@Scaffold
         }
 
-        var homeDialog by remember { mutableStateOf(false) }
+        var homeDialog by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {
             Column(
                 Modifier
@@ -242,7 +242,7 @@ private fun NetWorthBarChart(points: List<NetWorthPoint>, modifier: Modifier = M
 
 @Composable
 private fun HomeValueDialog(initialCents: Long?, onDismiss: () -> Unit, onSave: (Long?) -> Unit) {
-    var text by remember { mutableStateOf(initialCents?.let { (it / 100).toString() } ?: "") }
+    var text by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialCents?.let { (it / 100).toString() } ?: "") }
     val cents = com.financio.app.ui.common.parseEuroToCents(text)
     AlertDialog(
         onDismissRequest = onDismiss,

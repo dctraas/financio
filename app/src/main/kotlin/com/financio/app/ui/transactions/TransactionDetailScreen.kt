@@ -80,9 +80,9 @@ fun TransactionDetailScreen(
     // "Ook toepassen op de rest?" — the same follow-up Transacties' long-press flow shows, now
     // triggered from this screen's own quick category dropdown too (see CategoryDetailRow).
     var bulkApplyPrompt by remember { mutableStateOf<DetailBulkApplyPrompt?>(null) }
-    var splitting by remember { mutableStateOf(false) }
-    var labelEditorOpen by remember { mutableStateOf(false) }
-    var deleteConfirmOpen by remember { mutableStateOf(false) }
+    var splitting by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var labelEditorOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var deleteConfirmOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     Scaffold { padding ->
         if (!state.loaded || transaction == null) return@Scaffold
@@ -390,7 +390,7 @@ private fun RowScope.Chevron() {
 
 @Composable
 private fun CategoryDetailRow(categoryName: String?, categories: List<Category>, onSelect: (Long) -> Unit) {
-    var menuOpen by remember { mutableStateOf(false) }
+    var menuOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     Box {
         DetailListRow(label = "Categorie", onClick = { menuOpen = true }) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(categoryColorFor(categoryName)))
@@ -474,7 +474,7 @@ private fun LabelDetailRow(note: String?, onClick: () -> Unit) {
 
 @Composable
 private fun LabelEditorDialog(initialValue: String, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
-    var text by remember { mutableStateOf(initialValue) }
+    var text by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialValue) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Label") },

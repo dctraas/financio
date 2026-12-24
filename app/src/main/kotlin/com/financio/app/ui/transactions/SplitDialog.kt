@@ -1,5 +1,7 @@
 package com.financio.app.ui.transactions
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.financio.app.ui.common.label
 import com.financio.app.ui.common.pickerOrder
 import androidx.compose.foundation.clickable
@@ -75,7 +77,7 @@ internal fun SplitDialog(
         onDismissRequest = onDismiss,
         title = { Text("Splitsen: ${transaction.counterpartyName}") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     "Totaal ${transaction.amount.toDisplayString()} verdelen over meerdere categorieën.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -145,7 +147,7 @@ private fun SplitRowEditor(
     onChange: (SplitRowState) -> Unit,
     onRemove: (() -> Unit)?,
 ) {
-    var categoryMenuOpen by remember { mutableStateOf(false) }
+    var categoryMenuOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val categoryName = categories.firstOrNull { it.id == row.categoryId }?.name ?: "Kies categorie"
 
     Row(

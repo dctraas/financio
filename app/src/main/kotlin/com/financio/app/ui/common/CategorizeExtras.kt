@@ -72,13 +72,13 @@ private val NewCategoryPalette = listOf(
 /** "Nieuwe categorie" while categorizing: a name and a colour, nothing else. */
 @Composable
 fun NewCategoryDialog(onDismiss: () -> Unit, onCreate: (name: String, colorHex: String) -> Unit) {
-    var name by remember { mutableStateOf("") }
+    var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var colorHex by remember { mutableStateOf(NewCategoryPalette.first()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Nieuwe categorie") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },

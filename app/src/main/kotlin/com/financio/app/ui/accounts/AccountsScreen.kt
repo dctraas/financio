@@ -1,5 +1,7 @@
 package com.financio.app.ui.accounts
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,11 +61,11 @@ import java.util.Locale
 @Composable
 fun AccountsScreen(onBackClick: () -> Unit, onImportClick: () -> Unit, onTransfersClick: () -> Unit = {}, onHouseholdClick: () -> Unit = {}, viewModel: AccountsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
-    var adding by remember { mutableStateOf(false) }
+    var adding by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Account?>(null) }
     var settingBalance by remember { mutableStateOf<Account?>(null) }
     var managingAccount by remember { mutableStateOf<AccountRow?>(null) }
-    var showHidden by remember { mutableStateOf(false) }
+    var showHidden by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     if (!state.loaded) return
 
@@ -452,15 +454,15 @@ private fun AccountActionRow(label: String, onClick: () -> Unit, isLast: Boolean
 
 @Composable
 private fun AddAccountDialog(onDismiss: () -> Unit, onSave: (name: String, ibanMasked: String) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var iban by remember { mutableStateOf("") }
+    var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var iban by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val isValid = name.isNotBlank() && iban.isNotBlank()
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Nieuwe rekening") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -496,7 +498,7 @@ private fun AddAccountDialog(onDismiss: () -> Unit, onSave: (name: String, ibanM
 /** "Een IBAN is geen naam" - the only thing this dialog edits. */
 @Composable
 private fun RenameAccountDialog(currentName: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var name by remember { mutableStateOf(currentName) }
+    var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(currentName) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -516,7 +518,7 @@ private fun RenameAccountDialog(currentName: String, onDismiss: () -> Unit, onSa
 
 @Composable
 private fun SetManualBalanceDialog(accountName: String, currentBalance: Money?, onDismiss: () -> Unit, onSave: (Money?) -> Unit) {
-    var text by remember { mutableStateOf(currentBalance?.toEuroInputString() ?: "") }
+    var text by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(currentBalance?.toEuroInputString() ?: "") }
     val parsed = parseEuroInput(text)
 
     AlertDialog(

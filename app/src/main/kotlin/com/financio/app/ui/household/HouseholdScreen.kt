@@ -51,7 +51,7 @@ import java.util.Locale
 @Composable
 fun HouseholdScreen(onBackClick: () -> Unit, onOpenTransaction: (Long) -> Unit, viewModel: HouseholdViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
-    var addingMember by remember { mutableStateOf(false) }
+    var addingMember by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     Scaffold { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -136,7 +136,7 @@ fun HouseholdScreen(onBackClick: () -> Unit, onOpenTransaction: (Long) -> Unit, 
     }
 
     if (addingMember) {
-        var name by remember { mutableStateOf("") }
+        var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { addingMember = false },
             title = { Text("Persoon toevoegen") },

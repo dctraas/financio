@@ -1,5 +1,7 @@
 package com.financio.app.ui.budgets
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -418,15 +420,15 @@ private fun BudgetLimitDialog(
     onDismiss: () -> Unit,
     onSave: (Money, Boolean) -> Unit,
 ) {
-    var text by remember { mutableStateOf(currentLimit?.toEuroInputString() ?: "") }
-    var rollover by remember { mutableStateOf(currentRollover) }
+    var text by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(currentLimit?.toEuroInputString() ?: "") }
+    var rollover by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(currentRollover) }
     val parsed = parseEuroInput(text)
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Limiet voor $categoryName") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },

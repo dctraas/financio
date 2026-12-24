@@ -1,5 +1,7 @@
 package com.financio.app.ui.cleanup
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -51,7 +53,7 @@ fun CleanupWizardScreen(
     viewModel: CleanupWizardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
-    var stepIndex by remember { mutableStateOf(0) }
+    var stepIndex by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
 
     Scaffold { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -72,7 +74,7 @@ fun CleanupWizardScreen(
                 // out from under the current index - clamp rather than crash.
                 val currentIndex = stepIndex.coerceIn(0, steps.size - 1)
                 StepProgressLabel(current = currentIndex + 1, total = steps.size, modifier = Modifier.padding(horizontal = 20.dp))
-                Column(Modifier.weight(1f).padding(horizontal = 20.dp)) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
                     when (steps[currentIndex]) {
                         CleanupStep.UNCATEGORIZED -> UncategorizedStep(state.uncategorizedCount, onGoToCategorize)
                         CleanupStep.MERCHANT_SUGGESTIONS -> MerchantSuggestionsStep(state.merchantSuggestionCount, onGoToMerchants)

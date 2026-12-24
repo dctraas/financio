@@ -1,5 +1,7 @@
 package com.financio.app.ui.mortgage
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,8 +56,8 @@ private val EXTRA_OPTIONS = listOf(0L, 5_000L, 10_000L, 25_000L, 50_000L)
 @Composable
 fun MortgageScreen(onBackClick: () -> Unit, viewModel: MortgageViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
-    var updatingBalance by remember { mutableStateOf(false) }
-    var editingRate by remember { mutableStateOf(false) }
+    var updatingBalance by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var editingRate by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     if (!state.loaded) return
     val debt = state.debt
 
@@ -389,13 +391,13 @@ private fun Cell(text: String, modifier: Modifier, bold: Boolean = false) =
 
 @Composable
 private fun UpdateBalanceDialog(current: Money, onDismiss: () -> Unit, onSave: (Money) -> Unit) {
-    var text by remember { mutableStateOf("${current.cents / 100},${(current.cents % 100).toString().padStart(2, '0')}") }
+    var text by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("${current.cents / 100},${(current.cents % 100).toString().padStart(2, '0')}") }
     val cents = parseEuroToCents(text)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Restschuld bijwerken") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     "Vul de restschuld in zoals je geldverstrekker die noemt. Het overzicht rekent vanaf dit bedrag verder.",
                     style = MaterialTheme.typography.bodySmall,
@@ -424,8 +426,8 @@ private fun formatPercent(basisPoints: Int): String = String.format(Locale("nl")
 /** "Rente vast tot" as mm-jjjj plus the percentage expected afterwards; leaving both empty clears it. */
 @Composable
 private fun RatePeriodDialog(fixedUntil: java.time.LocalDate?, rateAfterBasisPoints: Int?, onDismiss: () -> Unit, onSave: (java.time.LocalDate?, Int?) -> Unit) {
-    var untilText by remember { mutableStateOf(fixedUntil?.let { String.format(Locale.ROOT, "%02d-%d", it.monthValue, it.year) }.orEmpty()) }
-    var rateText by remember { mutableStateOf(rateAfterBasisPoints?.let { String.format(Locale("nl"), "%.2f", it / 100.0) }.orEmpty()) }
+    var untilText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(fixedUntil?.let { String.format(Locale.ROOT, "%02d-%d", it.monthValue, it.year) }.orEmpty()) }
+    var rateText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(rateAfterBasisPoints?.let { String.format(Locale("nl"), "%.2f", it / 100.0) }.orEmpty()) }
     val until = parseMonthYear(untilText)
     val after = rateText.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in 0.0..25.0 }?.let { Math.round(it * 100).toInt() }
     val clearing = untilText.isBlank() && rateText.isBlank()
@@ -434,7 +436,7 @@ private fun RatePeriodDialog(fixedUntil: java.time.LocalDate?, rateAfterBasisPoi
         onDismissRequest = onDismiss,
         title = { Text("Rentevastperiode") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = untilText,
                     onValueChange = { untilText = it },

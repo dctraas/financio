@@ -1,5 +1,7 @@
 package com.financio.app.ui.common
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,14 +35,14 @@ fun CategorizationConflictDialog(
     onApplyToKeyword: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var keyword by remember { mutableStateOf("") }
+    var keyword by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val matchCount = if (keyword.isBlank()) 0 else previewCount(keyword)
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Meerdere soorten transacties bij $counterpartyName?") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     buildString {
                         append("'$counterpartyName' valt nu ook al onder")

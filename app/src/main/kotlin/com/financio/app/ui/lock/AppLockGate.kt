@@ -39,7 +39,7 @@ fun AppLockGate(
     if (!biometricLockEnabled || unlocked) {
         content()
     } else {
-        var error by remember { mutableStateOf<String?>(null) }
+        var error by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
         val requestAuth = {
             error = null
             onRequestAuth({ unlocked = true }, { message -> error = message })

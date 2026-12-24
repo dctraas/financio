@@ -1,5 +1,6 @@
 package com.financio.app.ui.forecast
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,7 +59,7 @@ private val HORIZONS = listOf(30, 60, 90)
 fun ForecastScreen(onBackClick: () -> Unit, viewModel: ForecastViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
     var editing by remember { mutableStateOf<RecurringIncome?>(null) }
-    var addingPlanned by remember { mutableStateOf(false) }
+    var addingPlanned by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     Scaffold { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -301,7 +302,7 @@ private fun EditIncomeDialog(income: RecurringIncome, isOverridden: Boolean, onS
         onDismissRequest = onDismiss,
         title = { Text(income.counterpartyName) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("Bedrag per storting", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, prefix = { Text("€ ") }, isError = cents == null || cents <= 0, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 if (isOverridden) {
@@ -326,11 +327,11 @@ private fun parseDate(text: String): LocalDate? {
 
 @Composable
 private fun AddPlannedDialog(onDismiss: () -> Unit, onSave: (String, Long, LocalDate, Int) -> Unit) {
-    var label by remember { mutableStateOf("") }
-    var amountText by remember { mutableStateOf("") }
-    var dateText by remember { mutableStateOf("") }
-    var isIncome by remember { mutableStateOf(false) }
-    var every by remember { mutableStateOf(0) }
+    var label by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var amountText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var dateText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var isIncome by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var every by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
     val cents = parseEuroToCents(amountText)
     val date = parseDate(dateText)
     val valid = label.isNotBlank() && cents != null && cents > 0 && date != null
@@ -338,7 +339,7 @@ private fun AddPlannedDialog(onDismiss: () -> Unit, onSave: (String, Long, Local
         onDismissRequest = onDismiss,
         title = { Text("Geplande post") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(value = label, onValueChange = { label = it }, singleLine = true, label = { Text("Omschrijving") }, modifier = Modifier.fillMaxWidth())
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = !isIncome, onClick = { isIncome = false }, label = { Text("Uitgave") })

@@ -89,13 +89,13 @@ fun CategoryManagementScreen(onBackClick: () -> Unit, viewModel: CategoryManagem
     val state by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    var newCategoryName by remember { mutableStateOf("") }
-    var showAddCategoryDialog by remember { mutableStateOf(false) }
-    var showAddRuleDialog by remember { mutableStateOf(false) }
+    var newCategoryName by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var showAddCategoryDialog by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var showAddRuleDialog by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     // An id rather than a snapshot of the CategoryRule, so the edit dialog's up/down move
     // buttons re-derive their row (and its now-current priority) from live state on every
     // moveRule() call instead of acting on a stale copy taken when the dialog opened.
-    var editingRuleId by remember { mutableStateOf<Long?>(null) }
+    var editingRuleId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Long?>(null) }
     var renamingCategory by remember { mutableStateOf<Category?>(null) }
     var pickingColorFor by remember { mutableStateOf<Category?>(null) }
     var pickingIconFor by remember { mutableStateOf<Category?>(null) }
@@ -337,7 +337,7 @@ private fun RulesTab(
     onDeleteRule: (CategoryRule) -> Unit,
     onApplyRetroactivelyClick: () -> Unit,
 ) {
-    var query by remember { mutableStateOf("") }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     // Priority still decides which rule wins (see RuleMatcher) and drives the up/down move
     // buttons in the edit dialog, but browsing/searching the list is easier A-Z than in whatever
     // order rules happened to be created/reordered in.
@@ -589,7 +589,7 @@ private fun parseCategoryColor(colorHex: String): Color =
 
 @Composable
 private fun AddCategoryDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var name by remember { mutableStateOf("") }
+    var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Nieuwe categorie") },
@@ -609,7 +609,7 @@ private fun AddCategoryDialog(onDismiss: () -> Unit, onSave: (String) -> Unit) {
 
 @Composable
 private fun RenameCategoryDialog(currentName: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var name by remember { mutableStateOf(currentName) }
+    var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(currentName) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Naam wijzigen") },
@@ -718,14 +718,14 @@ private fun DeleteCategoryDialog(
     onDismiss: () -> Unit,
     onConfirm: (reassignTo: Long?) -> Unit,
 ) {
-    var reassignTo by remember { mutableStateOf<Long?>(null) }
-    var menuOpen by remember { mutableStateOf(false) }
+    var reassignTo by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Long?>(null) }
+    var menuOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("'${preview.category.name}' verwijderen?") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     buildString {
                         val parts = mutableListOf<String>()
@@ -785,11 +785,11 @@ private fun RuleDialog(
     onMoveDown: (() -> Unit)? = null,
 ) {
     var selectedCategoryId by remember { mutableStateOf(editing?.categoryId ?: categories.firstOrNull { !it.hidden }?.id) }
-    var matchType by remember { mutableStateOf(editing?.matchType ?: MatchType.KEYWORD) }
-    var pattern by remember { mutableStateOf(editing?.pattern ?: "") }
-    var minText by remember { mutableStateOf(editing?.minAmountCents?.let(::centsToInput) ?: "") }
-    var maxText by remember { mutableStateOf(editing?.maxAmountCents?.let(::centsToInput) ?: "") }
-    var categoryMenuOpen by remember { mutableStateOf(false) }
+    var matchType by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(editing?.matchType ?: MatchType.KEYWORD) }
+    var pattern by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(editing?.pattern ?: "") }
+    var minText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(editing?.minAmountCents?.let(::centsToInput) ?: "") }
+    var maxText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(editing?.maxAmountCents?.let(::centsToInput) ?: "") }
+    var categoryMenuOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     val minCents = parseEuroToCents(minText)
     val maxCents = parseEuroToCents(maxText)

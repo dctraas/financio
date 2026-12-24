@@ -1,5 +1,7 @@
 package com.financio.app.ui.merchants
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,7 +52,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 fun MerchantManagementScreen(onBackClick: () -> Unit, viewModel: MerchantManagementViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
     var groupPendingAddition by remember { mutableStateOf<MerchantGroup?>(null) }
-    var showCreateDialog by remember { mutableStateOf(false) }
+    var showCreateDialog by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -228,14 +230,14 @@ private fun MemberRow(name: String, onRemove: () -> Unit) {
 /** A searchable, tap-to-pick list of counterparty names not part of any tegenpartij yet — used both to add one name to an existing tegenpartij and, filtered live, inside [CreateGroupDialog]. */
 @Composable
 private fun NamePickerDialog(title: String, candidates: List<String>, onDismiss: () -> Unit, onPick: (String) -> Unit) {
-    var query by remember { mutableStateOf("") }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val filtered = remember(candidates, query) { candidates.filter { it.contains(query, ignoreCase = true) } }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
@@ -272,8 +274,8 @@ private fun NamePickerDialog(title: String, candidates: List<String>, onDismiss:
 /** Name field plus a checklist of unassigned counterparty names — building a brand-new tegenpartij from scratch. */
 @Composable
 private fun CreateGroupDialog(candidates: List<String>, onDismiss: () -> Unit, onCreate: (String, List<String>) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var query by remember { mutableStateOf("") }
+    var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var selected by remember { mutableStateOf(setOf<String>()) }
     val filtered = remember(candidates, query) { candidates.filter { it.contains(query, ignoreCase = true) } }
 
@@ -281,7 +283,7 @@ private fun CreateGroupDialog(candidates: List<String>, onDismiss: () -> Unit, o
         onDismissRequest = onDismiss,
         title = { Text("Nieuwe tegenpartij") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },

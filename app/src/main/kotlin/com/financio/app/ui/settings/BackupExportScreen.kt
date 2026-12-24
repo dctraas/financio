@@ -1,5 +1,7 @@
 package com.financio.app.ui.settings
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -49,7 +51,7 @@ fun BackupExportScreen(onBackClick: () -> Unit, viewModel: BackupExportViewModel
 
     // Set right before launching an export picker, read back in its callback once the user picks
     // a location — CreateDocument's contract only gives us the Uri, not a way to pass content in.
-    var pendingExportContent by remember { mutableStateOf("") }
+    var pendingExportContent by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val jsonExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         context.contentResolver.openOutputStream(uri)?.use { it.write(pendingExportContent.toByteArray()) }
@@ -86,7 +88,7 @@ fun BackupExportScreen(onBackClick: () -> Unit, viewModel: BackupExportViewModel
             )
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp, vertical = 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp)) {
             Text(
                 "Financio maakt hiernaast ook zelf periodiek een back-up die automatisch meegaat " +
                     "in Android's eigen back-up naar jouw Google-account, en bij een herinstallatie " +

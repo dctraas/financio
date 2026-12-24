@@ -1,5 +1,7 @@
 package com.financio.app.ui.subscriptions
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -68,8 +70,8 @@ import java.util.Locale
 @Composable
 fun SubscriptionsScreen(onBackClick: () -> Unit, viewModel: SubscriptionsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
-    var showCalendar by remember { mutableStateOf(false) }
-    var showAddDialog by remember { mutableStateOf(false) }
+    var showCalendar by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var showAddDialog by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     var editing by remember { mutableStateOf<AmountEdit?>(null) }
 
     Scaffold { padding ->
@@ -184,7 +186,7 @@ private fun EditAmountDialog(edit: AmountEdit, isOverridden: Boolean, onSave: (L
         onDismissRequest = onDismiss,
         title = { Text(edit.name) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("Bedrag per afschrijving", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(
                     value = text,
@@ -577,14 +579,14 @@ private fun CalendarDayCell(day: Int, isToday: Boolean, isSelected: Boolean, sub
 /** A searchable, tap-to-pick list of debit counterparties not already shown as a subscription - "vaste last toevoegen" for a merchant [com.financio.core.usecase.SubscriptionDetector] never flagged on its own. */
 @Composable
 private fun AddSubscriptionDialog(candidates: List<String>, onDismiss: () -> Unit, onPick: (String) -> Unit) {
-    var query by remember { mutableStateOf("") }
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val filtered = remember(candidates, query) { candidates.filter { it.contains(query, ignoreCase = true) } }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Vaste last toevoegen") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },

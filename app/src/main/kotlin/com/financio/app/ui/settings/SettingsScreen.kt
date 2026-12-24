@@ -183,7 +183,7 @@ fun SettingsScreen(
                         {
                             Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
                                 Text("Startpagina", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                                var menuOpen by remember { mutableStateOf(false) }
+                                var menuOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
                                 Box(modifier = Modifier.padding(top = 10.dp)) {
                                     Text(
                                         startTabLabel(state.startTab),

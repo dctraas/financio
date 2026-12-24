@@ -1,5 +1,7 @@
 package com.financio.app.ui.savings
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.financio.app.ui.common.label
 import com.financio.app.ui.common.pickerOrder
 import androidx.compose.material.icons.filled.TrackChanges
@@ -97,7 +99,7 @@ fun SavingsGoalsScreen(viewModel: SavingsGoalsViewModel = hiltViewModel()) {
     var dialogMode by remember { mutableStateOf<GoalDialogMode?>(null) }
     var deleting by remember { mutableStateOf<SavingsGoal?>(null) }
     var toppingUp by remember { mutableStateOf<SavingsGoal?>(null) }
-    var showArchived by remember { mutableStateOf(false) }
+    var showArchived by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
 
     val isEmpty = state.activeRows.isEmpty() && state.achievedRows.isEmpty() && state.archivedRows.isEmpty()
 
@@ -603,7 +605,7 @@ private fun GoalDialog(
             },
         )
     }
-    var targetText by remember { mutableStateOf(if (mode is GoalDialogMode.Edit) formatEuroInput(mode.goal.targetAmount) else "") }
+    var targetText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (mode is GoalDialogMode.Edit) formatEuroInput(mode.goal.targetAmount) else "") }
     var categoryId by remember {
         mutableStateOf(
             when (mode) {
@@ -613,9 +615,9 @@ private fun GoalDialog(
             },
         )
     }
-    var categoryMenuOpen by remember { mutableStateOf(false) }
-    var addingCategory by remember { mutableStateOf(false) }
-    var newCategoryName by remember { mutableStateOf("") }
+    var categoryMenuOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var addingCategory by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var newCategoryName by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var linkedAccountId by remember {
         mutableStateOf(
             when (mode) {
@@ -625,8 +627,8 @@ private fun GoalDialog(
             },
         )
     }
-    var accountMenuOpen by remember { mutableStateOf(false) }
-    var targetDateText by remember { mutableStateOf(if (mode is GoalDialogMode.Edit) mode.goal.targetDate?.toString() ?: "" else "") }
+    var accountMenuOpen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var targetDateText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(if (mode is GoalDialogMode.Edit) mode.goal.targetDate?.toString() ?: "" else "") }
 
     val target = parseEuroInput(targetText)
     val targetDate = if (targetDateText.isBlank()) null else runCatching { LocalDate.parse(targetDateText) }.getOrNull()
@@ -645,7 +647,7 @@ private fun GoalDialog(
             )
         },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 // Alleen bij "Nieuw spaardoel" - een vervolgdoel of een bewerking heeft al een
                 // eigen naam, dus een sjabloon zou daar alleen maar een ongewenste overschrijving zijn.
                 if (mode == GoalDialogMode.Add) {
@@ -791,14 +793,14 @@ private fun formatEuroInput(money: Money): String =
 
 @Composable
 private fun ManualTopUpDialog(goalName: String, onDismiss: () -> Unit, onSave: (Money) -> Unit) {
-    var text by remember { mutableStateOf("") }
+    var text by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     val parsed = parseEuroInput(text)
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Handmatige aanvulling") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     "Voor een bijdrage aan '$goalName' die niet als eigen transactie voorkomt. " +
                         "Typ een negatief bedrag (bijv. -15,00) om een eerdere aanvulling te corrigeren.",
